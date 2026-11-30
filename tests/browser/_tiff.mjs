@@ -6,7 +6,10 @@
 /* images: [{ w, h, rgb(x, y) → [r, g, b], subfile, bits, geo? }]
    or an elevation model: { w, h, dem(x, y) → metres | null, nodata, geo }
    (one 32-bit floating-point band; null is written as `nodata`)
-   geo: { model: 1 projected | 2 geographic, epsg, ox, oy, px }     */
+   geo: { model: 1 projected | 2 geographic, epsg, ox, oy, px }
+   or, for a system the file DEFINES instead of naming an EPSG code,
+   geo: { ox, oy, px, user: { shorts: { geoKeyId: value }, doubles: { geoKeyId: value } } }
+   (written as given, the doubles in GeoDoubleParams; nothing is added)  */
 export function writeTiff(images, T = 256) {
   const chunks = [];
   let off = 0;
@@ -60,10 +63,18 @@ export function writeTiff(images, T = 256) {
       const g = im.geo;
       D(33550, [g.px, g.px, 0]);
       D(33922, [0, 0, 0, g.ox, g.oy, 0]);
-      const keys = g.model === 1
-        ? [[1024, 0, 1, 1], [1025, 0, 1, 1], [3072, 0, 1, g.epsg]]
-        : [[1024, 0, 1, 2], [1025, 0, 1, 1], [2048, 0, 1, g.epsg]];
+      let keys, doubles = [];
+      if (g.user) {
+        const sh = Object.entries(g.user.shorts || {}).map(([k, v]) => [+k, 0, 1, v]);
+        const db = Object.entries(g.user.doubles || {}).map(([k, v], i) => { doubles.push(v); return [+k, 34736, 1, i]; });
+        keys = [...sh, ...db].sort((a, b) => a[0] - b[0]);
+      } else {
+        keys = g.model === 1
+          ? [[1024, 0, 1, 1], [1025, 0, 1, 1], [3072, 0, 1, g.epsg]]
+          : [[1024, 0, 1, 2], [1025, 0, 1, 1], [2048, 0, 1, g.epsg]];
+      }
       S(34735, [1, 1, 0, keys.length, ...keys.flat()]);
+      if (doubles.length) D(34736, doubles);
     }
     const size = { 2: 1, 3: 2, 4: 4, 12: 8 };
     const ifdLen = 2 + 12 * e.length + 4;

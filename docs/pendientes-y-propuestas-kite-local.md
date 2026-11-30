@@ -104,6 +104,10 @@ The info card's stack of recent cards (manual 6.5) keeps one tab per layer the p
 
 `tests/browser/dialogs.mjs` and `tests/browser/user-bases.mjs` open the base-layer panel, which asks `https://www.ign.es/wms/pnoa-historico?…GetCapabilities` for real: nothing simulates it. On 24 November 2026 both failed in the CI of PR #101 with «blocked by CORS policy» (an error answer from the IGN carries no `Access-Control-Allow-Origin`); the service answered 200 with the header minutes later, and re-running the failed job passed. Until those two routes are stubbed (`ctx.route`, as `tests/browser/_fakes.mjs` does for the elevation services), a red CI on a change that has nothing to do with base maps should be re-run before it is investigated.
 
+### 1.15 GeoTIFF with a projection the file defines: what is left out
+
+A GeoTIFF that defines its own projection (no EPSG code) is read from a closed list: eleven methods (transverse Mercator, Mercator, Lambert conformal conic 1SP/2SP, Lambert azimuthal equal-area, Albers, azimuthal equidistant, stereographic, polar and oblique stereographic, equirectangular) on WGS84 or ETRS89, in metres or feet. Left out on purpose until a real file needs it, each rejected with a notice that names it: other methods (oblique Mercator, Cassini, polyconic…), other datums (NAD83, ED50 outside Spain, a datum the file defines with its own ellipsoid and `TOWGS84`), a projection named by its EPSG projection code in `ProjectionGeoKey` (16001…, e.g. a UTM zone) without its parameters, and other linear units. Separately, an orthophoto with no alpha and no mask (like the radar coverage that prompted this, with a black background) is drawn opaque: making one colour transparent would be a new option of the style dialog.
+
 ## 2. Hecho a medias
 
 No confundir con pendiente: está hecho lo principal y queda un cabo.

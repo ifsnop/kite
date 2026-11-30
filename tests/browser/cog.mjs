@@ -58,27 +58,32 @@ const soltar = (nombre, buf) => page.evaluate(async ([n, b]) => {
 const liDe = nombre => `[...document.querySelectorAll("#tree li")].find(x => x._name === ${JSON.stringify(nombre)})`;
 const ultimo = () => page.evaluate(() => msgLog[msgLog.length - 1].text);
 /* Vista en la Sol al zoom pedido y espera a que la capa haya pintado */
-async function verEn(nombre, z) {
+async function verEn(nombre, z, at = SOL) {
   await page.evaluate(([n, z, la, lo]) => {
     const li = [...document.querySelectorAll("#tree li")].find(x => x._name === n);
     window.__cog = nodeLayer(li);
     map.setView([la, lo], z, { animate: false });
-  }, [nombre, z, ...SOL]);
+  }, [nombre, z, ...at]);
   await page.waitForFunction(() => window.__cog && window.__cog._map && !window.__cog.isLoading()
     && Object.keys(window.__cog._tiles).length > 0);
 }
-/* Color del mapa (de la capa COG) en un punto desplazado (dx, dy) del
-   centro de la imagen, en las unidades de su sistema               */
-const colorEn = (crs, dx, dy) => page.evaluate(([crs, dx, dy, c]) => {
-  const [lon, lat] = crs === 25830
-    ? proj4(cogCrsDef(25830), "WGS84").forward([c.utm[0] + dx, c.utm[1] + dy])
-    : (ll => [ll.lng, ll.lat])(map.options.crs.unproject(L.point(c.merc[0] + dx, c.merc[1] + dy)));
+/* Colour of the COG layer's tile at a point (null if that tile is not there) */
+const colorAt = (lat, lon) => page.evaluate(([lat, lon]) => {
   const layer = window.__cog, z = layer._tileZoom;
   const p = map.project(L.latLng(lat, lon), z);
   const t = layer._tiles[`${Math.floor(p.x / 256)}:${Math.floor(p.y / 256)}:${z}`];
   if (!t) return null;
   return [...t.el.getContext("2d").getImageData(Math.floor(p.x) % 256, Math.floor(p.y) % 256, 1, 1).data];
-}, [crs, dx, dy, xy]);
+}, [lat, lon]);
+/* Colour of the map (the COG layer) at a point shifted (dx, dy) from the
+   centre of the image, in the units of its system                    */
+const colorEn = async (crs, dx, dy) => colorAt(...await page.evaluate(([crs, dx, dy, c]) => {
+  /* a proj4 string is a system the file defines: the suite's own definition, centred at c.user */
+  const [lon, lat] = typeof crs === "string" ? proj4(crs, "WGS84").forward([c.user[0] + dx, c.user[1] + dy])
+    : crs === 25830 ? proj4(cogCrsDef(25830), "WGS84").forward([c.utm[0] + dx, c.utm[1] + dy])
+    : (ll => [ll.lng, ll.lat])(map.options.crs.unproject(L.point(c.merc[0] + dx, c.merc[1] + dy)));
+  return [lat, lon];
+}, [crs, dx, dy, xy]));
 const igual = (a, b) => a && a[3] === 255 && b.every((v, i) => Math.abs(a[i] - v) <= 1);
 async function cuadrantes(crs, esperado, que) {
   const r = {
@@ -293,6 +298,77 @@ await soltar("vacio.tif", demOf(geoUtm, () => null));
 ok(/ninguna altitud v\u00E1lida/.test(await ultimo()) && (await keys()).length === antes2
   && await page.evaluate(`!(${liDe("vacio.tif")})`), "un modelo todo «sin datos» se rechaza sin dejar nada: " + await ultimo());
 ok(!errors.length, "sin errores de página con el modelo de elevación: " + errors.join(" | "));
+
+/* ---------- 12. A projection the file DEFINES instead of naming an EPSG code ---------- */
+/* What Google Earth (GDAL) reads and KITE rejected as «not georeferenced»: ProjectedCSType
+   32767 plus the method and its parameters as GeoKeys. The expected places come from the
+   suite's OWN proj4 strings, written by hand from the GeoTIFF parameters, never from the
+   definition the application builds.
+   (a) A fabricated stereographic image in international FEET with a false origin of
+   (1000, -2000) ft: the image coordinates are feet, and proj4 wants x_0/y_0 in metres. */
+const STERE_FT = "+proj=stere +lat_0=40.5 +lon_0=-3.5 +k=1 +x_0=304.8 +y_0=-609.6 +datum=WGS84 +to_meter=0.3048 +no_defs";
+xy.user = await page.evaluate(([d, la, lo]) => proj4(d).forward([lo, la]), [STERE_FT, ...SOL]);
+const userKeys = (ct, doubles, shorts = {}) => ({
+  shorts: { 1024: 1, 1025: 1, 2048: 4326, 3072: 32767, 3074: 32767, 3075: ct, 3076: 9002, ...shorts }, doubles });
+const STERE_DOUBLES = { 3088: -3.5, 3089: 40.5, 3092: 1, 3082: 1000, 3083: -2000 };
+const geoUser = (keys, c = xy.user) => ({ ox: c[0] - 256, oy: c[1] + 256, px: 1, user: keys });
+const antes3 = (await keys()).length;
+await soltar("estereo.tif", cogOf(geoUser(userKeys(14, STERE_DOUBLES))));
+ok(/512 \u00D7 512 px \(estereogr\u00E1fica, definida en el archivo \(WGS84\), 1 vista/.test(await ultimo()),
+  "a stereographic projection defined by the file is accepted and the notice names it: " + await ultimo());
+ok((await keys()).length === antes3 + 1, "and its bytes are in the «rasters» store");
+/* 1 ft per pixel: at zoom 19 (≈ 0.23 m per screen pixel) the full-size level is read */
+await verEn("estereo.tif", 19);
+await cuadrantes(STERE_FT, c => c, "each quadrant lands where the suite's own proj4 string puts it (feet, false origin)");
+
+/* (b) Not drawable: rejected naming what the file brings, with no node and no bytes left */
+const antes4 = (await keys()).length;
+await soltar("oblicua.tif", cogOf(geoUser(userKeys(3, STERE_DOUBLES))));
+ok(/\(ObliqueMercator \(3\)\) no se admite/.test(await ultimo()), "an unsupported method is named: " + await ultimo());
+await soltar("ed50.tif", cogOf(geoUser(userKeys(14, STERE_DOUBLES, { 2048: 4230 }))));
+ok(/datum EPSG:4230 no admitido/.test(await ultimo()), "so is a datum outside WGS84 and ETRS89: " + await ultimo());
+await soltar("sincentro.tif", cogOf(geoUser(userKeys(14, { 3092: 1 }))));
+ok(/ProjNatOriginLatGeoKey/.test(await ultimo()), "and a projection without its origin is not guessed at 0°: " + await ultimo());
+ok((await keys()).length === antes4
+  && await page.evaluate(`!(${liDe("oblicua.tif")}) && !(${liDe("ed50.tif")}) && !(${liDe("sincentro.tif")})`),
+  "none of them leaves a node or bytes in the store");
+
+/* (c) The real file that started it: a radar coverage at 1000 ft (810 × 885 px, Deflate,
+   two overviews) in a stereographic projection centred on 40.5° N 3.5° W, on WGS84. */
+const SESOLLES = "+proj=stere +lat_0=40.5 +lon_0=-3.5 +k=1 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs";
+const SES = { ox: 268267.426904222, oy: 392110.7580653076, px: 618.4831766139417, w: 810, h: 885 };
+await soltar("sesolles_1000ft.tif", fs.readFileSync(new URL("../fixtures/sesolles_1000ft.tif", import.meta.url)));
+ok(/810 \u00D7 885 px \(estereogr\u00E1fica, definida en el archivo \(WGS84\), 2 vista/.test(await ultimo()),
+  "sesolles_1000ft.tif is accepted: " + await ultimo());
+const sesBox = () => page.evaluate(`(() => { const li = ${liDe("sesolles_1000ft.tif")}; if (!li) return null;
+  const b = nodeLayer(li).getBounds(); return { s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast() }; })()`);
+const corners = await page.evaluate(([d, g]) => [[0, 0], [g.w, 0], [0, g.h], [g.w, g.h]]
+  .map(([x, y]) => proj4(d, "WGS84").forward([g.ox + x * g.px, g.oy - y * g.px])), [SESOLLES, SES]);
+const lats = corners.map(c => c[1]), lons = corners.map(c => c[0]);
+const boxOk = b => b && Math.abs(b.s - Math.min(...lats)) < 0.02 && Math.abs(b.w - Math.min(...lons)) < 0.02
+  && Math.abs(b.e - Math.max(...lons)) < 0.02 && b.n >= Math.max(...lats) - 1e-6 && b.n - Math.max(...lats) < 0.1;
+const box1 = await sesBox();
+ok(boxOk(box1), `its extent is the one of its corners (≈ 38.8–44.0° N, 0.4° W–6.0° E): ${JSON.stringify(box1)} / ${JSON.stringify(corners)}`);
+/* Two pairs of pixels 12 px apart, each one inside a 9 × 9 patch of its own colour, read
+   straight from the file (Deflate, no predictor): a shift of a few pixels changes them. */
+const SES_PIXELS = [[405, 300, [0x7d, 0x8c, 0xa5]], [417, 300, [0x8e, 0x7a, 0x90]],
+  [385, 377, [0x7d, 0x8c, 0xa5]], [397, 377, [0x8e, 0x7a, 0x90]]];
+for (const [x, y, rgb] of SES_PIXELS) {
+  const [lon, lat] = await page.evaluate(([d, g, x, y]) => proj4(d, "WGS84").forward([g.ox + (x + 0.5) * g.px, g.oy - (y + 0.5) * g.px]),
+    [SESOLLES, SES, x, y]);
+  await verEn("sesolles_1000ft.tif", 10, [lat, lon]);
+  const c = await colorAt(lat, lon);
+  ok(igual(c, rgb), `pixel (${x}, ${y}) of the file is drawn at ${lat.toFixed(4)}, ${lon.toFixed(4)}: ${c} (expected ${rgb})`);
+}
+await page.evaluate(() => saveTree());
+await page.reload();
+await page.waitForFunction(() => typeof map !== "undefined" && rootUl && [...document.querySelectorAll("#tree li")].some(x => x._name === "sesolles_1000ft.tif"));
+await page.evaluate(() => ensureLib("proj4"));
+ok(JSON.stringify(await sesBox()) === JSON.stringify(box1), "after a reload it comes back with the same extent");
+await verEn("sesolles_1000ft.tif", 10, [41.4, 2.7]);
+ok(await page.evaluate(() => { const t = Object.values(window.__cog._tiles).find(t => t.loaded); return !!t; }),
+  "and it is drawn again from the stored blob");
+ok(!errors.length, "no page errors with a projection the file defines: " + errors.join(" | "));
 
 await browser.close();
 srv.close(); srv2.close();

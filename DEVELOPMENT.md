@@ -34,6 +34,9 @@ This page is for people who work on the code: what is done and what is still ope
   proper `role="tree"` with roving focus, dialogs trap and restore focus, and
   the panel is driven entirely from the keyboard.
 - **Export to KML and GeoJSON**, next to `.kite.json`, and import of GPX.
+- **GeoTIFFs that define their own projection** (no EPSG code, the way GDAL and
+  Google Earth read them): eleven methods on WGS84 or ETRS89, in metres or feet,
+  with libgeotiff's parameter fallbacks and anything else rejected by name.
 - **Obstacles in a route profile**: polygons with altitude (the KML altitude mode is now kept, shown and editable) cross the route as blocks and show whether they block the start–end line; they are saved with the profile, together with its towers.
 - **An English interface**, with Spanish as the source language, and a
   light/dark theme.
