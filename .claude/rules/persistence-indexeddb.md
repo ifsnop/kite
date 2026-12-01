@@ -10,8 +10,9 @@ paths:
   vista ya guardados de cualquier usuario). `DB_VERSION` versiona los
   almacenes (hoy **5**: `tree`, `rasters` y `segments`, lista
   `DB_STORES`); `TREE_SCHEMA` versiona el formato del árbol serializado
-  (`{ v, nodes }` bajo la clave `root`). Actual: **9** — nuevos tipos de nodo
-  `arcgis`/`arcgisLayer` (un servicio ArcGIS y sus capas, ver
+  (`{ v, nodes }` bajo la clave `root`). Actual: **10** — nuevo tipo de nodo
+  `screenOverlay` (la leyenda de un KML, ver `import-parsing.md`; la 9 trajo
+  `arcgis`/`arcgisLayer`, un servicio ArcGIS y sus capas, ver
   `arcgis.md`; la 8 trajo `cog`, ver `cog.md`; la 7, `waypoints` en las
   mediciones). Lista completa por versión en el comentario de la propia
   constante; anotar ahí la siguiente subida.
@@ -21,6 +22,7 @@ paths:
   borraba todo, y añadir el almacén `rasters` habría tirado el árbol de
   todo el mundo a cambio de nada. `tests/browser/cog.mjs` abre la app
   sobre una base v3 con un árbol v7 y comprueba que lo conserva.
+- **`TREE_SCHEMA` 10 acepta un árbol v9 (y v8, v7) TAL CUAL** (`dbLoadTree`, `importTreeExport`): quinta excepción, misma forma que las dos siguientes — solo se AÑADE un tipo de nodo, `screenOverlay` — decidida con el usuario (se eligió un nodo propio frente a una variante de `imageOverlay`, que habría hecho opcional `box`). Se subió para que una instancia ANTERIOR rechace un árbol con leyendas en vez de leer un nodo que no conoce. Su `dataUrl` va a los segmentos como el de una ortofoto de KMZ (`HEAVY_FIELDS`, `joinPayloads`, rama explícita en `serializePendingRecords`). El pegado entre pestañas sigue exigiendo la misma versión. Probado en `tests/browser/screen-overlay.mjs` (un `root` v9 en la propia base y los `.kite.json` v9, v8 y v7; uno v11 se rechaza).
 - **`TREE_SCHEMA` 9 acepta un árbol v8 (y v7) TAL CUAL** (`dbLoadTree`,
   `importTreeExport`): cuarta excepción, misma forma que la siguiente —
   solo se AÑADEN tipos de nodo—, y se subió para que una instancia
@@ -36,7 +38,7 @@ paths:
 - **Guardado en dos niveles** (`DB_VERSION` 5, `32-geojson.js`, «Guardado
   en dos niveles»): el `root` guardado es un ESQUELETO; la parte pesada de
   cada hoja (`layer` → `geo`+`desc`, `elevGrid` → `cells`+`profile`,
-  `imageOverlay` → `dataUrl`; `HEAVY_FIELDS`) va al almacén `segments`, y
+  `imageOverlay` y `screenOverlay` → `dataUrl`; `HEAVY_FIELDS`) va al almacén `segments`, y
   la hoja lleva `p: [segmento, índice]`. Cada guardado escribe como mucho
   UN segmento nuevo con lo nuevo o cambiado (bitácora); al arrancar,
   `segmentPlan` borra los muertos y funde los pequeños o medio muertos,

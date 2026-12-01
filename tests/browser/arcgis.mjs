@@ -372,8 +372,8 @@ await p2.evaluate(() => new Promise((res, rej) => {
 }));
 await p2.reload();
 await p2.waitForFunction(() => typeof rootUl !== "undefined" && rootUl && rootUl.children.length > 0, null, { timeout: 15000 });
-ok(await p2.evaluate(() => TREE_SCHEMA === 9 && [...rootUl.children].some(li => li._name === "Viejo v8")),
-  "con TREE_SCHEMA 9, un árbol guardado en v8 se lee tal cual");
+ok(await p2.evaluate(() => TREE_SCHEMA === 10 && [...rootUl.children].some(li => li._name === "Viejo v8")),
+  "con TREE_SCHEMA 10, un árbol guardado en v8 se lee tal cual");
 await ctx2.close();
 
 /* ---------- 15. Traer una capa como datos ---------- */

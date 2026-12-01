@@ -11,10 +11,10 @@ This page is for people who work on the code: what is done and what is still ope
 ### Done
 
 - **The sources are split.** The application is edited as `src/index.html`,
-  `src/styles.css`, `src/sw.js` and 45 JavaScript files, concatenated into the
+  `src/styles.css`, `src/sw.js` and 46 JavaScript files, concatenated into the
   shipped file by `build.js`. The single-file product is the output, not the
   source.
-- **There are automated tests.** 143 suites run against the shipped
+- **There are automated tests.** 144 suites run against the shipped
   file — most under Node, plus a set that drives a real headless browser —
   covering coordinate parsing and formatting, UTM, KML namespaces and
   styles, geometry conversion, serialization, tree navigation and
@@ -34,6 +34,9 @@ This page is for people who work on the code: what is done and what is still ope
   proper `role="tree"` with roving focus, dialogs trap and restore focus, and
   the panel is driven entirely from the keyboard.
 - **Export to KML and GeoJSON**, next to `.kite.json`, and import of GPX.
+- **The legend of a KML or KMZ** (`<ScreenOverlay>`, an image fixed to the viewer): it is a
+  node of its own, drawn where the file says and under the map controls, saved in the tree
+  (`TREE_SCHEMA` 10, a v9 tree is read as it is) and validated when it comes from outside.
 - **GeoTIFFs that define their own projection** (no EPSG code, the way GDAL and
   Google Earth read them): eleven methods on WGS84 or ETRS89, in metres or feet,
   with libgeotiff's parameter fallbacks and anything else rejected by name.

@@ -924,6 +924,23 @@ async function buildKmlRecords(el, styleIndex, inheritedVisible, prog, report, z
         if (report) report.warn(`«${name}»: ${err.message}`);
       }
       if (prog) await yieldIfDue(prog);
+    } else if (tag === "ScreenOverlay") {
+      /* An image fixed to the viewer (a legend): see 64-screen-overlay.js */
+      const name = text(child, "name") || tr("Leyenda");
+      try {
+        const overlay = await buildScreenOverlay(child, zip, report, name);
+        if (overlay) {
+          const visible = inheritedVisible && ownVisibility(child);
+          if (visible) overlay.layer.addTo(rootGroup);
+          out.push({ t: "screenOverlay", name, checked: visible, dataUrl: overlay.dataUrl,
+                     opacity: 1, screen: overlay.screen, _layer: overlay.layer });
+          if (report) { report.loaded++; report.kinds.add("screenOverlay"); }
+        }
+      } catch (err) {
+        /* One bad entity must never abort the whole import */
+        if (report) report.warn(`«${name}»: ${err.message}`);
+      }
+      if (prog) await yieldIfDue(prog);
     }
   }
   return out;

@@ -143,6 +143,10 @@ The viewer handles the core structures used by many conventional KML files:
 - `GroundOverlay` georeferenced images, including those bundled in a KMZ
   (axis-aligned `LatLonBox` only: a `rotation` is read and reported, but
   not applied)
+- `ScreenOverlay` images, such as a map legend: drawn where the file puts them on the
+  viewer (pixels or fractions from its lower left corner) and fixed to it, so they do
+  not move or turn with the map; the image must be inside the KMZ and a `rotation` is
+  reported, not applied
 
 KML is a broad specification. The following are not fully supported or are intentionally simplified:
 

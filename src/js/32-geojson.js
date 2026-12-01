@@ -192,7 +192,7 @@ const DB_VERSION = 5;  /* esquema de la base: almacenes "tree", "rasters" y
                           el usuario: un "root" v8 con todo en línea se
                           sigue leyendo tal cual, sin transformar nada, y
                           el primer guardado lo reparte.                 */
-const TREE_SCHEMA = 9; /* formato del árbol serializado. Subir solo cuando
+const TREE_SCHEMA = 10; /* formato del árbol serializado. Subir solo cuando
                           cambie el formato; un árbol guardado con otra
                           versión se descarta al leer.
                           v2: los nodos de capa admiten `mstyle` (estilo de
@@ -244,7 +244,16 @@ const TREE_SCHEMA = 9; /* formato del árbol serializado. Subir solo cuando
                           tal cual porque solo se AÑADEN tipos, y se sube
                           para que una instancia anterior rechace un árbol
                           con servicios en vez de leer un "arcgis" con
-                          hijos como una carpeta y estropearlo. */
+                          hijos como una carpeta y estropearlo.
+                          v10: nuevo tipo de nodo "screenOverlay" (la leyenda
+                          de un KML: una imagen fija a la pantalla del visor,
+                          con su `dataUrl` y los tres puntos de <ScreenOverlay>;
+                          ver 64-screen-overlay.js). QUINTA excepción
+                          deliberada, misma forma que la v8 y la v9: un
+                          árbol v9 (y v8, v7) se lee tal cual porque solo se
+                          AÑADE un tipo, y se sube para que una instancia
+                          anterior rechace un árbol con leyendas en vez de
+                          leer un nodo que no conoce. */
 const DB_TREE = "tree";
 const DB_RASTERS = "rasters";
 const DB_SEGMENTS = "segments";
@@ -298,7 +307,7 @@ function newStoreId() {
    también puede cambiar (la ficha de una capa, el perfil de una
    cuadrícula): dos nodos con la misma geometría y distinta ficha son
    dos cargas distintas. PURA.                                         */
-const HEAVY_FIELDS = { layer: ["geo", "desc"], elevGrid: ["cells", "profile"], imageOverlay: ["dataUrl"] };
+const HEAVY_FIELDS = { layer: ["geo", "desc"], elevGrid: ["cells", "profile"], imageOverlay: ["dataUrl"], screenOverlay: ["dataUrl"] };
 function heavyPart(n) {
   const fields = HEAVY_FIELDS[n.t];
   if (!fields) return null;
@@ -455,7 +464,8 @@ function joinPayloads(nodes, segs, remember = () => {}) {
       const ok = e && typeof e === "object" && (
         (n.t === "layer" && e.geo && typeof e.geo === "object") ||
         (n.t === "elevGrid" && Array.isArray(e.cells)) ||
-        (n.t === "imageOverlay" && typeof e.dataUrl === "string"));
+        (n.t === "imageOverlay" && typeof e.dataUrl === "string") ||
+        (n.t === "screenOverlay" && typeof e.dataUrl === "string"));
       if (!ok) { list.splice(i, 1); missing++; continue; }
       const ref = n.p;
       delete n.p;
@@ -1748,9 +1758,9 @@ async function dbLoadTree() {
        las otras dos.                                                  */
     rqVals.onsuccess = () => {
       const segs = new Map(keys.map((k, i) => [k, rqVals.result[i]]));
-      /* v8 y v7 se leen tal cual: ya son un v9 válido, solo se han ido
-         añadiendo tipos de nodo (ver TREE_SCHEMA v8 y v9)             */
-      if (rec && (rec.v === TREE_SCHEMA || rec.v === 8 || rec.v === 7)) nodes = rec.nodes;
+      /* v9, v8 y v7 se leen tal cual: ya son un v10 válido, solo se han ido
+         añadiendo tipos de nodo (ver TREE_SCHEMA v8, v9 y v10)         */
+      if (rec && (rec.v === TREE_SCHEMA || rec.v === 9 || rec.v === 8 || rec.v === 7)) nodes = rec.nodes;
       /* Excepción deliberada (ver TREE_SCHEMA v7): un árbol v6 no se
          descarta, se sube en silencio. scheduleSave() lo dejará ya en
          v7 en cuanto el árbol restaurado sufra cualquier mutación.  */
@@ -1817,6 +1827,10 @@ function serializeNode(li) {
   if (li._imageOverlay) {
     const o = li._imageOverlay;
     return [{ ...base, t: "imageOverlay", box: o.box, dataUrl: o.dataUrl, opacity: o.opacity }];
+  }
+  if (li._screenOverlay) {
+    const o = li._screenOverlay;
+    return [{ ...base, t: "screenOverlay", dataUrl: o.dataUrl, screen: o.screen, opacity: o.opacity }];
   }
   if (li._cog) {
     const c = li._cog;
@@ -1994,6 +2008,10 @@ function serializePendingRecords(records) {
       if (rec.children) { out.collapsed = rec.collapsed; out.children = serializePendingRecords(rec.children); }
       return out;
     }
+    if (rec.t === "screenOverlay") {
+      return { name: rec.name, checked: rec.checked, t: "screenOverlay",
+               dataUrl: rec.dataUrl, screen: rec.screen, opacity: rec.opacity };
+    }
     /* rec.t === "imageOverlay" */
     return { name: rec.name, checked: rec.checked, t: "imageOverlay",
               box: rec.box, dataUrl: rec.dataUrl, opacity: rec.opacity };
@@ -2102,7 +2120,7 @@ async function importTreeExport(doc, fileName, insertBefore, dropTargetUl = null
      un .kite.json exportado por una v6 se sube en silencio en vez de
      rechazarse.                                                      */
   if (doc.schema === 6) upgradeMeasuresV6(doc.nodes);
-  else if (doc.schema !== TREE_SCHEMA && doc.schema !== 8 && doc.schema !== 7) { /* v8 = v9 sin servicios ArcGIS; v7 = v8 sin COG */
+  else if (doc.schema !== TREE_SCHEMA && doc.schema !== 9 && doc.schema !== 8 && doc.schema !== 7) { /* v9 = v10 sin leyendas; v8 = v9 sin servicios ArcGIS; v7 = v8 sin COG */
     throw new Error(tr("formato de \u00E1rbol v{schema}, incompatible con el actual v{treeSchema}", { schema: doc.schema, treeSchema: TREE_SCHEMA }));
   }
   if (!doc.nodes.length) throw new Error(tr("el archivo no contiene ning\u00FAn nodo"));
@@ -2286,7 +2304,7 @@ async function wipeAllData() {
 }
 
 /* ---------- Reconstrucción del árbol desde el almacenamiento ---------- */
-const LEAF_RECORD_TYPES = new Set(["layer", "measure", "elevGrid", "imageOverlay", "cog"]);
+const LEAF_RECORD_TYPES = new Set(["layer", "measure", "elevGrid", "imageOverlay", "screenOverlay", "cog"]);
 function countLayers(nodes) {
   let n = 0;
   for (const x of nodes) {
@@ -2419,6 +2437,10 @@ async function buildRecordsFromStorage(nodes, prog, opts = {}) {
       out.push(buildElevGridRecord(n));
     } else if (n.t === "imageOverlay") {
       out.push(buildImageOverlayRecord(n));
+    } else if (n.t === "screenOverlay") {
+      /* A record that does not pass the validation (a tampered .kite.json) is dropped */
+      const rec = buildScreenOverlayRecord(n);
+      if (rec) out.push(rec);
     } else if (n.t === "cog") {
       /* Un registro ajeno (un .kite.json manipulado) que no pasa la
          validación se descarta: no hay nada que dibujar con él.    */
@@ -2554,6 +2576,12 @@ async function materializeRecords(records, parentUl, only = null) {
       const li = makeNode({ name: rec.name, layer: rec._layer, styleable: true, checked: !!rec.checked });
       rec._li = li;
       li._imageOverlay = { box: rec.box, dataUrl: rec.dataUrl, opacity: rec.opacity };
+      put(li, rec);
+    } else if (rec.t === "screenOverlay") {
+      /* No magnifier: an image of the screen has no place on the map */
+      const li = makeNode({ name: rec.name, layer: rec._layer, styleable: true, focusable: false, checked: !!rec.checked });
+      rec._li = li;
+      li._screenOverlay = { dataUrl: rec.dataUrl, screen: rec.screen, opacity: rec.opacity };
       put(li, rec);
     } else if (rec.t === "cog") {
       const li = makeNode({ name: rec.name, layer: rec._layer, styleable: true, checked: !!rec.checked });

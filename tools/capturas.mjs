@@ -726,6 +726,26 @@ scenario("duplicados.png", "7.1", async out => {
   await ctx.close();
 });
 
+/* The legend of a KMZ (<ScreenOverlay>): the real legend of the KMZ that prompted it
+   (tests/fixtures/leyenda-300.png), over the example scene, bottom left as the KML says */
+scenario("leyenda-kml.png", "7.1", async out => {
+  const { ctx, page } = await openApp();
+  await sierra(page, { sensores: false });
+  await page.evaluate(async bytes => {
+    const zip = new JSZip();
+    zip.file("doc.kml", `<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Leyenda del mapa</name><open>1</open>`
+      + `<ScreenOverlay><name>Leyenda</name><Icon><href>leyenda.png</href></Icon>`
+      + `<overlayXY x="0" y="0" xunits="fraction" yunits="fraction"/><screenXY x="10" y="40" xunits="pixels" yunits="pixels"/>`
+      + `<size x="-1" y="-1" xunits="pixels" yunits="pixels"/></ScreenOverlay></Document></kml>`);
+    zip.file("leyenda.png", new Uint8Array(bytes));
+    await handleDroppedFiles([new File([await zip.generateAsync({ type: "uint8array" })], "leyenda.kmz")]);
+  }, [...fixture("leyenda-300.png")]);
+  await page.click(".nav-msg-ok").catch(() => {});
+  await settle(page);
+  await fullShot(page, out);
+  await ctx.close();
+});
+
 scenario("etiquetas-html.png", "7.1", async out => {
   const { ctx, page } = await openApp();
   await page.evaluate(t => { window.__drop = handleDroppedFiles([new File([t], "etiquetas.kml")]); },

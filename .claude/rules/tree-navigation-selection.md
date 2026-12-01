@@ -278,7 +278,7 @@ Pedido del usuario: teclear en el buscador deja en el árbol SOLO lo que coincid
     Una ruta → LineString; un círculo → polígono geodésico de 120 lados
     (`arcPoints`, no el `L.circle` de pantalla); si cruza ±180° las longitudes
     quedan continuas (>180), sin partir el anillo. Lo que no cabe (`elevGrid`,
-    `imageOverlay`, `cog`) se NOMBRA en un aviso (`skippedMessage`), nunca en
+    `imageOverlay`, `screenOverlay`, `cog`) se NOMBRA en un aviso (`skippedMessage`), nunca en
     silencio. Una entidad con coordenadas no finitas se deja fuera.
     Un color que no sea hexadecimal (nombre CSS de un simplestyle ajeno) cae al
     azul por defecto en KML.

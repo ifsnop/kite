@@ -194,6 +194,12 @@
       "version": "2.9.0",
       "build": "202611302322"
     },
+    "leyenda-kml.png": {
+      "sha256": "4f3396c097706873c0c03e68552c997958f3a59abbb68de550dd6513d8394b64",
+      "section": "7.1",
+      "version": "2.9.0",
+      "build": "202612010934"
+    },
     "mapa-girado.png": {
       "sha256": "b1e4f147cd04ebe7ef6e0fe6d4eb81712047fc0caf989e378a24235c0b7edae7",
       "section": "4.4",

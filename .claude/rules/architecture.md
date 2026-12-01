@@ -151,6 +151,12 @@ paths:
     Node. `buildCogRecord`/`cleanOrphanRasters`/`addCogNode` se llaman
     desde archivos anteriores (32, 33, 99) solo en tiempo de ejecución.
     Ver `cog.md`.
+11c2. **Leyenda de un KML** (`64-screen-overlay.js`, tras `64-cog.js`): `ScreenOverlayLayer`
+    (una `L.Layer` cuyo elemento cuelga del contenedor del mapa, no de un pane),
+    `screenOverlayCss` y `sanitizeScreenOverlay` (PURAS, probadas en Node) y
+    `buildScreenOverlayRecord`. **Sin DOM al cargar, pero SÍ usa `L` al cargar** (`L.Layer.extend`): por eso va aquí y no tras `55` (entre `52` y `60` una prueba extrae el script y lo ejecuta sin Leaflet: `tests/elevtest.js`; el primer sitio que tuvo falló con «L is not defined»). Lo usan `20-kml-geom.js`
+    (`buildScreenOverlay`), `31-tree-node.js` y `32-geojson.js` solo en tiempo de
+    ejecución, así que el orden no importa. Ver `import-parsing.md`.
 11d. **Parcela catastral** (`65-cadastre.js`): dos consultas al Catastro
     (referencia por coordenadas y polígono por WFS INSPIRE), validación
     de lo recibido y capa normal del árbol; lo puro (URLs, referencia,

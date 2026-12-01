@@ -1138,9 +1138,12 @@ function renderStyleAttrs() {
 /* `focus: false` cuando lo abre un clic en el VISOR (la ruta que se
    está creando): el foco se queda en el mapa, o sus teclas (desplazar,
    zoom, R) dejarían de llegar a mitad del dibujo.                   */
-/* El estado editable de una ortofoto, de KMZ o COG, o de un servicio
-   ArcGIS: solo tienen opacidad, y el diálogo las trata igual.        */
-const rasterState = t => t._imageOverlay || t._cog || t._arcgis || null;
+/* The editable state of an orthophoto (KMZ or COG), of an ArcGIS service
+   or of a KML legend (screenOverlay): they only have opacity, and the
+   dialog treats them the same.                                        */
+const rasterState = t => t._imageOverlay || t._cog || t._arcgis || t._screenOverlay || null;
+/* The kinds that show the opacity section of the dialog (the same list) */
+const RASTER_KINDS = new Set(["imageOverlay", "cog", "arcgis", "screenOverlay"]);
 
 function openStyleDialog(li, { isNew = false, focus = true } = {}) {
   /* The dialog is not modal, so another row's button may be pressed while
@@ -1151,7 +1154,7 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
      que hay algo debajo: se cierra antes de mostrar el de edición.    */
   hideLayerInfo();
   const kind = styleKind(li);
-  if (kind !== "marker" && kind !== "polygon" && kind !== "measure" && kind !== "imageOverlay" && kind !== "cog" && kind !== "arcgis") {
+  if (kind !== "marker" && kind !== "polygon" && kind !== "measure" && !RASTER_KINDS.has(kind)) {
     navMessage(tr("Esta capa no tiene estilos editables."));
     return;
   }
@@ -1177,8 +1180,8 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
   $id("style-marker").hidden = kind !== "marker";
   $id("style-polygon").hidden = kind !== "polygon";
   $id("style-measure").hidden = kind !== "measure";
-  /* Una ortofoto de KMZ, una COG y un servicio ArcGIS solo tienen opacidad: misma sección */
-  $id("style-imageoverlay").hidden = kind !== "imageOverlay" && kind !== "cog" && kind !== "arcgis";
+  /* A KMZ orthophoto, a COG, an ArcGIS service and a KML legend only have opacity: same section */
+  $id("style-imageoverlay").hidden = !RASTER_KINDS.has(kind);
   const single = styleTargets.length === 1;
   styleMixed = new Set();
   styleTouched = new Set();
