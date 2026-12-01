@@ -155,6 +155,9 @@ for (const [nombre, archivo, puerto] of [["legible", READABLE, 8821], ["minifica
      una real pesa kilobytes, la de mentira, 67 bytes. */
   const tesela = await page.evaluate(async () => (await (await fetch("https://tile.openstreetmap.org/0/0/0.png")).arrayBuffer()).byteLength);
   ok(tesela < 200, et("las teselas de OpenStreetMap son de mentira, no de la red: " + tesela + " bytes"));
+  /* Nor do the CDN libraries: they come from a local copy of the CDN's own bytes (_cdn.mjs) */
+  const copia = await page.evaluate(async () => (await fetch("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js")).headers.get("x-kite-cdn-copy"));
+  ok(copia === "1", et("Leaflet llega de la copia local de las pruebas, no del CDN: " + copia));
   ok(errors.length === 0, et("sin errores de página: " + JSON.stringify(errors)));
 
   await ctx.close();

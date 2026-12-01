@@ -1,5 +1,6 @@
-/* Librerías bajo demanda (07-lazy-libs.js), en el navegador y contra los
-   CDN de verdad. `tests/lazylibs.js` fija lo estático (origen, versión,
+/* On-demand libraries (07-lazy-libs.js), in the browser, with the CDN's own
+   bytes served from the tests' local copy (_cdn.mjs, through stubTiles).
+   `tests/lazylibs.js` fija lo estático (origen, versión,
    SRI, que nadie use el global sin pedirlo); aquí se comprueba que
    funciona de punta a punta:
 

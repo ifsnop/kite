@@ -14,7 +14,10 @@
       carga aunque la pidan dos a la vez, el SRI y `crossorigin` puestos
       en el <script>, un fallo que NO se queda pegado (el siguiente
       intento vuelve a probar) y una librería ya presente que no se
-      vuelve a pedir.                                                    */
+      vuelve a pedir.
+   4. The local copy the browser tests serve instead of the live CDNs
+      (tests/browser/_cdn.mjs): it knows every declared integrity and keeps
+      only bytes that match.                                             */
 const fs = require("fs");
 const path = require("path");
 const { script, fn, constDecl, between, HTML_PATH } = require("./_extract");
@@ -146,6 +149,34 @@ const tick = () => new Promise(r => setImmediate(r));
   let unknown = "";
   await ensureLib("nada").catch(e => { unknown = e.message; });
   ok(/desconocida/.test(unknown), "una librería que no existe se rechaza: " + unknown);
+}
+
+/* ---------- 4. The local copy the browser tests serve (tests/browser/_cdn.mjs) ----------
+   The browser suites no longer download the libraries from the live CDNs: a
+   copy of the CDN's own bytes answers them. What keeps that honest is pure and
+   checked here: the copy knows the integrity of EVERY library the application
+   declares (the tags of the shipped HTML and LAZY_LIBS), and it only keeps bytes
+   that match it.                                                          */
+{
+  const { cdnIntegrities, matchesIntegrity, CDN_RE } = await import("./browser/_cdn.mjs");
+  const known = cdnIntegrities();
+  const declared = [...html.matchAll(/\b(?:src|href)="(https:\/\/(?:unpkg\.com|cdnjs\.cloudflare\.com)\/[^"]+)"/g)].map(m => m[1])
+    .filter(u => /\.(js|css)$/.test(u));
+  const lazy = [...libsSrc.matchAll(/url:\s*"([^"]+)"/g)].map(m => m[1]);
+  ok(declared.length >= 5 && lazy.length === 3, `the HTML declares its CDN libraries (${declared.length}) and LAZY_LIBS its three (${lazy.length})`);
+  for (const u of [...declared, ...lazy]) {
+    ok(CDN_RE.test(u), "a CDN library outside the two CDNs the copy serves: " + u);
+    ok(/^sha(256|384|512)-/.test(known.get(u) || ""), "the copy knows the integrity of " + u + ": " + known.get(u));
+  }
+  const crypto = require("crypto");
+  const buf = Buffer.from("console.log('leaflet');");
+  const sri = alg => `${alg}-` + crypto.createHash(alg).update(buf).digest("base64");
+  ok(matchesIntegrity(buf, sri("sha384")) && matchesIntegrity(buf, sri("sha256")) && matchesIntegrity(buf, sri("sha512")),
+    "the bytes match their own sha256, sha384 and sha512");
+  ok(matchesIntegrity(buf, "sha384-AAAA " + sri("sha512")), "any one of several values is enough (as in the browser)");
+  ok(!matchesIntegrity(Buffer.from("console.log('tampered');"), sri("sha384")), "other bytes do not match: they are not kept");
+  ok(!matchesIntegrity(buf, "md5-" + crypto.createHash("md5").update(buf).digest("base64")) && !matchesIntegrity(buf, ""),
+    "an algorithm SRI does not allow, or no value, never matches");
 }
 
 })().then(() => {

@@ -31,6 +31,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { routeCdn } from "./_cdn.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const READABLE = path.join(ROOT, "kitelocal.html");
@@ -117,6 +118,9 @@ const BLANK_TILE = Buffer.from(
 export async function stubTiles(ctx, { whatsNew = false } = {}) {
   await ctx.route(/^https:\/\/[a-c]?\.?tile\.openstreetmap\.org\//, route =>
     route.fulfill({ status: 200, contentType: "image/png", body: BLANK_TILE }));
+  /* The CDN libraries come from a local copy of the CDN's own bytes, so a
+     CDN hiccup no longer fails an unrelated suite (see _cdn.mjs).        */
+  await routeCdn(ctx);
   if (!whatsNew) await ctx.addInitScript(() => { window.__kiteSkipWhatsNew = true; });
 }
 

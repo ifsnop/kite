@@ -7,3 +7,6 @@ message/
 .mcp.json
 .ignore
 
+
+# Local copy of the CDN libraries for the browser tests (tests/browser/_cdn.mjs).
+tests/.cdn-cache/
