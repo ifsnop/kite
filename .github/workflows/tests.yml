@@ -29,6 +29,17 @@ jobs:
       - name: Comprobar que kitelocal.html está al día respecto de src/
         run: npm run check
 
+      # The browser tests serve the CDN libraries from a local copy of the
+      # CDN's own bytes (tests/browser/_cdn.mjs), so a CDN hiccup no longer
+      # fails a suite. The copy is kept between runs, and lives OUTSIDE the
+      # workspace so that no upload of the site (Pages uploads ".") takes it.
+      - name: Local copy of the CDN libraries for the tests
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/kite-cdn
+          key: kite-cdn-${{ hashFiles('src/index.html', 'src/js/07-lazy-libs.js') }}
+          restore-keys: kite-cdn-
+
       # El navegador NO lo descarga `npm ci` (Playwright no lo trae en
       # node_modules a propósito): hay que pedirlo. `--with-deps` añade
       # las librerías de sistema que el runner no trae de fábrica.
@@ -42,4 +53,5 @@ jobs:
       - name: Ejecutar tests
         run: npm test
         env:
+          KITE_CDN_CACHE: ${{ runner.temp }}/kite-cdn
           KITE_REQUIRE_BROWSER: "1"
