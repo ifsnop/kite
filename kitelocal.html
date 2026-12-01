@@ -6061,14 +6061,14 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202611302322";
+const BUILD = "202612010934";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
    al preparar un release, y debe coincidir con el tag de GitHub que se
    crea justo después del commit que la sube. Lo comprueba
    .github/workflows/release.yml antes de publicar el Release.        */
-const VERSION = "2.8.2";
+const VERSION = "2.9.0";
 /* The link to the repository goes next to the version, which is what makes
    knowing which build is running actionable: from there one reaches that
    version's code. `target="_blank"` on purpose —leaving the page in the same
@@ -30439,7 +30439,7 @@ async function queryWikipediaAt(latlng) {
      the new version (tests/whatsnew.js fails if package.json's version
      has no entry).                                                     */
 const WHATS_NEW = [
-  { version: "next", items: [
+  { version: "2.9.0", items: [
     N_("Se pueden ver los GeoTIFF que definen su propia proyección (estereográfica, Lambert, Albers…) en vez de nombrar un código EPSG, como los que abre Google Earth.")
   ] },
   { version: "2.8.2", items: [
