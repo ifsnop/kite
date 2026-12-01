@@ -877,7 +877,14 @@
      pointer (pointer-events: none), only their controls do. */
   .leaflet-bottom.leaflet-right { left: 0; }
   /* Todo lo que se ancle abajo a la izquierda respeta esa línea */
-  .leaflet-bottom.leaflet-left { padding-bottom: 4px; }
+  /* Only the coordinates box lives in this corner. 690: one step under a KML
+     legend (.kite-screen-overlay, 700), which is content of the file and is
+     often put right here (the usual place of a legend); a readout over it
+     hid the last lines of the one that prompted this. The zoom and tool
+     buttons (top corners) and the attribution (bottom right, a licence
+     requirement) stay OVER the legend: a legend must never hide those. The
+     legend has a checkbox if the coordinates are wanted under it.       */
+  .leaflet-bottom.leaflet-left { padding-bottom: 4px; z-index: 690; }
   .coords-alt { font-weight: 600; }
   .coords-alt[hidden], .coords-sup[hidden] { display: none; }
   .grat-label {
@@ -899,6 +906,25 @@
     pointer-events: none;
     z-index: 620; /* por encima del lienzo de sombreado (610): no debe quedar tapado por la sombra */
     overflow: hidden; /* la línea es más ancha que el visor a propósito, para no recalcular en cada resize */
+  }
+  /* The legend of a KML (<ScreenOverlay>, 64-screen-overlay.js): like the
+     element above it is NOT a Leaflet layer but a `<div>` that is a sibling of
+     `.leaflet-map-pane`, so it is neither dragged nor turned with the map.
+     The image is placed by screenOverlayCss (inline `left`/`bottom`/size/
+     `transform`, in the container's own units). z-index 700: over the night
+     shading (610) and the sun and moon (620), under the controls (zoom,
+     coordinates, attribution: 1000), which stay readable over it. It never
+     takes the pointer.                                                    */
+  .kite-screen-overlay {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 700;
+    overflow: hidden;
+  }
+  .kite-screen-overlay img {
+    position: absolute;
+    max-width: none; max-height: none;
+    user-select: none;
   }
   .dn-path {
     /* left/top/width y el giro los pone dnPlaceParallel (61-daynight.js) */
@@ -3469,19 +3495,22 @@ registerLang("en", "English", {
   "línea ilegible ({message})": "unreadable line ({message})",
   "punto sin coordenadas válidas": "point without valid coordinates",
   "punto ilegible ({message})": "unreadable point ({message})",
-  "sin <LatLonBox> o con límites no válidos": "no <LatLonBox> or invalid bounds",
-  "«{name}» tiene rotación de {rotation}° en el KML; se muestra sin rotar": "“{name}” is rotated {rotation}° in the KML; it is shown unrotated",
   "sin <Icon><href>": "no <Icon><href>",
   "la imagen «{href}» no está disponible": "the image “{href}” is not available",
   "formato de imagen no reconocido ({ext})": "unrecognized image format ({ext})",
   "sin extensión": "no extension",
   "no se pudo leer la imagen del KMZ ({message})": "could not read the image from the KMZ ({message})",
+  "sin <LatLonBox> o con límites no válidos": "no <LatLonBox> or invalid bounds",
+  "«{name}» tiene rotación de {rotation}° en el KML; se muestra sin rotar": "“{name}” is rotated {rotation}° in the KML; it is shown unrotated",
+  "«{name}»: {n} valor(es) de posición no legibles; se usa el valor por defecto de KML": "«{name}»: {n} position value(s) could not be read; the KML default is used",
+  "la imagen es demasiado grande para una leyenda": "the image is too big for a legend",
   /* 30-tree-walk.js */
   "marcadores": "markers",
   "polígonos": "polygons",
   "mediciones": "measurements",
   "cuadrículas de elevación": "elevation grids",
   "ortofotos": "orthophotos",
+  "leyendas": "legends",
   "ortofotos COG": "COG orthophotos",
   "servicios ArcGIS": "ArcGIS services",
   "capas de servicios ArcGIS": "ArcGIS service layers",
@@ -3521,6 +3550,7 @@ registerLang("en", "English", {
   "Carpeta": "Folder",
   "«{name}» sin geometría utilizable": "“{name}” has no usable geometry",
   "Ortofoto": "Orthophoto",
+  "Leyenda": "Legend",
   /* 32-geojson.js */
   "no se pudo cargar el soporte de TopoJSON": "could not load support for TopoJSON",
   "no parece un GeoJSON": "does not look like GeoJSON",
@@ -4153,6 +4183,7 @@ registerLang("en", "English", {
   "La vista es más grande de lo que Wikipedia permite buscar: se han buscado los artículos a menos de {distance} del punto.": "The view is larger than Wikipedia can search: articles were searched within {distance} of the point.",
   "No se pudo obtener el resumen de {n} artículo(s) ({reason}): solo llevan el enlace.": "Could not get the summary of {n} article(s) ({reason}): they only carry the link.",
   /* 68-whats-new.js */
+  "Se ve la leyenda de un KML o KMZ (la imagen fija en la pantalla del visor, un ScreenOverlay), que antes se perdía sin avisar.": "The legend of a KML or KMZ (the image fixed to the viewer's screen, a ScreenOverlay) is now shown; it used to be dropped without a word.",
   "Se pueden ver los GeoTIFF que definen su propia proyección (estereográfica, Lambert, Albers…) en vez de nombrar un código EPSG, como los que abre Google Earth.": "GeoTIFF files that define their own projection (stereographic, Lambert, Albers…) instead of naming an EPSG code, like the ones Google Earth opens, can now be shown.",
   "Los itinerarios vuelven a funcionar: openrouteservice ha cambiado su dirección y KITE usa ya la nueva.": "Itineraries work again: openrouteservice changed its address and KITE now uses the new one.",
   "La clave de openrouteservice tiene un ojo para verla entera y, debajo, una línea que dice cómo termina y cuántos caracteres tiene.": "The openrouteservice key has an eye to show it whole and, under it, a line that says how it ends and how long it is.",
@@ -6061,7 +6092,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202612010934";
+const BUILD = "202612012237";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -8158,6 +8189,26 @@ function parseLatLonBox(el) {
   return { north, south, east, west, rotation };
 }
 
+/* The image of an overlay (GroundOverlay or ScreenOverlay): its <Icon><href>
+   resolved INSIDE the KMZ and read as a data: URL. Never fetched from an
+   address (the CSP only lets https images in, and the server would be the
+   file author's). `fail(why)` reports and returns null; so does this.   */
+async function readKmzOverlayImage(el, zip, fail) {
+  const iconEl = firstByTag(el, "Icon");
+  const href = iconEl && text(iconEl, "href");
+  if (!href) return fail(tr("sin <Icon><href>"));
+  const entry = resolveKmzEntry(zip, href);
+  if (!entry) return fail(tr("la imagen «{href}» no está disponible", { href }));
+  const ext = (href.split(/[?#]/)[0].split(".").pop() || "").toLowerCase();
+  const mime = KMZ_IMAGE_MIME[ext];
+  if (!mime) return fail(tr("formato de imagen no reconocido ({ext})", { ext: ext || tr("sin extensión") }));
+  try {
+    return `data:${mime};base64,${await entry.async("base64")}`;
+  } catch (err) {
+    return fail(tr("no se pudo leer la imagen del KMZ ({message})", { message: err.message }));
+  }
+}
+
 /* A GroundOverlay is a single georeferenced image: LatLonBox bounds plus
    an Icon/href pointing at an image inside the same KMZ. Only
    axis-aligned boxes are supported — `rotation` is reported but not
@@ -8175,25 +8226,99 @@ async function buildGroundOverlay(el, zip, report, name) {
     report.note(tr("«{name}» tiene rotación de {rotation}° en el KML; se muestra sin rotar", { name, rotation }));
   }
 
-  const iconEl = firstByTag(el, "Icon");
-  const href = iconEl && text(iconEl, "href");
-  if (!href) return fail(tr("sin <Icon><href>"));
-  const entry = resolveKmzEntry(zip, href);
-  if (!entry) return fail(tr("la imagen «{href}» no está disponible", { href }));
-  const ext = (href.split(/[?#]/)[0].split(".").pop() || "").toLowerCase();
-  const mime = KMZ_IMAGE_MIME[ext];
-  if (!mime) return fail(tr("formato de imagen no reconocido ({ext})", { ext: ext || tr("sin extensión") }));
-
-  let dataUrl;
-  try {
-    dataUrl = `data:${mime};base64,${await entry.async("base64")}`;
-  } catch (err) {
-    return fail(tr("no se pudo leer la imagen del KMZ ({message})", { message: err.message }));
-  }
+  const dataUrl = await readKmzOverlayImage(el, zip, fail);
+  if (!dataUrl) return null;
 
   const box = { north, south, east, west };
   const layer = L.imageOverlay(dataUrl, L.latLngBounds([south, west], [north, east]), { opacity: 1 });
   return { layer, box, dataUrl };
+}
+
+/* ---------- ScreenOverlay: an image fixed to the viewer ----------
+   A legend, a logo: it has no place on the map, it is drawn at a place of
+   the SCREEN (the viewer). Three points, each `{ x, y, xu, yu }`:
+   - `o` <overlayXY>: the point of the image that is anchored,
+   - `s` <screenXY>: the point of the viewer it is anchored to (the origin
+     of both is the LOWER left corner),
+   - `z` <size>: the size (-1 = the image's own, 0 = keep the aspect ratio).
+   Units: `fraction` (0–1 of the image or the viewer), `pixels`, and
+   `insetPixels` (pixels from the right/top edge).                        */
+const SCREEN_UNITS = ["fraction", "pixels", "insetPixels"];
+/* Bound of a point's x or y, in pixels or in fractions: keeps a hostile
+   file from asking for an absurd place.                                */
+const SCREEN_VEC_MAX = 100000;
+
+/* A hostile or damaged `{ x, y, xu, yu }` → the clean one, or null */
+function cleanScreenVec(v) {
+  if (!v || typeof v !== "object") return null;
+  const { x, y, xu, yu } = v;
+  if (typeof x !== "number" || typeof y !== "number" || !isFinite(x) || !isFinite(y)) return null;
+  if (Math.abs(x) > SCREEN_VEC_MAX || Math.abs(y) > SCREEN_VEC_MAX) return null;
+  if (!SCREEN_UNITS.includes(xu) || !SCREEN_UNITS.includes(yu)) return null;
+  return { x, y, xu, yu };
+}
+
+/* One <overlayXY>/<screenXY>/<size> element. The KML schema (ogckml22.xsd,
+   vec2Type) gives each attribute a default: x = 1, y = 1, units `fraction`.
+   For an element that is ABSENT the standard says nothing: `absent` is what
+   is used then. Something unreadable is replaced by the default too and
+   counted in `bad.n`, so the import can say so.                        */
+function parseScreenVec(el, tag, absent, bad) {
+  const v = firstByTag(el, tag);
+  if (!v) return { ...absent };
+  const num = name => {
+    const raw = v.getAttribute(name);
+    if (raw == null || raw === "") return 1;
+    const n = Number(raw);
+    if (isFinite(n) && Math.abs(n) <= SCREEN_VEC_MAX) return n;
+    bad.n++;
+    return 1;
+  };
+  const unit = name => {
+    const raw = v.getAttribute(name);
+    if (raw == null || raw === "") return "fraction";
+    if (SCREEN_UNITS.includes(raw)) return raw;
+    bad.n++;
+    return "fraction";
+  };
+  return { x: num("x"), y: num("y"), xu: unit("xunits"), yu: unit("yunits") };
+}
+
+/* Reads a <ScreenOverlay> into its three points. PURE and DOM-only, like
+   parseLatLonBox. No <size> = the image's own size.                      */
+function parseScreenOverlay(el) {
+  const bad = { n: 0 };
+  const defaults = { x: 1, y: 1, xu: "fraction", yu: "fraction" };
+  const rotationRaw = Number(text(el, "rotation"));
+  return {
+    o: parseScreenVec(el, "overlayXY", defaults, bad),
+    s: parseScreenVec(el, "screenXY", defaults, bad),
+    z: parseScreenVec(el, "size", { x: -1, y: -1, xu: "pixels", yu: "pixels" }, bad),
+    rotation: isFinite(rotationRaw) ? rotationRaw : 0,
+    unreadable: bad.n
+  };
+}
+
+/* A ScreenOverlay is a legend: its image inside the KMZ plus the three
+   points. Returns null (after warning) for anything unusable, so one bad
+   overlay never aborts the rest of the KML, like buildGroundOverlay.    */
+async function buildScreenOverlay(el, zip, report, name) {
+  const fail = why => { if (report) report.warn(`«${name}»: ${why}`); return null; };
+  const parsed = parseScreenOverlay(el);
+  if (report && parsed.rotation !== 0) {
+    report.note(tr("«{name}» tiene rotación de {rotation}° en el KML; se muestra sin rotar", { name, rotation: parsed.rotation }));
+  }
+  if (report && parsed.unreadable) {
+    report.note(tr("«{name}»: {n} valor(es) de posición no legibles; se usa el valor por defecto de KML",
+      { name, n: parsed.unreadable }));
+  }
+  const dataUrl = await readKmzOverlayImage(el, zip, fail);
+  if (!dataUrl) return null;
+  /* The same cap sanitizeScreenOverlay applies to what is stored: an image
+     accepted here and dropped at the next reload would be worse than none */
+  if (dataUrl.length > SCREEN_IMAGE_MAX) return fail(tr("la imagen es demasiado grande para una leyenda"));
+  const screen = { o: parsed.o, s: parsed.s, z: parsed.z };
+  return { layer: new ScreenOverlayLayer(dataUrl, screen, { opacity: 1, alt: name }), screen, dataUrl };
 }
 
 /* ================= Árbol de la ventana de navegación ================= */
@@ -8297,7 +8422,7 @@ function toggleOne(li) {
 /* Nombre legible del tipo, para poder explicar por qué algo se queda
    fuera de una selección                                              */
 const KIND_LABEL = { marker: tr("marcadores"), polygon: tr("pol\u00EDgonos"), measure: tr("mediciones"),
-  elevGrid: tr("cuadr\u00EDculas de elevaci\u00F3n"), imageOverlay: tr("ortofotos"), cog: tr("ortofotos COG"),
+  elevGrid: tr("cuadr\u00EDculas de elevaci\u00F3n"), imageOverlay: tr("ortofotos"), screenOverlay: tr("leyendas"), cog: tr("ortofotos COG"),
   arcgis: tr("servicios ArcGIS"), arcgisLayer: tr("capas de servicios ArcGIS") };
 
 /* Selecciona de una vez todas las capas de la rama que cuelga de un
@@ -9997,6 +10122,23 @@ async function buildKmlRecords(el, styleIndex, inheritedVisible, prog, report, z
         if (report) report.warn(`«${name}»: ${err.message}`);
       }
       if (prog) await yieldIfDue(prog);
+    } else if (tag === "ScreenOverlay") {
+      /* An image fixed to the viewer (a legend): see 64-screen-overlay.js */
+      const name = text(child, "name") || tr("Leyenda");
+      try {
+        const overlay = await buildScreenOverlay(child, zip, report, name);
+        if (overlay) {
+          const visible = inheritedVisible && ownVisibility(child);
+          if (visible) overlay.layer.addTo(rootGroup);
+          out.push({ t: "screenOverlay", name, checked: visible, dataUrl: overlay.dataUrl,
+                     opacity: 1, screen: overlay.screen, _layer: overlay.layer });
+          if (report) { report.loaded++; report.kinds.add("screenOverlay"); }
+        }
+      } catch (err) {
+        /* One bad entity must never abort the whole import */
+        if (report) report.warn(`«${name}»: ${err.message}`);
+      }
+      if (prog) await yieldIfDue(prog);
     }
   }
   return out;
@@ -10218,7 +10360,7 @@ const DB_VERSION = 5;  /* esquema de la base: almacenes "tree", "rasters" y
                           el usuario: un "root" v8 con todo en línea se
                           sigue leyendo tal cual, sin transformar nada, y
                           el primer guardado lo reparte.                 */
-const TREE_SCHEMA = 9; /* formato del árbol serializado. Subir solo cuando
+const TREE_SCHEMA = 10; /* formato del árbol serializado. Subir solo cuando
                           cambie el formato; un árbol guardado con otra
                           versión se descarta al leer.
                           v2: los nodos de capa admiten `mstyle` (estilo de
@@ -10270,7 +10412,16 @@ const TREE_SCHEMA = 9; /* formato del árbol serializado. Subir solo cuando
                           tal cual porque solo se AÑADEN tipos, y se sube
                           para que una instancia anterior rechace un árbol
                           con servicios en vez de leer un "arcgis" con
-                          hijos como una carpeta y estropearlo. */
+                          hijos como una carpeta y estropearlo.
+                          v10: nuevo tipo de nodo "screenOverlay" (la leyenda
+                          de un KML: una imagen fija a la pantalla del visor,
+                          con su `dataUrl` y los tres puntos de <ScreenOverlay>;
+                          ver 64-screen-overlay.js). QUINTA excepción
+                          deliberada, misma forma que la v8 y la v9: un
+                          árbol v9 (y v8, v7) se lee tal cual porque solo se
+                          AÑADE un tipo, y se sube para que una instancia
+                          anterior rechace un árbol con leyendas en vez de
+                          leer un nodo que no conoce. */
 const DB_TREE = "tree";
 const DB_RASTERS = "rasters";
 const DB_SEGMENTS = "segments";
@@ -10324,7 +10475,7 @@ function newStoreId() {
    también puede cambiar (la ficha de una capa, el perfil de una
    cuadrícula): dos nodos con la misma geometría y distinta ficha son
    dos cargas distintas. PURA.                                         */
-const HEAVY_FIELDS = { layer: ["geo", "desc"], elevGrid: ["cells", "profile"], imageOverlay: ["dataUrl"] };
+const HEAVY_FIELDS = { layer: ["geo", "desc"], elevGrid: ["cells", "profile"], imageOverlay: ["dataUrl"], screenOverlay: ["dataUrl"] };
 function heavyPart(n) {
   const fields = HEAVY_FIELDS[n.t];
   if (!fields) return null;
@@ -10481,7 +10632,8 @@ function joinPayloads(nodes, segs, remember = () => {}) {
       const ok = e && typeof e === "object" && (
         (n.t === "layer" && e.geo && typeof e.geo === "object") ||
         (n.t === "elevGrid" && Array.isArray(e.cells)) ||
-        (n.t === "imageOverlay" && typeof e.dataUrl === "string"));
+        (n.t === "imageOverlay" && typeof e.dataUrl === "string") ||
+        (n.t === "screenOverlay" && typeof e.dataUrl === "string"));
       if (!ok) { list.splice(i, 1); missing++; continue; }
       const ref = n.p;
       delete n.p;
@@ -11774,9 +11926,9 @@ async function dbLoadTree() {
        las otras dos.                                                  */
     rqVals.onsuccess = () => {
       const segs = new Map(keys.map((k, i) => [k, rqVals.result[i]]));
-      /* v8 y v7 se leen tal cual: ya son un v9 válido, solo se han ido
-         añadiendo tipos de nodo (ver TREE_SCHEMA v8 y v9)             */
-      if (rec && (rec.v === TREE_SCHEMA || rec.v === 8 || rec.v === 7)) nodes = rec.nodes;
+      /* v9, v8 y v7 se leen tal cual: ya son un v10 válido, solo se han ido
+         añadiendo tipos de nodo (ver TREE_SCHEMA v8, v9 y v10)         */
+      if (rec && (rec.v === TREE_SCHEMA || rec.v === 9 || rec.v === 8 || rec.v === 7)) nodes = rec.nodes;
       /* Excepción deliberada (ver TREE_SCHEMA v7): un árbol v6 no se
          descarta, se sube en silencio. scheduleSave() lo dejará ya en
          v7 en cuanto el árbol restaurado sufra cualquier mutación.  */
@@ -11843,6 +11995,10 @@ function serializeNode(li) {
   if (li._imageOverlay) {
     const o = li._imageOverlay;
     return [{ ...base, t: "imageOverlay", box: o.box, dataUrl: o.dataUrl, opacity: o.opacity }];
+  }
+  if (li._screenOverlay) {
+    const o = li._screenOverlay;
+    return [{ ...base, t: "screenOverlay", dataUrl: o.dataUrl, screen: o.screen, opacity: o.opacity }];
   }
   if (li._cog) {
     const c = li._cog;
@@ -12020,6 +12176,10 @@ function serializePendingRecords(records) {
       if (rec.children) { out.collapsed = rec.collapsed; out.children = serializePendingRecords(rec.children); }
       return out;
     }
+    if (rec.t === "screenOverlay") {
+      return { name: rec.name, checked: rec.checked, t: "screenOverlay",
+               dataUrl: rec.dataUrl, screen: rec.screen, opacity: rec.opacity };
+    }
     /* rec.t === "imageOverlay" */
     return { name: rec.name, checked: rec.checked, t: "imageOverlay",
               box: rec.box, dataUrl: rec.dataUrl, opacity: rec.opacity };
@@ -12128,7 +12288,7 @@ async function importTreeExport(doc, fileName, insertBefore, dropTargetUl = null
      un .kite.json exportado por una v6 se sube en silencio en vez de
      rechazarse.                                                      */
   if (doc.schema === 6) upgradeMeasuresV6(doc.nodes);
-  else if (doc.schema !== TREE_SCHEMA && doc.schema !== 8 && doc.schema !== 7) { /* v8 = v9 sin servicios ArcGIS; v7 = v8 sin COG */
+  else if (doc.schema !== TREE_SCHEMA && doc.schema !== 9 && doc.schema !== 8 && doc.schema !== 7) { /* v9 = v10 sin leyendas; v8 = v9 sin servicios ArcGIS; v7 = v8 sin COG */
     throw new Error(tr("formato de \u00E1rbol v{schema}, incompatible con el actual v{treeSchema}", { schema: doc.schema, treeSchema: TREE_SCHEMA }));
   }
   if (!doc.nodes.length) throw new Error(tr("el archivo no contiene ning\u00FAn nodo"));
@@ -12312,7 +12472,7 @@ async function wipeAllData() {
 }
 
 /* ---------- Reconstrucción del árbol desde el almacenamiento ---------- */
-const LEAF_RECORD_TYPES = new Set(["layer", "measure", "elevGrid", "imageOverlay", "cog"]);
+const LEAF_RECORD_TYPES = new Set(["layer", "measure", "elevGrid", "imageOverlay", "screenOverlay", "cog"]);
 function countLayers(nodes) {
   let n = 0;
   for (const x of nodes) {
@@ -12445,6 +12605,10 @@ async function buildRecordsFromStorage(nodes, prog, opts = {}) {
       out.push(buildElevGridRecord(n));
     } else if (n.t === "imageOverlay") {
       out.push(buildImageOverlayRecord(n));
+    } else if (n.t === "screenOverlay") {
+      /* A record that does not pass the validation (a tampered .kite.json) is dropped */
+      const rec = buildScreenOverlayRecord(n);
+      if (rec) out.push(rec);
     } else if (n.t === "cog") {
       /* Un registro ajeno (un .kite.json manipulado) que no pasa la
          validación se descarta: no hay nada que dibujar con él.    */
@@ -12580,6 +12744,12 @@ async function materializeRecords(records, parentUl, only = null) {
       const li = makeNode({ name: rec.name, layer: rec._layer, styleable: true, checked: !!rec.checked });
       rec._li = li;
       li._imageOverlay = { box: rec.box, dataUrl: rec.dataUrl, opacity: rec.opacity };
+      put(li, rec);
+    } else if (rec.t === "screenOverlay") {
+      /* No magnifier: an image of the screen has no place on the map */
+      const li = makeNode({ name: rec.name, layer: rec._layer, styleable: true, focusable: false, checked: !!rec.checked });
+      rec._li = li;
+      li._screenOverlay = { dataUrl: rec.dataUrl, screen: rec.screen, opacity: rec.opacity };
       put(li, rec);
     } else if (rec.t === "cog") {
       const li = makeNode({ name: rec.name, layer: rec._layer, styleable: true, checked: !!rec.checked });
@@ -15839,6 +16009,7 @@ function styleKind(li) {
   if (li._measure) kind = "measure";
   else if (li._elevGrid) kind = "elevGrid";
   else if (li._imageOverlay) kind = "imageOverlay";
+  else if (li._screenOverlay) kind = "screenOverlay";
   else if (li._cog) kind = "cog";
   else if (li._arcgis) kind = "arcgis";
   else if (li._arcgisLayer) kind = "arcgisLayer";
@@ -19717,9 +19888,12 @@ function renderStyleAttrs() {
 /* `focus: false` cuando lo abre un clic en el VISOR (la ruta que se
    está creando): el foco se queda en el mapa, o sus teclas (desplazar,
    zoom, R) dejarían de llegar a mitad del dibujo.                   */
-/* El estado editable de una ortofoto, de KMZ o COG, o de un servicio
-   ArcGIS: solo tienen opacidad, y el diálogo las trata igual.        */
-const rasterState = t => t._imageOverlay || t._cog || t._arcgis || null;
+/* The editable state of an orthophoto (KMZ or COG), of an ArcGIS service
+   or of a KML legend (screenOverlay): they only have opacity, and the
+   dialog treats them the same.                                        */
+const rasterState = t => t._imageOverlay || t._cog || t._arcgis || t._screenOverlay || null;
+/* The kinds that show the opacity section of the dialog (the same list) */
+const RASTER_KINDS = new Set(["imageOverlay", "cog", "arcgis", "screenOverlay"]);
 
 function openStyleDialog(li, { isNew = false, focus = true } = {}) {
   /* The dialog is not modal, so another row's button may be pressed while
@@ -19730,7 +19904,7 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
      que hay algo debajo: se cierra antes de mostrar el de edición.    */
   hideLayerInfo();
   const kind = styleKind(li);
-  if (kind !== "marker" && kind !== "polygon" && kind !== "measure" && kind !== "imageOverlay" && kind !== "cog" && kind !== "arcgis") {
+  if (kind !== "marker" && kind !== "polygon" && kind !== "measure" && !RASTER_KINDS.has(kind)) {
     navMessage(tr("Esta capa no tiene estilos editables."));
     return;
   }
@@ -19756,8 +19930,8 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
   $id("style-marker").hidden = kind !== "marker";
   $id("style-polygon").hidden = kind !== "polygon";
   $id("style-measure").hidden = kind !== "measure";
-  /* Una ortofoto de KMZ, una COG y un servicio ArcGIS solo tienen opacidad: misma sección */
-  $id("style-imageoverlay").hidden = kind !== "imageOverlay" && kind !== "cog" && kind !== "arcgis";
+  /* A KMZ orthophoto, a COG, an ArcGIS service and a KML legend only have opacity: same section */
+  $id("style-imageoverlay").hidden = !RASTER_KINDS.has(kind);
   const single = styleTargets.length === 1;
   styleMixed = new Set();
   styleTouched = new Set();
@@ -23158,7 +23332,7 @@ function collectAttrRows(root) {
       if (ul) for (const child of ul.children) fromLi(child);
       return;
     }
-    if (li._measure || li._elevGrid || li._imageOverlay || li._cog || li._arcgis || li._arcgisLayer) return;
+    if (li._measure || li._elevGrid || li._imageOverlay || li._screenOverlay || li._cog || li._arcgis || li._arcgisLayer) return;
     rows.push({ name: li._name, props: layerProperties(nodeLayer(li)), li });
   };
   fromLi(root);
@@ -28974,6 +29148,121 @@ async function addCogNodeSteps(file, insertBefore, dropTargetUl) {
   else navMessage(txt, { tone: "info" });
   return li;
 }
+/* ================= ScreenOverlay: a legend fixed to the viewer =================
+   A KML <ScreenOverlay> is an image drawn at a place of the SCREEN, not of the
+   map: a legend, a logo (`parseScreenOverlay`, 20-kml-geom.js, reads it).
+   Asked for after a KMZ whose legend Google Earth showed and KITE dropped
+   without a word.
+
+   - It is a node of its own (`screenOverlay`, TREE_SCHEMA 10), one row with its
+     checkbox and its opacity, and NO magnifier: it has no place on the map.
+   - It is an `L.Layer`, so everything that switches layers on and off
+     (rootGroup, the checkbox, the cascade of a folder) works unchanged.
+   - Its element is a direct child of the map container, sibling of
+     `.leaflet-map-pane` (see «Overlays propios sobre el visor» in
+     view-controls-map.md): in a pane it would be dragged with the map and,
+     inside `rotatePane`, turned with it. It is placed with CSS alone
+     (`screenOverlayCss`), so the viewer being resized needs no code.
+   - Under the controls (z-index 700 < 1000): the zoom and tool buttons and the
+     attribution (a licence requirement) are never hidden by a legend. The
+     one exception, on purpose, is the coordinates box: its corner is lowered
+     to 690 (styles.css), because the usual place of a legend is exactly
+     there and the legend is content of the file, the readout is not.       */
+
+/* The CSS of an overlay's image. PURE: `screen` = { o, s, z } as
+   parseScreenOverlay gives it (a clean one: cleanScreenVec).
+   The origin of KML is the LOWER left corner, so the image is put with
+   `left`/`bottom` at <screenXY>, and shifted by its own <overlayXY> with a
+   `translate` in the units of the image (a percentage is of the image's own
+   box): the anchor of the image ends up on that point of the viewer.      */
+function screenOverlayCss(screen) {
+  const { o, s, z } = screen;
+  /* A point of the viewer from an edge; insetPixels counts from the OPPOSITE edge */
+  const along = (v, u) => (u === "fraction" ? `${v * 100}%` : u === "pixels" ? `${v}px` : `calc(100% - ${v}px)`);
+  /* Where the anchor is in the image, measured from its lower left corner,
+     as a shift: to the left by x (so a negative translateX) and DOWN by y
+     (translateY grows downwards).                                          */
+  const shiftX = (v, u) => (u === "fraction" ? `${-v * 100}%` : u === "pixels" ? `${-v}px` : `calc(-100% + ${v}px)`);
+  const shiftY = (v, u) => (u === "fraction" ? `${v * 100}%` : u === "pixels" ? `${v}px` : `calc(100% - ${v}px)`);
+  /* -1 is the image's own size and 0 keeps the aspect ratio: both are `auto`
+     (with both axes `auto`, the native size; with one set, CSS keeps the ratio) */
+  const dim = (v, u) => (v <= 0 ? "auto" : u === "fraction" ? `${v * 100}%` : `${v}px`);
+  return {
+    left: along(s.x, s.xu),
+    bottom: along(s.y, s.yu),
+    width: dim(z.x, z.xu),
+    height: dim(z.y, z.yu),
+    transform: `translate(${shiftX(o.x, o.xu)}, ${shiftY(o.y, o.yu)})`
+  };
+}
+
+/* What a stored or foreign record may carry */
+const SCREEN_DATA_URL = /^data:image\/(?:png|jpeg|gif|bmp|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+/* Characters of the data: URL (about 6 MB of image); more is not a legend */
+const SCREEN_IMAGE_MAX = 8 * 1024 * 1024;
+const SCREEN_NAME_MAX = 200;
+
+/* Validation of a record that is not ours (a saved tree is also taken as such:
+   a .kite.json, the paste of another tab). PURE. The clean record or null:
+   a bad node is dropped, never the whole tree (like validCogRecord).        */
+function sanitizeScreenOverlay(n) {
+  if (!n || typeof n !== "object" || typeof n.dataUrl !== "string") return null;
+  if (n.dataUrl.length > SCREEN_IMAGE_MAX || !SCREEN_DATA_URL.test(n.dataUrl)) return null;
+  const sc = n.screen && typeof n.screen === "object" ? n.screen : {};
+  const o = cleanScreenVec(sc.o), s = cleanScreenVec(sc.s), z = cleanScreenVec(sc.z);
+  if (!o || !s || !z) return null;
+  const opacity = typeof n.opacity === "number" && n.opacity >= 0 && n.opacity <= 1 ? n.opacity : 1;
+  const name = typeof n.name === "string" && n.name ? n.name.slice(0, SCREEN_NAME_MAX) : tr("Leyenda");
+  return { name, checked: !!n.checked, dataUrl: n.dataUrl, opacity, screen: { o, s, z } };
+}
+
+const ScreenOverlayLayer = L.Layer.extend({
+  options: { opacity: 1, alt: "" },
+  initialize(dataUrl, screen, options) {
+    L.setOptions(this, options);
+    this._dataUrl = dataUrl;
+    this._screen = screen;
+  },
+  onAdd(map) {
+    const wrap = document.createElement("div");
+    wrap.className = "kite-screen-overlay";
+    const img = document.createElement("img");
+    img.alt = this.options.alt;
+    img.draggable = false;
+    img.src = this._dataUrl;
+    Object.assign(img.style, screenOverlayCss(this._screen));
+    img.style.opacity = String(this.options.opacity);
+    wrap.appendChild(img);
+    map.getContainer().appendChild(wrap);
+    this._wrap = wrap;
+    this._img = img;
+  },
+  onRemove() {
+    if (this._wrap) this._wrap.remove();
+    this._wrap = this._img = null;
+  },
+  /* What the style dialog calls, as with an orthophoto */
+  setOpacity(opacity) {
+    this.options.opacity = opacity;
+    if (this._img) this._img.style.opacity = String(opacity);
+    return this;
+  },
+  /* Asked by the box of a rootGroup (Leaflet's FeatureGroup.getBounds calls it on
+     every layer): an image of the screen has no place, so an empty box. */
+  getBounds() { return L.latLngBounds([]); }
+});
+
+/* The record of a saved overlay (restoring the tree), built disconnected and
+   put in rootGroup only if it is ticked, like the other pending records
+   (buildImageOverlayRecord). null if it is not valid.                      */
+function buildScreenOverlayRecord(n) {
+  const clean = sanitizeScreenOverlay(n);
+  if (!clean) return null;
+  const layer = new ScreenOverlayLayer(clean.dataUrl, clean.screen, { opacity: clean.opacity, alt: clean.name });
+  if (clean.checked) layer.addTo(rootGroup);
+  return { t: "screenOverlay", name: clean.name, checked: clean.checked, dataUrl: clean.dataUrl,
+           opacity: clean.opacity, screen: clean.screen, _layer: layer };
+}
 /* ===== Parcela catastral (Dirección General del Catastro) =====
    «Parcela catastral» del menú contextual del visor: dos consultas al
    Catastro, ambas con CORS abierto (comprobado con curl, octubre de 2026):
@@ -30439,6 +30728,9 @@ async function queryWikipediaAt(latlng) {
      the new version (tests/whatsnew.js fails if package.json's version
      has no entry).                                                     */
 const WHATS_NEW = [
+  { version: "next", items: [
+    N_("Se ve la leyenda de un KML o KMZ (la imagen fija en la pantalla del visor, un ScreenOverlay), que antes se perdía sin avisar.")
+  ] },
   { version: "2.9.0", items: [
     N_("Se pueden ver los GeoTIFF que definen su propia proyección (estereográfica, Lambert, Albers…) en vez de nombrar un código EPSG, como los que abre Google Earth.")
   ] },
@@ -31877,7 +32169,7 @@ function showLayerInfoAndBlink(li) { showLayerInfo(li); blinkLayer(li); }
 function editPropertiesAndBlink(li) { openStyleDialog(li); blinkLayer(li); }
 /* Mismo criterio que usa openStyleDialog para rechazar una capa sin
    estilos editables (carpetas, cuadrículas de elevación…).            */
-const STYLE_EDITABLE_KINDS = new Set(["marker", "polygon", "measure", "imageOverlay", "cog", "arcgis"]);
+const STYLE_EDITABLE_KINDS = new Set(["marker", "polygon", "measure", "imageOverlay", "screenOverlay", "cog", "arcgis"]);
 
 /* Ítems de UNA capa: ir al nodo, mostrar propiedades si tiene algo que
    enseñar (igual criterio que el botón ℹ de la fila), y editar

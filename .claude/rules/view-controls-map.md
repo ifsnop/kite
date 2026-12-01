@@ -198,7 +198,7 @@ sirve para intercalar el z-index entre teselas (200) y capas vectoriales
 (400) — imposible desde fuera, `.leaflet-map-pane` se compara como un
 bloque único por SU PROPIO z-index (400) — pero solo vale para contenido
 GEOGRÁFICO (que Leaflet ya sabe mover con ese mismo pane).
-La solución para un overlay en pantalla: hijo directo de
+Otro caso: **la leyenda de un KML** (`64-screen-overlay.js`, `import-parsing.md`), con `z-index` 700 (sobre el sombreado y el sol/luna, bajo los controles y la atribución). La solución para un overlay en pantalla: hijo directo de
 `map.getContainer()`, hermano de `.leaflet-map-pane` (mismo sitio que
 `.leaflet-control-container`, por lo mismo — los controles tampoco
 deben arrastrarse), con su propio z-index por encima de 400 si debe

@@ -796,7 +796,14 @@
      pointer (pointer-events: none), only their controls do. */
   .leaflet-bottom.leaflet-right { left: 0; }
   /* Todo lo que se ancle abajo a la izquierda respeta esa línea */
-  .leaflet-bottom.leaflet-left { padding-bottom: 4px; }
+  /* Only the coordinates box lives in this corner. 690: one step under a KML
+     legend (.kite-screen-overlay, 700), which is content of the file and is
+     often put right here (the usual place of a legend); a readout over it
+     hid the last lines of the one that prompted this. The zoom and tool
+     buttons (top corners) and the attribution (bottom right, a licence
+     requirement) stay OVER the legend: a legend must never hide those. The
+     legend has a checkbox if the coordinates are wanted under it.       */
+  .leaflet-bottom.leaflet-left { padding-bottom: 4px; z-index: 690; }
   .coords-alt { font-weight: 600; }
   .coords-alt[hidden], .coords-sup[hidden] { display: none; }
   .grat-label {
@@ -818,6 +825,25 @@
     pointer-events: none;
     z-index: 620; /* por encima del lienzo de sombreado (610): no debe quedar tapado por la sombra */
     overflow: hidden; /* la línea es más ancha que el visor a propósito, para no recalcular en cada resize */
+  }
+  /* The legend of a KML (<ScreenOverlay>, 64-screen-overlay.js): like the
+     element above it is NOT a Leaflet layer but a `<div>` that is a sibling of
+     `.leaflet-map-pane`, so it is neither dragged nor turned with the map.
+     The image is placed by screenOverlayCss (inline `left`/`bottom`/size/
+     `transform`, in the container's own units). z-index 700: over the night
+     shading (610) and the sun and moon (620), under the controls (zoom,
+     coordinates, attribution: 1000), which stay readable over it. It never
+     takes the pointer.                                                    */
+  .kite-screen-overlay {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 700;
+    overflow: hidden;
+  }
+  .kite-screen-overlay img {
+    position: absolute;
+    max-width: none; max-height: none;
+    user-select: none;
   }
   .dn-path {
     /* left/top/width y el giro los pone dnPlaceParallel (61-daynight.js) */

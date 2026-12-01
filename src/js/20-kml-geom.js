@@ -620,6 +620,26 @@ function parseLatLonBox(el) {
   return { north, south, east, west, rotation };
 }
 
+/* The image of an overlay (GroundOverlay or ScreenOverlay): its <Icon><href>
+   resolved INSIDE the KMZ and read as a data: URL. Never fetched from an
+   address (the CSP only lets https images in, and the server would be the
+   file author's). `fail(why)` reports and returns null; so does this.   */
+async function readKmzOverlayImage(el, zip, fail) {
+  const iconEl = firstByTag(el, "Icon");
+  const href = iconEl && text(iconEl, "href");
+  if (!href) return fail(tr("sin <Icon><href>"));
+  const entry = resolveKmzEntry(zip, href);
+  if (!entry) return fail(tr("la imagen «{href}» no está disponible", { href }));
+  const ext = (href.split(/[?#]/)[0].split(".").pop() || "").toLowerCase();
+  const mime = KMZ_IMAGE_MIME[ext];
+  if (!mime) return fail(tr("formato de imagen no reconocido ({ext})", { ext: ext || tr("sin extensión") }));
+  try {
+    return `data:${mime};base64,${await entry.async("base64")}`;
+  } catch (err) {
+    return fail(tr("no se pudo leer la imagen del KMZ ({message})", { message: err.message }));
+  }
+}
+
 /* A GroundOverlay is a single georeferenced image: LatLonBox bounds plus
    an Icon/href pointing at an image inside the same KMZ. Only
    axis-aligned boxes are supported — `rotation` is reported but not
@@ -637,24 +657,98 @@ async function buildGroundOverlay(el, zip, report, name) {
     report.note(tr("«{name}» tiene rotación de {rotation}° en el KML; se muestra sin rotar", { name, rotation }));
   }
 
-  const iconEl = firstByTag(el, "Icon");
-  const href = iconEl && text(iconEl, "href");
-  if (!href) return fail(tr("sin <Icon><href>"));
-  const entry = resolveKmzEntry(zip, href);
-  if (!entry) return fail(tr("la imagen «{href}» no está disponible", { href }));
-  const ext = (href.split(/[?#]/)[0].split(".").pop() || "").toLowerCase();
-  const mime = KMZ_IMAGE_MIME[ext];
-  if (!mime) return fail(tr("formato de imagen no reconocido ({ext})", { ext: ext || tr("sin extensión") }));
-
-  let dataUrl;
-  try {
-    dataUrl = `data:${mime};base64,${await entry.async("base64")}`;
-  } catch (err) {
-    return fail(tr("no se pudo leer la imagen del KMZ ({message})", { message: err.message }));
-  }
+  const dataUrl = await readKmzOverlayImage(el, zip, fail);
+  if (!dataUrl) return null;
 
   const box = { north, south, east, west };
   const layer = L.imageOverlay(dataUrl, L.latLngBounds([south, west], [north, east]), { opacity: 1 });
   return { layer, box, dataUrl };
+}
+
+/* ---------- ScreenOverlay: an image fixed to the viewer ----------
+   A legend, a logo: it has no place on the map, it is drawn at a place of
+   the SCREEN (the viewer). Three points, each `{ x, y, xu, yu }`:
+   - `o` <overlayXY>: the point of the image that is anchored,
+   - `s` <screenXY>: the point of the viewer it is anchored to (the origin
+     of both is the LOWER left corner),
+   - `z` <size>: the size (-1 = the image's own, 0 = keep the aspect ratio).
+   Units: `fraction` (0–1 of the image or the viewer), `pixels`, and
+   `insetPixels` (pixels from the right/top edge).                        */
+const SCREEN_UNITS = ["fraction", "pixels", "insetPixels"];
+/* Bound of a point's x or y, in pixels or in fractions: keeps a hostile
+   file from asking for an absurd place.                                */
+const SCREEN_VEC_MAX = 100000;
+
+/* A hostile or damaged `{ x, y, xu, yu }` → the clean one, or null */
+function cleanScreenVec(v) {
+  if (!v || typeof v !== "object") return null;
+  const { x, y, xu, yu } = v;
+  if (typeof x !== "number" || typeof y !== "number" || !isFinite(x) || !isFinite(y)) return null;
+  if (Math.abs(x) > SCREEN_VEC_MAX || Math.abs(y) > SCREEN_VEC_MAX) return null;
+  if (!SCREEN_UNITS.includes(xu) || !SCREEN_UNITS.includes(yu)) return null;
+  return { x, y, xu, yu };
+}
+
+/* One <overlayXY>/<screenXY>/<size> element. The KML schema (ogckml22.xsd,
+   vec2Type) gives each attribute a default: x = 1, y = 1, units `fraction`.
+   For an element that is ABSENT the standard says nothing: `absent` is what
+   is used then. Something unreadable is replaced by the default too and
+   counted in `bad.n`, so the import can say so.                        */
+function parseScreenVec(el, tag, absent, bad) {
+  const v = firstByTag(el, tag);
+  if (!v) return { ...absent };
+  const num = name => {
+    const raw = v.getAttribute(name);
+    if (raw == null || raw === "") return 1;
+    const n = Number(raw);
+    if (isFinite(n) && Math.abs(n) <= SCREEN_VEC_MAX) return n;
+    bad.n++;
+    return 1;
+  };
+  const unit = name => {
+    const raw = v.getAttribute(name);
+    if (raw == null || raw === "") return "fraction";
+    if (SCREEN_UNITS.includes(raw)) return raw;
+    bad.n++;
+    return "fraction";
+  };
+  return { x: num("x"), y: num("y"), xu: unit("xunits"), yu: unit("yunits") };
+}
+
+/* Reads a <ScreenOverlay> into its three points. PURE and DOM-only, like
+   parseLatLonBox. No <size> = the image's own size.                      */
+function parseScreenOverlay(el) {
+  const bad = { n: 0 };
+  const defaults = { x: 1, y: 1, xu: "fraction", yu: "fraction" };
+  const rotationRaw = Number(text(el, "rotation"));
+  return {
+    o: parseScreenVec(el, "overlayXY", defaults, bad),
+    s: parseScreenVec(el, "screenXY", defaults, bad),
+    z: parseScreenVec(el, "size", { x: -1, y: -1, xu: "pixels", yu: "pixels" }, bad),
+    rotation: isFinite(rotationRaw) ? rotationRaw : 0,
+    unreadable: bad.n
+  };
+}
+
+/* A ScreenOverlay is a legend: its image inside the KMZ plus the three
+   points. Returns null (after warning) for anything unusable, so one bad
+   overlay never aborts the rest of the KML, like buildGroundOverlay.    */
+async function buildScreenOverlay(el, zip, report, name) {
+  const fail = why => { if (report) report.warn(`«${name}»: ${why}`); return null; };
+  const parsed = parseScreenOverlay(el);
+  if (report && parsed.rotation !== 0) {
+    report.note(tr("«{name}» tiene rotación de {rotation}° en el KML; se muestra sin rotar", { name, rotation: parsed.rotation }));
+  }
+  if (report && parsed.unreadable) {
+    report.note(tr("«{name}»: {n} valor(es) de posición no legibles; se usa el valor por defecto de KML",
+      { name, n: parsed.unreadable }));
+  }
+  const dataUrl = await readKmzOverlayImage(el, zip, fail);
+  if (!dataUrl) return null;
+  /* The same cap sanitizeScreenOverlay applies to what is stored: an image
+     accepted here and dropped at the next reload would be worse than none */
+  if (dataUrl.length > SCREEN_IMAGE_MAX) return fail(tr("la imagen es demasiado grande para una leyenda"));
+  const screen = { o: parsed.o, s: parsed.s, z: parsed.z };
+  return { layer: new ScreenOverlayLayer(dataUrl, screen, { opacity: 1, alt: name }), screen, dataUrl };
 }
 

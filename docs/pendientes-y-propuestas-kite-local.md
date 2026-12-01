@@ -108,6 +108,10 @@ The info card's stack of recent cards (manual 6.5) keeps one tab per layer the p
 
 A GeoTIFF that defines its own projection (no EPSG code) is read from a closed list: eleven methods (transverse Mercator, Mercator, Lambert conformal conic 1SP/2SP, Lambert azimuthal equal-area, Albers, azimuthal equidistant, stereographic, polar and oblique stereographic, equirectangular) on WGS84 or ETRS89, in metres or feet. Left out on purpose until a real file needs it, each rejected with a notice that names it: other methods (oblique Mercator, Cassini, polyconic…), other datums (NAD83, ED50 outside Spain, a datum the file defines with its own ellipsoid and `TOWGS84`), a projection named by its EPSG projection code in `ProjectionGeoKey` (16001…, e.g. a UTM zone) without its parameters, and other linear units. Separately, an orthophoto with no alpha and no mask (like the radar coverage that prompted this, with a black background) is drawn opaque: making one colour transparent would be a new option of the style dialog.
 
+### 1.16 KML legends (`ScreenOverlay`): what is left out
+
+A `<ScreenOverlay>` is drawn where the file puts it, at its size, fixed to the viewer (see the manual, 7.1). Left out on purpose, until a real file needs it: `<rotation>` and `<rotationXY>` (reported, not applied, like the GroundOverlay's); an image that is an ADDRESS instead of a file inside the KMZ (never fetched: the CSP only allows https images and the server would be the file author's); moving or resizing the legend by hand (the file decides); and a legend over the coordinates box, which lies under it on purpose when the legend sits bottom left (the usual place), see `64-screen-overlay.js`. Found while doing it, not fixed: `buildImageOverlayRecord` (the GroundOverlay restored from a saved tree) does not validate its `box` as a foreign record, unlike every other node type; a hostile `.kite.json` with a broken box would throw at load.
+
 ## 2. Hecho a medias
 
 No confundir con pendiente: está hecho lo principal y queda un cabo.

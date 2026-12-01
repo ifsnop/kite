@@ -99,6 +99,7 @@ const JS = [
   "62-geocalc.js",        /* calculadora geodésica (ángulo de elevación) */
   "63-route-profile.js",  /* perfil de una ruta (MDS por trozos, gráfica SVG) */
   "64-cog.js",            /* ortofotos COG: almacén "rasters", GridLayer reproyectada */
+  "64-screen-overlay.js", /* leyenda de un KML (ScreenOverlay): capa fija al visor, CSS puro y validación; sin DOM al cargar (usa L al cargar: no puede ir entre 52 y 60, que una prueba extrae sin Leaflet) */
   "65-cadastre.js",       /* parcela catastral (menú contextual): RCCOOR + WFS INSPIRE del Catastro */
   "66-arcgis.js",         /* servicios ArcGIS (MapServer) como nodo del árbol: /export por teselas y /query */
   "67-wikipedia.js",      /* artículos de Wikipedia a menos de 5 km (menú contextual): geosearch + extracts */
