@@ -17,7 +17,7 @@
      the new version (tests/whatsnew.js fails if package.json's version
      has no entry).                                                     */
 const WHATS_NEW = [
-  { version: "next", items: [
+  { version: "2.9.0", items: [
     N_("Se pueden ver los GeoTIFF que definen su propia proyección (estereográfica, Lambert, Albers…) en vez de nombrar un código EPSG, como los que abre Google Earth.")
   ] },
   { version: "2.8.2", items: [
