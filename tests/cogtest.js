@@ -12,10 +12,10 @@ const ok = (c, m) => { if (!c) { console.error("FAIL: " + m); process.exitCode =
 
 const src = constDecl("ED50_TOWGS84") + "\n" + constDecl("elevValue") + "\n" + fn("withoutCogNodes") + "\n" + fn("cogGridPoint") + "\n"
   + between("/* ================= Ortofotos COG", "/* ---------- Almacén \"rasters\"");
-const api = new Function(src + `\nreturn { cogCrsDef, cogEpsg, pickOverview, tileWindow, warpTile,
+const api = new Function(src + `\nreturn { cogCrsDef, cogEpsg, cogUserCrs, cogCrs, pickOverview, tileWindow, warpTile,
   cogGridPoint, orphanRasterIds, validCogRecord, withoutCogNodes, COG_GRID, COG_TILE,
   demColor, demHillshade, demRange, warpDemTile, DEM_RAMP };`)();
-const { cogCrsDef, cogEpsg, pickOverview, tileWindow, warpTile, cogGridPoint,
+const { cogCrsDef, cogEpsg, cogUserCrs, cogCrs, pickOverview, tileWindow, warpTile, cogGridPoint,
         orphanRasterIds, validCogRecord, withoutCogNodes,
         demColor, demHillshade, demRange, warpDemTile, DEM_RAMP } = api;
 
@@ -47,6 +47,118 @@ ok(cogEpsg({ GTModelTypeGeoKey: 1, ProjectedCSTypeGeoKey: 32767 }) === null,
 ok(cogEpsg({ GTModelTypeGeoKey: 1, GeographicTypeGeoKey: 4258 }) === null,
   "un modelo proyectado sin su código no se toma por geográfico");
 ok(cogEpsg(null) === null && cogEpsg({}) === null, "sin GeoKeys, nada");
+
+/* ---------- A projection the file DEFINES (ProjectedCSType 32767) ----------
+   The keys are the ones GDAL writes for each method; the expected terms follow
+   libgeotiff's reading (GTIFFetchProjParms) and GDAL's mapping to proj.      */
+const USER = { GTModelTypeGeoKey: 1, GTRasterTypeGeoKey: 1, ProjectedCSTypeGeoKey: 32767, ProjectionGeoKey: 32767,
+  GeographicTypeGeoKey: 4326, ProjLinearUnitsGeoKey: 9001 };
+const user = (ct, params, extra = {}) => ({ ...USER, ...params, ...extra, ProjCoordTransGeoKey: ct });
+const defOf = keys => cogUserCrs(keys).def;
+const why = keys => { try { cogCrs(keys); return null; } catch (e) { return e.message; } };
+/* The real sesolles_1000ft.tif (tests/fixtures), its keys exactly as geotiff.js gives them */
+const SESOLLES = { GTModelTypeGeoKey: 1, GTRasterTypeGeoKey: 1, ProjectedCSTypeGeoKey: 32767, GeographicTypeGeoKey: 4326,
+  ProjectionGeoKey: 32767, ProjCoordTransGeoKey: 14, ProjLinearUnitsGeoKey: 9001, ProjCenterLongGeoKey: -3.5,
+  ProjCenterLatGeoKey: 40.5, ProjScaleAtNatOriginGeoKey: 1, ProjFalseEastingGeoKey: 0, ProjFalseNorthingGeoKey: 0 };
+ok(defOf(SESOLLES) === "+proj=stere +lat_0=40.5 +lon_0=-3.5 +k=1 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs",
+  "sesolles_1000ft.tif: stereographic centred on 40.5, -3.5 on WGS84: " + defOf(SESOLLES));
+const ses = cogCrs(SESOLLES);
+ok(ses.epsg === null && ses.toMeter === 1 && /estereogr\u00E1fica, definida en el archivo \(WGS84\)/.test(ses.label),
+  "cogCrs takes it as a user system with no EPSG code: " + JSON.stringify(ses));
+ok(/\+proj=stere \+lat_0=40.5 \+lon_0=-3.5 \+k=1 /.test(defOf(user(14, { ProjNatOriginLatGeoKey: 40.5, ProjNatOriginLongGeoKey: -3.5 }))),
+  "stereographic: the natural origin comes before the centre, and no scale is 1");
+ok(/\+k=1 /.test(defOf(user(14, { ProjCenterLatGeoKey: 40, ProjCenterLongGeoKey: 0, ProjScaleAtCenterGeoKey: 0.9 }))),
+  "stereographic reads only the scale at the natural origin, as libgeotiff does");
+
+const METHODS = [
+  [1, { ProjNatOriginLatGeoKey: 0, ProjNatOriginLongGeoKey: -3, ProjScaleAtNatOriginGeoKey: 0.9996, ProjFalseEastingGeoKey: 500000 },
+    "+proj=tmerc +lat_0=0 +lon_0=-3 +k=0.9996 +x_0=500000 +y_0=0 "],
+  [7, { ProjNatOriginLatGeoKey: 0, ProjNatOriginLongGeoKey: 0, ProjScaleAtNatOriginGeoKey: 1 }, "+proj=merc +lon_0=0 +k=1 +x_0=0 +y_0=0 "],
+  [7, { ProjNatOriginLongGeoKey: 10, ProjStdParallel1GeoKey: 40 }, "+proj=merc +lon_0=10 +lat_ts=40 +x_0=0 +y_0=0 "],
+  /* Lambert-93 (EPSG:2154) written as GDAL does: false origin keys, on ETRS89 */
+  [8, { ProjStdParallel1GeoKey: 49, ProjStdParallel2GeoKey: 44, ProjFalseOriginLatGeoKey: 46.5, ProjFalseOriginLongGeoKey: 3,
+    ProjFalseOriginEastingGeoKey: 700000, ProjFalseOriginNorthingGeoKey: 6600000, GeographicTypeGeoKey: 4258 },
+    "+proj=lcc +lat_1=49 +lat_2=44 +lat_0=46.5 +lon_0=3 +x_0=700000 +y_0=6600000 +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 "],
+  [9, { ProjNatOriginLatGeoKey: 40, ProjNatOriginLongGeoKey: -3, ProjScaleAtNatOriginGeoKey: 0.9988085293 },
+    "+proj=lcc +lat_1=40 +lat_0=40 +lon_0=-3 +k_0=0.9988085293 +x_0=0 +y_0=0 "],
+  /* ETRS89-LAEA (EPSG:3035): GDAL writes the centre keys */
+  [10, { ProjCenterLatGeoKey: 52, ProjCenterLongGeoKey: 10, ProjFalseEastingGeoKey: 4321000, ProjFalseNorthingGeoKey: 3210000 },
+    "+proj=laea +lat_0=52 +lon_0=10 +x_0=4321000 +y_0=3210000 "],
+  [11, { ProjStdParallel1GeoKey: 36, ProjStdParallel2GeoKey: 42, ProjNatOriginLatGeoKey: 40, ProjNatOriginLongGeoKey: -3 },
+    "+proj=aea +lat_1=36 +lat_2=42 +lat_0=40 +lon_0=-3 +x_0=0 +y_0=0 "],
+  [12, { ProjCenterLatGeoKey: 40.5, ProjCenterLongGeoKey: -3.5 }, "+proj=aeqd +lat_0=40.5 +lon_0=-3.5 +x_0=0 +y_0=0 "],
+  /* Universal Polar Stereographic north (variant A: origin on the pole, scale at the pole) */
+  [15, { ProjNatOriginLatGeoKey: 90, ProjStraightVertPoleLongGeoKey: 0, ProjScaleAtNatOriginGeoKey: 0.994,
+    ProjFalseEastingGeoKey: 2000000, ProjFalseNorthingGeoKey: 2000000 },
+    "+proj=stere +lat_0=90 +lon_0=0 +k=0.994 +x_0=2000000 +y_0=2000000 "],
+  /* Antarctic Polar Stereographic (EPSG:3031, variant B: -71° is the latitude of true scale) */
+  [15, { ProjNatOriginLatGeoKey: -71, ProjStraightVertPoleLongGeoKey: 0 }, "+proj=stere +lat_0=-90 +lat_ts=-71 +lon_0=0 +x_0=0 +y_0=0 "],
+  /* RD New (EPSG:28992) shape: oblique stereographic → proj "sterea" */
+  [16, { ProjNatOriginLatGeoKey: 52.156, ProjNatOriginLongGeoKey: 5.387, ProjScaleAtNatOriginGeoKey: 0.9999079,
+    ProjFalseEastingGeoKey: 155000, ProjFalseNorthingGeoKey: 463000 },
+    "+proj=sterea +lat_0=52.156 +lon_0=5.387 +k=0.9999079 +x_0=155000 +y_0=463000 "],
+  [17, { ProjStdParallel1GeoKey: 0, ProjCenterLatGeoKey: 0, ProjCenterLongGeoKey: 0 }, "+proj=eqc +lat_ts=0 +lat_0=0 +lon_0=0 +x_0=0 +y_0=0 "]
+];
+for (const [ct, params, want] of METHODS) {
+  const d = defOf(user(ct, params));
+  ok(d.startsWith(want) && /\+units=m \+no_defs$/.test(d), `method ${ct}: ${d}`);
+}
+ok(/\+lat_0=10 /.test(defOf(user(10, { ProjNatOriginLatGeoKey: 10, ProjCenterLatGeoKey: 20, ProjCenterLongGeoKey: 0 }))),
+  "the natural origin wins over the centre (libgeotiff's order)");
+ok(/\+lon_0=-45 /.test(defOf(user(15, { ProjNatOriginLatGeoKey: 70, ProjStraightVertPoleLongGeoKey: -45, ProjNatOriginLongGeoKey: 9 }))),
+  "polar stereographic: the straight vertical pole longitude comes first");
+ok(/\+x_0=5 \+y_0=6 /.test(defOf(user(12, { ProjCenterLatGeoKey: 0, ProjCenterLongGeoKey: 0, ProjCenterEastingGeoKey: 5,
+  ProjFalseOriginEastingGeoKey: 7, ProjCenterNorthingGeoKey: 6 }))), "false origin: false easting, then centre, then false origin");
+
+/* Feet: proj4 reads x/y in the file's unit (+to_meter) but x_0/y_0 always in metres */
+const ft = defOf(user(14, { ProjCenterLatGeoKey: 40.5, ProjCenterLongGeoKey: -3.5, ProjFalseEastingGeoKey: 1000,
+  ProjFalseNorthingGeoKey: -2000 }, { ProjLinearUnitsGeoKey: 9002 }));
+ok(/\+x_0=304.8 \+y_0=-609.6 .*\+to_meter=0.3048 \+no_defs$/.test(ft) && !/units=m/.test(ft), "international foot: " + ft);
+const usft = cogUserCrs(user(14, { ProjCenterLatGeoKey: 40, ProjCenterLongGeoKey: 0, ProjFalseEastingGeoKey: 3937 },
+  { ProjLinearUnitsGeoKey: 9003 }));
+ok(/\+x_0=1200 .*\+to_meter=0.3048006096/.test(usft.def) && Math.abs(usft.toMeter - 1200 / 3937) < 1e-15, "US survey foot: " + usft.def);
+
+/* A geographic system the file defines: WGS84 or ETRS89 by their datum */
+ok(cogCrs({ GTModelTypeGeoKey: 2, GeographicTypeGeoKey: 32767, GeogGeodeticDatumGeoKey: 6258 }).def
+  === "+proj=longlat +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +no_defs", "user-defined geographic on the ETRS89 datum");
+ok(/\+datum=WGS84/.test(defOf(user(14, SESOLLES, { GeographicTypeGeoKey: 32767, GeogGeodeticDatumGeoKey: 6326 }))),
+  "a user-defined GCS on the WGS84 datum is WGS84");
+
+/* Rejected, naming what the file brings */
+const no = (keys, re, what) => { const m = why(keys); ok(m && re.test(m), `${what}: ${m}`); };
+no(user(3, SESOLLES), /\(ObliqueMercator \(3\)\) no se admite \(admitidas: transversa de Mercator, /, "an unsupported method, named");
+no(user(99, SESOLLES), /\(99\) no se admite/, "a code that is not in the spec, by its number");
+no(user(14, SESOLLES, { GeographicTypeGeoKey: 4230 }), /datum EPSG:4230 no admitido/,
+  "ED50: its Spanish parameters would be wrong for a projection that can be anywhere");
+no(user(14, SESOLLES, { GeographicTypeGeoKey: 32767 }), /define su propio datum/, "a datum the file defines");
+no(user(14, SESOLLES, { GeogPrimeMeridianGeoKey: 8903 }), /meridiano de origen .*8903.* no es Greenwich/, "Paris meridian");
+no(user(14, SESOLLES, { GeogAngularUnitsGeoKey: 9105 }), /unidades angulares .*9105.* no son grados/, "grads");
+ok(cogUserCrs(user(14, SESOLLES, { GeogAngularUnitsGeoKey: 9102, GeogPrimeMeridianGeoKey: 8901 })), "degrees and Greenwich, said explicitly, pass");
+no(user(14, SESOLLES, { ProjLinearUnitsGeoKey: 9036 }), /unidades del archivo \(c\u00F3digo 9036\) no admitidas/, "kilometres");
+no(user(14, SESOLLES, { ProjLinearUnitsGeoKey: undefined }), /no dice en qu\u00E9 unidades/, "no linear unit: not taken as metres");
+no(user(14, { ProjCenterLongGeoKey: -3.5 }), /ProjNatOriginLatGeoKey de la proyecci\u00F3n estereogr\u00E1fica/,
+  "no origin latitude: not guessed as 0° (libgeotiff would)");
+no(user(14, { ProjCenterLatGeoKey: 95, ProjCenterLongGeoKey: 0 }), /ProjNatOriginLatGeoKey/, "a latitude beyond 90°");
+no(user(14, { ProjCenterLatGeoKey: 40, ProjCenterLongGeoKey: 200 }), /ProjNatOriginLongGeoKey/, "a longitude beyond 180°");
+no(user(14, { ProjCenterLatGeoKey: 40, ProjCenterLongGeoKey: 0, ProjScaleAtNatOriginGeoKey: 0 }), /ProjScaleAtNatOriginGeoKey/, "a scale of 0");
+no(user(14, { ProjCenterLatGeoKey: NaN, ProjCenterLongGeoKey: 0 }), /ProjNatOriginLatGeoKey/, "NaN is missing, not a value");
+no(user(8, { ProjStdParallel1GeoKey: 49, ProjFalseOriginLatGeoKey: 46.5, ProjFalseOriginLongGeoKey: 3 }), /ProjStdParallel2GeoKey/,
+  "Lambert 2SP without its second parallel");
+no(user(7, { ProjNatOriginLatGeoKey: 30, ProjNatOriginLongGeoKey: 0 }), /ProjNatOriginLatGeoKey/, "Mercator with its origin off the equator");
+no(user(15, { ProjNatOriginLatGeoKey: 70, ProjNatOriginLongGeoKey: 0, ProjScaleAtNatOriginGeoKey: 0.99 }), /ProjNatOriginLatGeoKey/,
+  "polar stereographic neither on the pole nor with scale 1");
+no(user(14, { ProjCenterLatGeoKey: 40, ProjCenterLongGeoKey: 0, ProjFalseEastingGeoKey: 1e9 }), /ProjFalseEastingGeoKey/, "an absurd false easting");
+no({ ...USER, ProjectionGeoKey: 16030 }, /proyecci\u00F3n EPSG:16030 del archivo no se admite sin sus par\u00E1metros/,
+  "a projection named by its EPSG code but no parameters");
+no({ ...USER }, /no est\u00E1 georreferenciada/, "a user-defined system with no method is simply not georeferenced");
+no({}, /no est\u00E1 georreferenciada/, "no GeoKeys at all");
+ok(cogUserCrs(null) === null && cogUserCrs({ GTModelTypeGeoKey: 1, ProjectedCSTypeGeoKey: 25830 }) === null,
+  "an EPSG code is not a user-defined system");
+
+/* cogCrs: the EPSG table first, as before */
+const utm = cogCrs({ GTModelTypeGeoKey: 1, ProjectedCSTypeGeoKey: 25830 });
+ok(utm.epsg === 25830 && utm.label === "EPSG:25830" && utm.def === cogCrsDef(25830) && utm.toMeter === 1, "EPSG:25830 through the table");
+no({ GTModelTypeGeoKey: 1, ProjectedCSTypeGeoKey: 2062 }, /EPSG:2062 no admitido \(admitidos: /, "an EPSG code outside the table, named");
 
 /* ---------- Qué nivel leer ---------- */
 const F = [1, 2, 4, 8];

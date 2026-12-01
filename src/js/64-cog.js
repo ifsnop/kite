@@ -89,6 +89,237 @@ function cogEpsg(keys) {
   return null;
 }
 
+/* ---------- Projections defined by the file itself ----------
+   A GeoTIFF may carry no EPSG code and DEFINE its projection instead:
+   ProjectedCSType 32767 ("user-defined"), the method in ProjCoordTrans
+   and its parameters as GeoKeys. GDAL (and so QGIS and Google Earth)
+   builds the projection from them; so do we, but only from a CLOSED
+   list: the methods of COG_USER_METHODS, on a WGS84 or ETRS89 datum,
+   in metres or feet. Anything else is rejected by name, never guessed.
+   Asked for by a radar coverage (sesolles_1000ft.tif) in a stereographic
+   projection centred on Spain, which Google Earth showed and KITE
+   rejected as "not georeferenced".
+
+   Parameters are read with the SAME fallbacks as libgeotiff
+   (GTIFFetchProjParms, geo_normalize.c), so the image lands where GDAL
+   puts it. One difference on purpose: libgeotiff takes a missing origin
+   or standard parallel as 0°, which is a guess, and here that rejects
+   the file; a missing false easting/northing is 0 and a missing scale
+   1, the neutral values every writer agrees on.                      */
+const COG_USER_DATUMS = {
+  WGS84: "+datum=WGS84",
+  ETRS89: "+ellps=GRS80 +towgs84=0,0,0,0,0,0,0"
+};
+/* GeographicType (4326, 4258) or, when that is user-defined too, the
+   geodetic datum (6326, 6258): the same two datums the EPSG table
+   allows without doubt. ED50 is NOT here: its Spanish transformation
+   parameters would be wrong for a projection that can be anywhere.  */
+const COG_USER_DATUM_CODES = { 4326: "WGS84", 6326: "WGS84", 4258: "ETRS89", 6258: "ETRS89" };
+/* ProjLinearUnits: metre, international foot, US survey foot */
+const COG_USER_UNITS = { 9001: 1, 9002: 0.3048, 9003: 1200 / 3937 };
+/* GeogAngularUnits: the angular parameters are read as degrees */
+const COG_DEGREE_UNITS = [9102, 9122];
+/* Every ProjCoordTrans code of the GeoTIFF spec, to NAME an unsupported one */
+const COG_CT_NAMES = {
+  1: "TransverseMercator", 2: "TransvMercator_Modified_Alaska", 3: "ObliqueMercator",
+  4: "ObliqueMercator_Laborde", 5: "ObliqueMercator_Rosenmund", 6: "ObliqueMercator_Spherical",
+  7: "Mercator", 8: "LambertConfConic_2SP", 9: "LambertConfConic_1SP", 10: "LambertAzimEqualArea",
+  11: "AlbersEqualArea", 12: "AzimuthalEquidistant", 13: "EquidistantConic", 14: "Stereographic",
+  15: "PolarStereographic", 16: "ObliqueStereographic", 17: "Equirectangular", 18: "CassiniSoldner",
+  19: "Gnomonic", 20: "MillerCylindrical", 21: "Orthographic", 22: "Polyconic", 23: "Robinson",
+  24: "Sinusoidal", 25: "VanDerGrinten", 26: "NewZealandMapGrid", 27: "TransvMercator_SouthOriented"
+};
+
+/* Reads the GeoKeys of one method. `p` gives the parameters already
+   resolved with libgeotiff's fallbacks and range-checked; `p.need`
+   throws naming what is missing. Each returns the proj4 terms of the
+   method (without datum, units or false origin) and its origin, for the
+   label. The fallback order differs per method exactly as in
+   libgeotiff: do not "simplify" it into one.                        */
+const NAT_LAT = ["ProjNatOriginLat", "ProjFalseOriginLat", "ProjCenterLat"];
+const NAT_LON = ["ProjNatOriginLong", "ProjFalseOriginLong", "ProjCenterLong"];
+const COG_USER_METHODS = {
+  1: {
+    name: N_("transversa de Mercator"),
+    terms: p => `+proj=tmerc +lat_0=${p.lat(NAT_LAT)} +lon_0=${p.lon(NAT_LON)} `
+      + `+k=${p.scale(["ProjScaleAtNatOrigin", "ProjScaleAtCenter"])}`
+  },
+  7: {
+    name: N_("Mercator"),
+    terms: p => {
+      /* proj's Mercator has its origin on the equator: a file that moves
+         it elsewhere means something we would draw shifted          */
+      const lat0 = p.opt(NAT_LAT);
+      if (lat0 !== undefined && lat0 !== 0) p.fail("ProjNatOriginLat");
+      const lon = `+lon_0=${p.lon(NAT_LON)}`;
+      const ts = p.opt(["ProjStdParallel1"]);
+      return ts !== undefined ? `+proj=merc ${lon} +lat_ts=${p.check(ts, "ProjStdParallel1", 90)}`
+        : `+proj=merc ${lon} +k=${p.scale(["ProjScaleAtNatOrigin"])}`;
+    }
+  },
+  8: {
+    name: N_("cónica conforme de Lambert (dos paralelos)"),
+    terms: p => `+proj=lcc +lat_1=${p.lat(["ProjStdParallel1"])} +lat_2=${p.lat(["ProjStdParallel2"])} `
+      + `+lat_0=${p.lat(NAT_LAT)} +lon_0=${p.lon(NAT_LON)}`
+  },
+  9: {
+    name: N_("cónica conforme de Lambert (un paralelo)"),
+    terms: p => {
+      const lat = p.lat(NAT_LAT);
+      return `+proj=lcc +lat_1=${lat} +lat_0=${lat} +lon_0=${p.lon(NAT_LON)} `
+        + `+k_0=${p.scale(["ProjScaleAtNatOrigin", "ProjScaleAtCenter"])}`;
+    }
+  },
+  10: {
+    name: N_("acimutal equivalente de Lambert"),
+    terms: p => `+proj=laea +lat_0=${p.lat(NAT_LAT)} +lon_0=${p.lon(NAT_LON)}`
+  },
+  11: {
+    name: N_("cónica equivalente de Albers"),
+    terms: p => `+proj=aea +lat_1=${p.lat(["ProjStdParallel1"])} +lat_2=${p.lat(["ProjStdParallel2"])} `
+      + `+lat_0=${p.lat(NAT_LAT)} +lon_0=${p.lon(NAT_LON)}`
+  },
+  12: {
+    name: N_("acimutal equidistante"),
+    terms: p => `+proj=aeqd +lat_0=${p.lat(NAT_LAT)} +lon_0=${p.lon(NAT_LON)}`
+  },
+  14: {
+    /* GDAL: CT_Stereographic → proj "stere"; the oblique one (16) → "sterea" */
+    name: N_("estereográfica"),
+    terms: p => `+proj=stere +lat_0=${p.lat(NAT_LAT)} +lon_0=${p.lon(NAT_LON)} `
+      + `+k=${p.scale(["ProjScaleAtNatOrigin"])}`
+  },
+  15: {
+    name: N_("estereográfica polar"),
+    terms: p => {
+      const lon = p.lon(["ProjStraightVertPoleLong", ...NAT_LON]);
+      const lat = p.lat(NAT_LAT);
+      const k = p.scale(["ProjScaleAtNatOrigin", "ProjScaleAtCenter"]);
+      /* As GDAL's SetPS: the origin on a pole is variant A (scale at the
+         pole); any other latitude with scale 1 is variant B (that is
+         the latitude of true scale). Neither: no projection to draw.  */
+      if (Math.abs(lat) === 90) return `+proj=stere +lat_0=${lat} +lon_0=${lon} +k=${k}`;
+      if (k !== 1 || lat === 0) p.fail("ProjNatOriginLat");
+      return `+proj=stere +lat_0=${lat > 0 ? 90 : -90} +lat_ts=${lat} +lon_0=${lon}`;
+    }
+  },
+  16: {
+    name: N_("estereográfica oblicua"),
+    terms: p => `+proj=sterea +lat_0=${p.lat(NAT_LAT)} +lon_0=${p.lon(NAT_LON)} `
+      + `+k=${p.scale(["ProjScaleAtNatOrigin", "ProjScaleAtCenter"])}`
+  },
+  17: {
+    name: N_("equirrectangular"),
+    terms: p => `+proj=eqc +lat_ts=${p.lat(["ProjStdParallel1"])} `
+      + `+lat_0=${p.lat(NAT_LAT)} +lon_0=${p.lon(NAT_LON)}`
+  }
+};
+const COG_USER_LIST = () => Object.values(COG_USER_METHODS).map(m => tr(m.name)).join(", ");
+
+/* The datum of a user-defined system, or a thrown message naming it */
+function cogUserDatum(keys) {
+  const pm = keys.GeogPrimeMeridianGeoKey;
+  if (pm !== undefined && pm !== 8901) {
+    throw new Error(tr("el meridiano de origen del archivo (código {code}) no es Greenwich", { code: pm }));
+  }
+  const au = keys.GeogAngularUnitsGeoKey;
+  if (au !== undefined && !COG_DEGREE_UNITS.includes(au)) {
+    throw new Error(tr("las unidades angulares del archivo (código {code}) no son grados", { code: au }));
+  }
+  const gcs = keys.GeographicTypeGeoKey;
+  const code = Number.isInteger(gcs) && gcs !== 32767 ? gcs : keys.GeogGeodeticDatumGeoKey;
+  const name = COG_USER_DATUM_CODES[code];
+  if (!name) {
+    throw new Error(Number.isInteger(code) && code !== 32767
+      ? tr("datum EPSG:{code} no admitido en un sistema definido en el archivo (admitidos: WGS84 y ETRS89)", { code })
+      : tr("el archivo define su propio datum y solo se admiten WGS84 y ETRS89"));
+  }
+  return name;
+}
+
+/* The proj4 definition of a system that the file DEFINES instead of
+   naming an EPSG code: { def, label, toMeter }. null when the keys do
+   not attempt one (then the image is simply not georeferenced); throws
+   a message for the user when they do and it is outside the list.   */
+function cogUserCrs(keys) {
+  if (!keys) return null;
+  const model = keys.GTModelTypeGeoKey;
+  const userCode = v => v === undefined || v === 32767;
+  if (model === 2 && userCode(keys.GeographicTypeGeoKey) && keys.GeogGeodeticDatumGeoKey !== undefined) {
+    const datum = cogUserDatum(keys);
+    return { def: `+proj=longlat ${COG_USER_DATUMS[datum]} +no_defs`, label: tr("geográficas en {datum}, definidas en el archivo", { datum }), toMeter: 1 };
+  }
+  if (model !== 1 || !userCode(keys.ProjectedCSTypeGeoKey)) return null;
+  const ct = keys.ProjCoordTransGeoKey;
+  if (ct === undefined) {
+    const proj = keys.ProjectionGeoKey;
+    if (Number.isInteger(proj) && proj !== 32767) {
+      throw new Error(tr("la proyección EPSG:{code} del archivo no se admite sin sus parámetros", { code: proj }));
+    }
+    return null;
+  }
+  const method = COG_USER_METHODS[ct];
+  if (!method) {
+    throw new Error(tr("la proyección que define el archivo ({ct}) no se admite (admitidas: {list})",
+      { ct: COG_CT_NAMES[ct] ? `${COG_CT_NAMES[ct]} (${ct})` : String(ct), list: COG_USER_LIST() }));
+  }
+  const datum = cogUserDatum(keys);
+  const toMeter = COG_USER_UNITS[keys.ProjLinearUnitsGeoKey];
+  if (!toMeter) {
+    throw new Error(keys.ProjLinearUnitsGeoKey === undefined
+      ? tr("el archivo no dice en qué unidades están sus coordenadas")
+      : tr("unidades del archivo (código {code}) no admitidas: solo metros y pies", { code: keys.ProjLinearUnitsGeoKey }));
+  }
+  const fail = key => {
+    throw new Error(tr("falta o no vale el parámetro {key} de la proyección {method} del archivo",
+      { key: key + "GeoKey", method: tr(method.name) }));
+  };
+  const num = key => {
+    const v = keys[key + "GeoKey"];
+    return typeof v === "number" && Number.isFinite(v) ? v : undefined;
+  };
+  /* The first of `names` present, as libgeotiff walks its fallbacks */
+  const opt = names => names.map(num).find(v => v !== undefined);
+  const check = (v, key, max) => (v !== undefined && Math.abs(v) <= max ? v : fail(key));
+  const p = {
+    opt, fail, check,
+    lat: names => check(opt(names), names[0], 90),
+    lon: names => check(opt(names), names[0], 180),
+    scale: names => {
+      const k = opt(names);
+      if (k === undefined) return 1;
+      return k > 0 && k < 10 ? k : fail(names[0]);
+    }
+  };
+  const terms = method.terms(p);
+  /* False origin: libgeotiff's order; proj4 wants it in metres even with +to_meter */
+  const fe = opt(["ProjFalseEasting", "ProjCenterEasting", "ProjFalseOriginEasting"]) || 0;
+  const fn = opt(["ProjFalseNorthing", "ProjCenterNorthing", "ProjFalseOriginNorthing"]) || 0;
+  if (Math.abs(fe * toMeter) > 1e8) fail("ProjFalseEasting");
+  if (Math.abs(fn * toMeter) > 1e8) fail("ProjFalseNorthing");
+  const units = toMeter === 1 ? "+units=m" : `+to_meter=${toMeter}`;
+  const def = `${terms} +x_0=${fe * toMeter} +y_0=${fn * toMeter} ${COG_USER_DATUMS[datum]} ${units} +no_defs`;
+  return { def, label: tr("{method}, definida en el archivo ({datum})", { method: tr(method.name), datum }), toMeter };
+}
+
+/* The coordinate system of the image: an EPSG code of the table, or a
+   system the file defines. { def, epsg, label, toMeter }; throws the
+   message for the user when there is none it can be drawn in.       */
+function cogCrs(keys) {
+  const epsg = cogEpsg(keys);
+  if (epsg) {
+    const def = cogCrsDef(epsg);
+    if (!def) {
+      throw new Error(tr("sistema de coordenadas EPSG:{epsg} no admitido (admitidos: {cogCrsList})",
+        { epsg, cogCrsList: COG_CRS_LIST }));
+    }
+    return { def, epsg, label: `EPSG:${epsg}`, toMeter: 1 };
+  }
+  const user = cogUserCrs(keys);
+  if (user) return { ...user, epsg: null };
+  throw new Error(tr("la imagen no está georreferenciada (no trae su sistema de coordenadas)"));
+}
+
 /* Qué nivel leer: el de MENOS detalle que siga siendo al menos tan fino
    como lo que se pinta. `factors`, de cada nivel respecto al original
    (1, 2, 4…); `wanted`, cuántos píxeles del original caen en uno de la
@@ -326,13 +557,7 @@ async function openCog(blob) {
     throw new Error(tr("solo se dibujan ortofotos de 8 bits por canal y modelos de elevación de una banda "
       + "(esta tiene {samples} banda(s) de {bits} bits)", { samples, bits: bits.join("/") || "?" }));
   }
-  const epsg = cogEpsg(first.getGeoKeys());
-  const def = epsg && cogCrsDef(epsg);
-  if (!def) {
-    throw new Error(epsg
-      ? tr("sistema de coordenadas EPSG:{epsg} no admitido (admitidos: {cogCrsList})", { epsg, cogCrsList: COG_CRS_LIST })
-      : tr("la imagen no está georreferenciada (no trae su sistema de coordenadas)"));
-  }
+  const { def, epsg, label: crsLabel, toMeter } = cogCrs(first.getGeoKeys());
   let ox, oy, rx, ry;
   try {
     [ox, oy] = first.getOrigin();
@@ -402,7 +627,7 @@ async function openCog(blob) {
     const cosLat = Math.cos((s + n) / 2 * Math.PI / 180);
     cellM = geographic ? [Math.abs(rx) * 111320 * cosLat, Math.abs(ry) * 110574]
       : epsg === 3857 ? [Math.abs(rx) * cosLat, Math.abs(ry) * cosLat]
-      : [Math.abs(rx), Math.abs(ry)];
+      : [Math.abs(rx) * toMeter, Math.abs(ry) * toMeter]; /* feet in a system the file defines */
   }
   const notes = [];
   if (!fd.TileWidth) notes.push(tr("no está en mosaico (no es un COG): cada tesela lee franjas enteras y puede ir lento"));
@@ -410,7 +635,7 @@ async function openCog(blob) {
     notes.push(tr("no trae vistas generales: de lejos no se dibuja, hay que acercarse"));
   }
   return {
-    levels, ox, oy, rx, ry, W, H, epsg, toSrc, box, notes, nodata: noData,
+    levels, ox, oy, rx, ry, W, H, epsg, crsLabel, toSrc, box, notes, nodata: noData,
     dem, cellM, blocks: new Map()
   };
 }
@@ -640,10 +865,10 @@ async function addCogNodeSteps(file, insertBefore, dropTargetUl) {
 
   const levels = cog.levels.length - 1;
   const what = cog.dem
-    ? tr("modelo de elevación de {w} × {h} px (EPSG:{epsg}, de {min} a {max}, {levels} vista(s) general(es))",
-      { w: cog.W, h: cog.H, epsg: cog.epsg, min: fmtHeight(cog.dem.min, "m"), max: fmtHeight(cog.dem.max, "m"), levels })
-    : tr("ortofoto de {w} × {h} px (EPSG:{epsg}, {levels} vista(s) general(es))",
-      { w: cog.W, h: cog.H, epsg: cog.epsg, levels });
+    ? tr("modelo de elevación de {w} × {h} px ({crs}, de {min} a {max}, {levels} vista(s) general(es))",
+      { w: cog.W, h: cog.H, crs: cog.crsLabel, min: fmtHeight(cog.dem.min, "m"), max: fmtHeight(cog.dem.max, "m"), levels })
+    : tr("ortofoto de {w} × {h} px ({crs}, {levels} vista(s) general(es))",
+      { w: cog.W, h: cog.H, crs: cog.crsLabel, levels });
   const txt = tr("«{name}»: {what}, guardada en el navegador ({size}).", { name: file.name, what, size: fmtBytes(file.size) });
   if (cog.notes.length) navMessage(tr("{txt} Atención: {notes}.", { txt, notes: cog.notes.join("; ") }), { sticky: true });
   else navMessage(txt, { tone: "info" });
