@@ -43,6 +43,9 @@ const corpus = [
     <Polygon><altitudeMode>clampToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>2,2,5 3,2,5 3,3,5 2,2,5</coordinates></LinearRing></outerBoundaryIs></Polygon></MultiGeometry>`],
   ["modo desconocido: sin marca", `<Polygon><altitudeMode>volando</altitudeMode><outerBoundaryIs><LinearRing><coordinates>0,0,5 1,0,5 1,1,5 0,0,5</coordinates></LinearRing></outerBoundaryIs></Polygon>`],
   ["línea", `<LineString><coordinates>-3.7,40.4 -3.6,40.5,10 -3.55,40.55</coordinates></LineString>`],
+  /* Lines carry their altitude mode and <extrude> too, same key order on both paths */
+  ["línea con modo y extrude", `<LineString><extrude>1</extrude><altitudeMode>relativeToGround</altitudeMode><coordinates>-3.7,40.4,20 -3.6,40.5,30</coordinates></LineString>`],
+  ["polígono con extrude sin modo", `<Polygon><extrude>1</extrude><outerBoundaryIs><LinearRing><coordinates>0,0,5 1,0,5 1,1,5 0,0,5</coordinates></LinearRing></outerBoundaryIs></Polygon>`],
   ["multigeometría polígonos + línea", `<MultiGeometry>
     <Polygon><outerBoundaryIs><LinearRing><coordinates>0,0 1,0 1,1 0,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
     <LineString><coordinates>5,5 6,6</coordinates></LineString>
@@ -76,9 +79,10 @@ for (const r of eq) {
   ok(r.same, `GeoJSON directo = toGeoJSON() de Leaflet — ${r.label}\n  Leaflet: ${r.ja}\n  directo: ${r.jb}`);
   ok(r.reported && r.warns, `mismo aviso y mismo «reported» — ${r.label}`);
 }
-ok(eq.filter(r => r.ja && r.ja.includes('"kiteAlt":"abs"')).length === 2 && eq.filter(r => r.ja && r.ja.includes('"kiteAlt":"agl"')).length === 2
+ok(eq.filter(r => r.ja && r.ja.includes('"kiteAlt":"abs"')).length === 2 && eq.filter(r => r.ja && r.ja.includes('"kiteAlt":"agl"')).length === 4
   && eq.filter(r => r.ja && r.ja.includes('"kiteAlt":"ground"')).length === 2 && eq.filter(r => r.ja && r.ja.includes("volando")).length === 0
-  && eq.filter(r => r.ja && r.ja.includes("kiteAlt")).length === 6,
+  && eq.filter(r => r.ja && r.ja.includes("kiteAlt")).length === 8
+  && eq.filter(r => r.ja && r.ja.includes('"kiteExt":true')).length === 4,
   "el modo de altitud llega a los dos caminos (y un valor desconocido, ni rastro): " + eq.filter(r => r.ja && r.ja.includes("kiteAlt")).length);
 ok(eq.length === corpus.length * 2 && eq.filter(r => r.ja !== null).length >= 20, "el corpus produce geometría de verdad (no todo null): " + eq.filter(r => r.ja !== null).length);
 

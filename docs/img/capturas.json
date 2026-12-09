@@ -30,7 +30,7 @@
       "sha256": "ad736bc193e61585be8f1cf60f5bfc55e5249c710f800d0511d878b3aef603df",
       "section": "8",
       "version": "2.10.0",
-      "build": "202612012237"
+      "build": "202612022135"
     },
     "aviso-movil.png": {
       "sha256": "f754ae5db31ad38c632000f89b5ed36a6762d337dfa32f27f1d4f89051c92ce0",
@@ -39,10 +39,10 @@
       "build": "202612012237"
     },
     "barra-herramientas.png": {
-      "sha256": "a5f5eff406c01ffb367c57afdf38ff270263bd77c1ae9cc437469b3f62f41182",
+      "sha256": "5d853d3b2aa28b25a9a922991427e336f9a7eaccfe812f5b15371d9440b63c2a",
       "section": "4.2",
       "version": "2.10.0",
-      "build": "202612012237"
+      "build": "202612022135"
     },
     "borrar-capas.png": {
       "sha256": "e1077e52eb8b234518f9c048b9c0c43e978829acfc63e6ff5fc531cb01ed8dd4",
@@ -398,6 +398,12 @@
       "section": "7.16",
       "version": "2.10.0",
       "build": "202612012237"
+    },
+    "vista-3d.png": {
+      "sha256": "833fe974d512d8897f944911150afa23c3f09e47b1e0087468a5b040dbedc5b7",
+      "section": "7.19",
+      "version": "2.10.0",
+      "build": "202612022135"
     },
     "vista-general.png": {
       "sha256": "764b741498e9bf54d836d021f05786cbe964ae9dc78b64d30dd3f1844ee182bf",

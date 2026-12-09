@@ -199,6 +199,12 @@ paths:
     `showWhatsNewAtBoot` and `52-measure.js` closes it with Escape. See
     `whats-new.md`.
 12. **Controles de vista**: autoescala, ES/IC, retícula, coordenadas.
+12b. **3D view** (`72-view3d.js`, after `70`): read-only; the pure part (camera,
+    altitude, scene, tile sources) is tested in Node. It reads `serializeTree`
+    (`32`), `recordFeatures`/`featureAltMode` (`35`, `20`), `baseState` (`11`)
+    and `ensureLib` (`07`) at run time only; `scheduleSave` (`32`) and the 3D
+    button (`70`) call it. No DOM at load time, but it registers a `moveend`
+    listener on `map`. See `view3d.md`.
 13. **Arranque**: restauración del árbol guardado. Al final, para que
     todo esté definido.
 

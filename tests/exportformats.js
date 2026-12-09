@@ -231,6 +231,23 @@ const gjMode = JSON.parse(x.recordsToGeoJson([withMode("agl"), withMode("x"), { 
 ok(gjMode[0].kiteAlt === "agl" && !("kiteAlt" in gjMode[1]) && !("kiteAlt" in gjMode[2]), "GeoJSON: kiteAlt como miembro del Feature, solo si es válido");
 ok(!("kiteAlt" in gjMode[0].properties), "y no en properties (no es un atributo del usuario)");
 
+/* Lines and points carry their mode too, and <extrude> (`kiteExt`) comes before it */
+{
+  const zLine = [[0, 0, 5], [1, 0, 6]];
+  const rec = (geometry, extra) => ({ name: "A", checked: true, t: "layer", style: null, geo: fc([{ ...feat(geometry), ...extra }]) });
+  const kml = (geometry, extra) => x.recordsToKml([rec(geometry, extra)]).text;
+  for (const [tag, geometry] of [["Point", { type: "Point", coordinates: zLine[0] }], ["LineString", { type: "LineString", coordinates: zLine }],
+                                 ["Polygon", { type: "Polygon", coordinates: [zRing] }]]) {
+    const text = kml(geometry, { kiteAlt: "agl", kiteExt: true });
+    ok(text.includes(`<${tag}><extrude>1</extrude><altitudeMode>relativeToGround</altitudeMode>`), `${tag}: <extrude> and then the mode`);
+    ok(parseXml(text).errors.length === 0, `${tag}: the KML is well formed`);
+    ok(!/<extrude>/.test(kml(geometry, { kiteExt: "yes" })) && !/<extrude>/.test(kml(geometry, {})), `${tag}: only an exact true writes <extrude>`);
+  }
+  const gj = JSON.parse(x.recordsToGeoJson([rec({ type: "LineString", coordinates: zLine }, { kiteExt: true }),
+                                            rec({ type: "LineString", coordinates: zLine }, { kiteExt: 1 })]).text).features;
+  ok(gj[0].kiteExt === true && !("kiteExt" in gj[1]) && !("kiteExt" in gj[0].properties), "GeoJSON: kiteExt as an own member, only when true");
+}
+
 if (!process.exitCode) console.log("EXPORT FORMATS TESTS OK");
 
 /* The marker look makes the round trip too, and the Leaflet pin writes no colour: it is a PNG that cannot take one,

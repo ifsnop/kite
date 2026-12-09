@@ -505,6 +505,28 @@
      usuario elige otro color desde el panel de mapas base.            */
   #map { flex: 1; background: var(--map-bg, #dfe8ef); }
 
+  /* 3D view (72-view3d.js): placed over #map by script. Above Leaflet's
+     controls (1000), below the panel toggle (1100) and the windows.    */
+  /* `overflow: hidden`: nothing in the box (the name under the pointer) may
+     spill past it, or the page grows scrollbars and the map is resized.    */
+  #map3d { position: absolute; z-index: 1050; background: var(--bg); overflow: hidden; }
+  #map3d[hidden], #map3d-tip[hidden] { display: none; }
+  #map3d-canvas { width: 100%; height: 100%; }
+  #map3d-bar {
+    position: absolute; top: 10px; left: 24px; z-index: 5;
+    display: flex; align-items: center; gap: 10px; padding: 4px 10px 4px 4px;
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px; font-size: 12px;
+  }
+  #map3d-tip {
+    /* `max-content`: the width must not depend on how close to the right
+       edge it is, or the name is squeezed into a narrow column            */
+    position: absolute; z-index: 5; width: max-content; max-width: min(20rem, 100% - 24px);
+    overflow-wrap: anywhere; pointer-events: none; padding: 3px 8px;
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 4px; font-size: 12px;
+  }
+
   /* Aviso "Actualizando…" mientras dura una cascada de checkbox (ver
      CascadeStatusControl, 10-map.js): tarjeta pequeña y no modal, no
      tapa el mapa ni compite con los diálogos.                         */

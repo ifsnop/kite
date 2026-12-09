@@ -11,10 +11,10 @@ This page is for people who work on the code: what is done and what is still ope
 ### Done
 
 - **The sources are split.** The application is edited as `src/index.html`,
-  `src/styles.css`, `src/sw.js` and 46 JavaScript files, concatenated into the
+  `src/styles.css`, `src/sw.js` and 47 JavaScript files, concatenated into the
   shipped file by `build.js`. The single-file product is the output, not the
   source.
-- **There are automated tests.** 144 suites run against the shipped
+- **There are automated tests.** 146 suites run against the shipped
   file — most under Node, plus a set that drives a real headless browser —
   covering coordinate parsing and formatting, UTM, KML namespaces and
   styles, geometry conversion, serialization, tree navigation and
@@ -41,6 +41,7 @@ This page is for people who work on the code: what is done and what is still ope
   Google Earth read them): eleven methods on WGS84 or ETRS89, in metres or feet,
   with libgeotiff's parameter fallbacks and anything else rejected by name.
 - **Obstacles in a route profile**: polygons with altitude (the KML altitude mode is now kept, shown and editable) cross the route as blocks and show whether they block the start–end line; they are saved with the profile, together with its towers.
+- **3D view** (read-only, Shift+3): the switched-on layers at their altitude over the terrain, drawn by MapLibre GL and deck.gl, both loaded on demand; the KML altitude mode of lines and points and `<extrude>` are now read and exported. Coverage volumes and the profile's line of sight in 3D are the next phases.
 - **An English interface**, with Spanish as the source language, and a
   light/dark theme.
 - **A live tree filter**: typing in the layer search keeps only what matches (a

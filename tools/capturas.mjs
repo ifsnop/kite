@@ -506,7 +506,9 @@ scenario("barra-herramientas.png", "4.2", async out => {
   const { ctx, page } = await openApp();
   await sierra(page);
   await stamps(page);
-  await page.screenshot({ path: out, clip: clip(410, 4, 50, 436) });
+  /* Down to the last button, whatever the bars hold */
+  const end = await page.locator("#view3d-toggle").boundingBox();
+  await page.screenshot({ path: out, clip: clip(410, 4, 50, Math.ceil(end.y + end.height) + 4) });
   await ctx.close();
 });
 
@@ -1308,6 +1310,32 @@ scenario("atajos.png", "8", async out => {
   await page.waitForSelector("#shortcuts:not([hidden])");
   await page.waitForTimeout(300);
   await dialog(page, out, "shortcuts");
+  await ctx.close();
+});
+
+/* ===== 7.19 3D view ===== */
+/* Real terrain and OpenStreetMap; headless Chromium draws WebGL 2 in software */
+scenario("vista-3d.png", "7.19", async out => {
+  const { ctx, page } = await openApp({ route: page => page.route(/elevation-tiles-prod/, tileRoute) });
+  const ring = (coords, z) => coords.map(([x, y]) => `${x},${y},${z}`).join(" ");
+  const zona = [[-4.06, 40.80], [-3.94, 40.82], [-3.90, 40.75], [-4.02, 40.73], [-4.06, 40.80]];
+  const KML = `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Espacio aéreo Guadarrama</name><open>1</open>`
+    + `<Style id="z"><LineStyle><color>ff0050e0</color><width>2</width></LineStyle><PolyStyle><color>662070f0</color></PolyStyle></Style>`
+    + `<Style id="c"><LineStyle><color>ff9000c0</color><width>4</width></LineStyle></Style>`
+    + `<Placemark><name>Zona de pruebas, techo 3000 m</name><styleUrl>#z</styleUrl><Polygon><extrude>1</extrude><altitudeMode>absolute</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${ring(zona, 3000)}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`
+    + `<Placemark><name>Corredor a 3500 m</name><styleUrl>#c</styleUrl><LineString><altitudeMode>absolute</altitudeMode><coordinates>-4.12,40.74,3500 -4.00,40.79,3500 -3.92,40.85,3500 -3.82,40.86,3500</coordinates></LineString></Placemark>`
+    + `<Placemark><name>Globo A</name><Point><altitudeMode>relativeToGround</altitudeMode><coordinates>-3.90,40.79,1500</coordinates></Point></Placemark>`
+    + `<Placemark><name>Globo B</name><Point><altitudeMode>relativeToGround</altitudeMode><coordinates>-4.09,40.80,1200</coordinates></Point></Placemark></Document></kml>`;
+  await drop(page, "espacio-aereo.kml", KML);
+  await page.click(".nav-msg-ok").catch(() => {});
+  await view(page, [40.80, -3.97], 12);
+  await settle(page);
+  await page.click("#view3d-toggle");
+  await page.waitForFunction(() => view3d && view3d.overlay && view3d.scene, null, { timeout: 60000 });
+  await page.waitForFunction(() => view3d.gl.areTilesLoaded() && view3d.gl.isStyleLoaded(), null, { timeout: 90000 });
+  await page.waitForTimeout(3000);
+  await stamps(page);
+  await fullShot(page, out);
   await ctx.close();
 });
 

@@ -1,0 +1,115 @@
+/* The pure part of the 3D view (72-view3d.js): camera conversion between
+   Leaflet and MapLibre, how the altitude of a geometry is read, what ends
+   draped, extruded or at height, the vertex budget, the tile sources built
+   from Leaflet layers, and <extrude> through KML.
+   The drawing itself is in browser/view3d.mjs.                          */
+const { DOMParser } = require("@xmldom/xmldom");
+const { between, fn, constDecl } = require("./_extract");
+
+let failed = 0;
+const ok = (c, m) => { if (!c) { console.error("FAIL: " + m); failed++; } };
+const same = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: ${JSON.stringify(a)}`);
+
+const src = between("const VIEW3D_DEM_TILES", "let view3d = null;");
+const v = new Function("normalizePathStyle", "recordFeatures", "featureAltMode", src
+  + "\nreturn { view3dBearing, view3dCamera, view2dCamera, view3dAltKind, view3dRgba, view3dScene, view3dTileSource, view3dStyle, view3dTipPlace };")(
+  s => ({ color: "#3388ff", weight: 2, fillOpacity: 0.35, fillColor: (s && s.color) || "#3388ff", ...s }),
+  rec => (rec.t === "layer" ? rec.geo.features : null),
+  f => f.kiteAlt || null);
+
+/* ---------- 1. Camera ---------- */
+same(v.view3dCamera({ lat: 40, lng: -3 }, 13, 0), { center: [-3, 40], zoom: 12, bearing: 0 }, "north up, one zoom less");
+ok(v.view3dBearing(90) === 270 && v.view3dBearing(-90) === 90, "the two bearings turn opposite ways");
+ok(v.view3dBearing(v.view3dBearing(37)) === 37, "and converting back gives the same");
+ok(v.view3dCamera({ lat: 0, lng: 0 }, 0, 0).zoom === 0, "zoom never below 0");
+same(v.view2dCamera({ lat: 40, lng: -3 }, 11.6, -90), { center: [40, -3], zoom: 13, bearing: 90 }, "back to 2D, whole zoom");
+
+/* ---------- 2. Altitude ---------- */
+const Z = [[0, 0, 100], [1, 1, 200]], Z0 = [[0, 0, 0], [1, 1, 0]], NOZ = [[0, 0], [1, 1]];
+ok(v.view3dAltKind("ground", Z) === "ground" && v.view3dAltKind("sea", Z) === "ground", "ground and sea-floor are draped");
+ok(v.view3dAltKind("abs", Z) === "abs" && v.view3dAltKind("agl", Z) === "agl", "the two altitude modes");
+ok(v.view3dAltKind(null, Z) === "abs", "without a mode, Z is above sea level");
+ok(v.view3dAltKind(null, Z0) === "ground" && v.view3dAltKind(null, NOZ) === "ground", "all zero or no Z: draped");
+ok(v.view3dAltKind("abs", Z0) === "abs", "an explicit absolute 0 is sea level");
+ok(v.view3dAltKind("agl", Z0) === "ground" && v.view3dAltKind("abs", NOZ) === "ground", "0 above ground, or no Z, is the ground");
+same(v.view3dRgba("#f00", 0.5), [255, 0, 0, 128], "short hex with opacity");
+same(v.view3dRgba("rojo", 7), [51, 136, 255, 255], "anything else is the default blue, opacity clamped");
+
+/* ---------- 3. Scene ---------- */
+const ring = z => [[0, 0, z], [1, 0, z], [1, 1, z], [0, 0, z]];
+const leaf = (name, feature, checked = true) =>
+  ({ t: "layer", name, checked, geo: { type: "FeatureCollection", features: [feature] } });
+const poly = (name, z, extra = {}, checked) =>
+  leaf(name, { type: "Feature", ...extra, geometry: { type: "Polygon", coordinates: [ring(z)] } }, checked);
+const scene = v.view3dScene([{ t: "folder", name: "F", checked: false, children: [
+  poly("abs", 500, { kiteAlt: "abs" }),
+  poly("abs-ext", 500, { kiteAlt: "abs", kiteExt: true }),
+  poly("agl", 300, { kiteAlt: "agl" }),
+  poly("agl-ext", 300, { kiteAlt: "agl", kiteExt: true }),
+  poly("ground", 300, { kiteAlt: "ground" }),
+  poly("off", 300, { kiteAlt: "abs" }, false),
+  leaf("line", { type: "Feature", kiteAlt: "agl", kiteExt: true,
+    geometry: { type: "LineString", coordinates: [[0, 0, 10], [1, 0, 10]] } }),
+  leaf("points", { type: "Feature", geometry: { type: "MultiPoint", coordinates: [[0, 0, 900], [1, 1]] } }),
+  { t: "cog", name: "raster", checked: true },
+  { t: "arcgis", name: "service", checked: true, children: [{ t: "arcgisLayer", name: "x", checked: true }] }
+] }]);
+const names = list => list.map(x => x.name || x.properties.name);
+same(names(scene.solids), ["abs", "abs-ext", "abs-ext", "abs-ext", "abs-ext", "agl", "agl-ext", "agl-ext", "agl-ext", "agl-ext", "line"],
+  "a face per polygon above sea level or above ground, walls only with extrude (a folder's own checkbox does not filter)");
+ok(!names(scene.solids).includes("off") && !names(scene.paths).includes("off"), "what is switched off is not there");
+same(scene.solids.filter(s => /^agl/.test(s.name)).map(s => s.rel), Array(5).fill(true), "above ground is lifted by the terrain under each vertex");
+same(scene.solids.filter(s => /^abs/.test(s.name)).map(s => s.rel), Array(5).fill(false), "above sea level is not");
+/* Four vertices at four heights: each one keeps its own, in both modes */
+const uneven = mode => v.view3dScene([poly("u", 0, { kiteAlt: mode, kiteExt: true })]
+  .map(r => { r.geo.features[0].geometry.coordinates = [[[0, 0, 100], [1, 0, 300], [1, 1, 500], [0, 1, 200], [0, 0, 100]]]; return r; }));
+for (const mode of ["abs", "agl"]) {
+  const u = uneven(mode), face = u.solids[0].polygon[0].map(p => p[2]);
+  same(face, [100, 300, 500, 200, 100], mode + ": the face keeps the height of each vertex");
+  same(u.solids.slice(1).map(w => w.polygon[0].map(p => p[2]).join()),
+    ["100,300,0,0,100", "300,500,0,0,300", "500,200,0,0,500", "200,100,0,0,200"], mode + ": and each wall hangs from them down to zero");
+}
+same(names(scene.drape), ["ground", "points"], "clamped to ground, and the point without altitude, are draped");
+same(scene.points.map(p => [p.name, p.position, p.rel]), [["points", [0, 0, 900], false]], "the point with altitude");
+ok(scene.paths.some(p => p.name === "points" && p.path[0][2] === 0 && p.path[1][2] === 900), "with its stem");
+ok(scene.paths.find(p => p.name === "line").rel && scene.solids.find(s => s.name === "line").rel, "line and wall above ground");
+same(scene.solids.find(s => s.name === "line").polygon[0], [[0, 0, 10], [1, 0, 10], [1, 0, 0], [0, 0, 0], [0, 0, 10]], "a wall face");
+ok(scene.hidden === 2, "the raster and the map service are counted as not drawn: " + scene.hidden);
+const capped = v.view3dScene([poly("a", 1), poly("b", 1)], 5);
+ok(capped.truncated === 1 && capped.solids.length === 1, "over the vertex budget, left out and counted: " + capped.truncated);
+
+/* ---------- 4. Tile sources ---------- */
+const xyz = v.view3dTileSource({ _url: "https://{s}.tiles.test/{z}/{x}/{y}{r}.png", options: { subdomains: "ab", maxNativeZoom: 9, attribution: "A" } });
+same(xyz, { type: "raster", tileSize: 256, maxzoom: 9, attribution: "A",
+  tiles: ["https://a.tiles.test/{z}/{x}/{y}.png", "https://b.tiles.test/{z}/{x}/{y}.png"] }, "XYZ with subdomains");
+const tms = v.view3dTileSource({ _url: "https://t.test/{k}/{z}/{x}/{-y}.jpg", options: { k: "v1" } });
+ok(tms.scheme === "tms" && tms.tiles[0] === "https://t.test/v1/{z}/{x}/{y}.jpg", "TMS and own template values: " + tms.tiles[0]);
+const wms = v.view3dTileSource({ _url: "https://w.test/ows?map=1", options: {},
+  wmsParams: { service: "WMS", layers: "a b", version: "1.3.0" } });
+ok(wms.tiles[0].startsWith("https://w.test/ows?map=1&service=WMS&layers=a%20b&version=1.3.0&")
+  && wms.tiles[0].includes("crs=EPSG%3A3857") && wms.tiles[0].endsWith("&bbox={bbox-epsg-3857}"), "WMS: " + wms.tiles[0]);
+const wms11 = v.view3dTileSource({ _url: "https://w.test/ows", options: {}, wmsParams: { version: "1.1.1" } });
+ok(wms11.tiles[0].includes("srs=EPSG%3A3857"), "WMS 1.1 says srs");
+const style = v.view3dStyle([{ layer: { _url: "https://t.test/{z}/{x}/{y}.png", options: {} }, opacity: 0.5 }], "#fff", 2);
+ok(style.terrain.exaggeration === 2 && style.layers[1].paint["raster-opacity"] === 0.5, "base map with its opacity, over the background");
+ok(style.sources.dem.encoding === "terrarium" && style.sources.shade !== style.sources.dem, "terrain and hillshade apart");
+
+/* ---------- 5. <extrude> and the altitude mode in KML, there and back ---------- */
+/* The name under the pointer flips to the other side before leaving the box */
+const at = (x, y) => JSON.stringify(v.view3dTipPlace(x, y, 300, 40, 800, 600));
+ok(at(100, 100) === '{"left":112,"top":112}', "right of and below the pointer: " + at(100, 100));
+ok(at(700, 100) === '{"left":388,"top":112}', "no room on the right: to the left: " + at(700, 100));
+ok(at(100, 580) === '{"left":112,"top":528}', "no room below: above: " + at(100, 580));
+ok(at(200, 20) === '{"left":212,"top":32}' && v.view3dTipPlace(150, 20, 300, 40, 320, 600).left === 0, "never a negative position");
+
+const kml = new Function("childrenByTag", constDecl("KML_ALT_MODE") + "\n" + fn("kmlAltitudeMode") + "\n" + fn("kmlExtrude")
+  + "\nreturn { kmlAltitudeMode, kmlExtrude };")(
+  (el, name) => Array.from(el.childNodes).filter(n => n.localName === name));
+const el = xml => new DOMParser().parseFromString(xml, "text/xml").documentElement;
+ok(kml.kmlExtrude(el("<LineString><extrude>1</extrude></LineString>")), "extrude 1");
+ok(kml.kmlExtrude(el("<Point><extrude> true </extrude></Point>")), "extrude true");
+ok(!kml.kmlExtrude(el("<Polygon><extrude>0</extrude></Polygon>")) && !kml.kmlExtrude(el("<Polygon/>")), "0 or absent");
+ok(!kml.kmlExtrude(el("<Polygon><x><extrude>1</extrude></x></Polygon>")), "only a direct child");
+
+if (failed) { console.error(`${failed} comprobación(es) fallidas`); process.exit(1); }
+console.log("VIEW 3D TESTS OK");

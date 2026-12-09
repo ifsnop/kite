@@ -371,29 +371,36 @@ function parseCoords(str) {
   return out;
 }
 
-/* ---------- Modo de altitud de un polígono ----------
-   La Z de un vértice KML no significa nada sin su <altitudeMode>:
-   `absolute` es altitud sobre el nivel del mar (AMSL), `relativeToGround`
-   altura sobre el terreno (AGL), `clampToGround` lo pega al suelo (la Z
-   no cuenta) y los dos del fondo marino no sirven para un perfil de
-   terreno. Se guarda en el Feature de cada polígono como miembro propio
-   `kiteAlt` (no en `properties`: no es un atributo del usuario), con
-   estos valores internos. Un polígono SIN modo (un GeoJSON, o un KML sin
-   la etiqueta) tiene la Z como AMSL, decisión del usuario: `altMode()` es
-   el único sitio que lo traduce.                                         */
+/* ---------- Altitude mode and extrusion of a geometry ----------
+   The Z of a KML vertex means nothing without its <altitudeMode>:
+   `absolute` is altitude above mean sea level (AMSL), `relativeToGround`
+   height above the terrain (AGL), `clampToGround` sticks it to the ground
+   (Z is ignored) and the two sea-floor ones are no use for a terrain
+   profile. It is kept in the Feature of each geometry as an own member
+   `kiteAlt` (not in `properties`: it is not a user attribute), with these
+   internal values, and <extrude>1 as `kiteExt: true`. A geometry WITHOUT a
+   mode (a GeoJSON, or a KML without the tag) reads its Z as AMSL, decided
+   with the user.                                                          */
 const ALT_MODES = ["abs", "agl", "ground", "sea"];
 const KML_ALT_MODE = new Map([
   ["absolute", "abs"], ["relativeToGround", "agl"], ["clampToGround", "ground"],
   ["relativeToSeaFloor", "sea"], ["clampToSeaFloor", "sea"]
 ]);
 
-/* Solo los hijos DIRECTOS del <Polygon> (con o sin prefijo gx:, que manda
-   si están los dos): un <LookAt> del mismo placemark trae su propio
-   altitudeMode y no es de la geometría. null = sin modo.               */
+/* Only DIRECT children of the geometry element (with or without the gx:
+   prefix, which wins if both are there): a <LookAt> of the same placemark
+   brings its own altitudeMode, which is not the geometry's. null = none. */
 function kmlAltitudeMode(geomEl) {
   const els = childrenByTag(geomEl, "altitudeMode");
   const last = els[els.length - 1];
   return last ? KML_ALT_MODE.get(last.textContent.trim()) || null : null;
+}
+
+/* <extrude>: the walls down to the ground, direct child as above */
+function kmlExtrude(geomEl) {
+  const els = childrenByTag(geomEl, "extrude");
+  const last = els[els.length - 1];
+  return !!last && /^(1|true)$/.test(last.textContent.trim());
 }
 
 /* El modo efectivo de un Feature (o de lo que cuelgue de él): uno de
@@ -468,10 +475,15 @@ function placemarkGeomEls(pm) {
    con un único <Point> roto contaba como 2 omitidos, no 1).           */
 function collectPlacemarkParts(els, style, report, mk) {
   const parts = [];
-  /* `modes[i]` es el modo de altitud de `parts[i]` (null: línea, punto, o
-     polígono sin modo); va aparte porque cada constructor (capa Leaflet,
-     GeoJSON) guarda `kiteAlt` en su propio sitio.                      */
-  const modes = [];
+  /* `alts[i]` holds the own members of the Feature of `parts[i]` (`kiteAlt`,
+     `kiteExt`, in that order), or null; kept apart because each builder
+     (Leaflet layer, GeoJSON) stores them in its own place.              */
+  const alts = [];
+  const altOf = (geomEl, mode = kmlAltitudeMode(geomEl)) => {
+    const extrude = kmlExtrude(geomEl);
+    if (!mode && !extrude) return null;
+    return { ...(mode ? { kiteAlt: mode } : {}), ...(extrude ? { kiteExt: true } : {}) };
+  };
   /* Fold the polygon-only outline flag into the real `stroke` used to
      render, but only when this placemark actually has a Polygon —
      otherwise it's dropped instead of silently hiding a LineString.   */
@@ -488,7 +500,7 @@ function collectPlacemarkParts(els, style, report, mk) {
       if (rings) {
         parts.push(mk.poly(rings));
         const mode = kmlAltitudeMode(polyEl);
-        modes.push(mode);
+        alts.push(altOf(polyEl, mode));
         /* Para el aviso único por archivo (ver addFileNode) */
         if (mode === "sea" && report) report.seaFloor = (report.seaFloor || 0) + 1;
       } else fail(tr("polígono sin anillo exterior válido"));
@@ -498,7 +510,7 @@ function collectPlacemarkParts(els, style, report, mk) {
     try {
       const el = firstByTag(lineEl, "coordinates");
       const pts = el ? parseCoords(el.textContent) : [];
-      if (pts.length >= 2) { parts.push(mk.line(pts)); modes.push(null); }
+      if (pts.length >= 2) { parts.push(mk.line(pts)); alts.push(altOf(lineEl)); }
       else fail(tr("línea con menos de dos puntos válidos"));
     } catch (err) { fail(tr("línea ilegible ({message})", { message: err.message })); }
   }
@@ -506,17 +518,17 @@ function collectPlacemarkParts(els, style, report, mk) {
     try {
       const el = firstByTag(ptEl, "coordinates");
       const pts = el ? parseCoords(el.textContent) : [];
-      if (pts.length) { parts.push(mk.point(pts[0])); modes.push(null); }
+      if (pts.length) { parts.push(mk.point(pts[0])); alts.push(altOf(ptEl)); }
       else fail(tr("punto sin coordenadas válidas"));
     } catch (err) { fail(tr("punto ilegible ({message})", { message: err.message })); }
   }
-  return { parts, modes, reported };
+  return { parts, alts, reported };
 }
 
 /* Crea las capas Leaflet de un placemark (polígonos, líneas y puntos).
    Devuelve { group, reported } (ver collectPlacemarkParts).           */
 function buildPlacemarkLayer(pm, style, report, els = placemarkGeomEls(pm)) {
-  const { parts: layers, modes, reported } = collectPlacemarkParts(els, style, report, {
+  const { parts: layers, alts, reported } = collectPlacemarkParts(els, style, report, {
     poly: rings => L.polygon(rings, style),
     line: pts => L.polyline(pts, style),
     point: pt => L.marker(pt)
@@ -529,9 +541,8 @@ function buildPlacemarkLayer(pm, style, report, els = placemarkGeomEls(pm)) {
      para los polígonos de GeoJSON, y un KML no tiene geometría en crudo. */
   const data = parseExtendedData(pm);
   layers.forEach((l, i) => {
-    if (!data && !modes[i]) return;
-    l.feature = { type: "Feature", properties: data || {} };
-    if (modes[i]) l.feature.kiteAlt = modes[i];
+    if (!data && !alts[i]) return;
+    l.feature = { type: "Feature", properties: data || {}, ...alts[i] };
   });
 
   const group = L.featureGroup(layers);
@@ -574,7 +585,7 @@ function geoRing(ring) {
    (quien llama lo comprueba con `els.pointEls`): un marcador necesita
    su icono, que es de Leaflet.                                         */
 function buildPlacemarkGeo(pm, style, report, els) {
-  const { parts, modes, reported } = collectPlacemarkParts(els, style, report, {
+  const { parts, alts, reported } = collectPlacemarkParts(els, style, report, {
     poly: rings => ({ type: "Polygon", coordinates: rings.map(geoRing) }),
     line: pts => ({ type: "LineString", coordinates: pts.map(geoPos) }),
     point: () => null
@@ -585,11 +596,10 @@ function buildPlacemarkGeo(pm, style, report, els) {
   const data = parseExtendedData(pm);
   return {
     geo: { type: "FeatureCollection",
-           /* Mismo orden de claves que `toGeoJSON()` de Leaflet con un `feature`
-              propio: type, properties, kiteAlt, geometry */
-           features: parts.map((geometry, i) => modes[i]
-             ? { type: "Feature", properties: data || {}, kiteAlt: modes[i], geometry }
-             : { type: "Feature", properties: data || {}, geometry }) },
+           /* Same key order as Leaflet's `toGeoJSON()` of a layer with its
+              own `feature`: type, properties, kiteAlt, kiteExt, geometry */
+           features: parts.map((geometry, i) =>
+             ({ type: "Feature", properties: data || {}, ...alts[i], geometry })) },
     reported
   };
 }

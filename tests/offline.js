@@ -219,9 +219,13 @@ for (const u of tagged) ok(urls.includes(u), "la lista incluye la etiqueta del H
 for (const lib of Object.values(env.LAZY_LIBS)) {
   const it = items.find(i => i.url === lib.url);
   ok(it && it.integrity === lib.integrity, "la lista incluye la bajo demanda, con su SRI: " + lib.url);
+  if (!lib.css) continue;
+  const css = items.find(i => i.url === lib.css.url);
+  ok(css && css.integrity === lib.css.integrity, "and the stylesheet of that library, with its SRI: " + lib.css.url);
 }
 ok(urls.includes(env.LEAFLET_PIN_URL) && urls.includes(env.LEAFLET_PIN_SHADOW), "y las dos imágenes del marcador");
-ok(urls.length === tagged.length + Object.keys(env.LAZY_LIBS).length + 2, "y nada más: " + urls.length);
+const styled = Object.values(env.LAZY_LIBS).filter(lib => lib.css).length;
+ok(urls.length === tagged.length + Object.keys(env.LAZY_LIBS).length + styled + 2, "y nada más: " + urls.length);
 for (const it of items) ok(api.validPrecacheItem(it), "el worker acepta lo que la página manda: " + it.url);
 
 /* ---------- 5. «Sin conexión» solo con seguridad ---------- */
@@ -234,7 +238,8 @@ ok(mk(false).isOffline() === true && mk(true).isOffline() === false, "isOffline"
 /* ---------- 6. CSP ---------- */
 const csp = (html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/) || [])[1] || "";
 const directive = name => (csp.match(new RegExp("(?:^|;)\\s*" + name + "\\s+([^;]*)")) || [])[1];
-ok(directive("worker-src") === "'self'", "worker-src 'self', sin blob: ni más orígenes: " + directive("worker-src"));
+/* `blob:` is only for MapLibre's tile worker (3D view, see view3d.md) */
+ok(directive("worker-src") === "'self' blob:", "worker-src: own origin and blob:, no other origin: " + directive("worker-src"));
 ok(!/blob:/.test(directive("script-src") || ""), "script-src sigue sin blob:");
 
 behaviour.then(() => {

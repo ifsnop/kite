@@ -179,6 +179,7 @@ const KEYWORDS = new Set(["if", "for", "while", "switch", "catch", "return", "ty
    GeoTIFF, proj4) no se listan: llegan por `ensureLib` y de que nadie
    use su global sin pedirla se ocupa tests/lazylibs.js.               */
 const GLOBALS = new Set([
+  "Option", /* the exaggeration list of the 3D view */
   "AbortController", "Blob", "DOMParser", "Date", "Error", "Map", "Number",
   "Promise", "RegExp", "Set", "String", "URLSearchParams", "WeakMap",
   "cancelAnimationFrame", "clearInterval", "clearTimeout", "encodeURIComponent", "fetch",

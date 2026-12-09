@@ -62,6 +62,7 @@ Right-click the map and the Wikipedia articles around that point appear as marke
 | **Style and edit** | Marker icons, colours and labels; polygon and line styling; drag a vertex, add or delete one; attribute table with sorting, filtering and CSV export; colour layers by attribute. Manual: [§6](docs/manual-usuario-kite-local.md#6-estilos-de-capa), [§7.4](docs/manual-usuario-kite-local.md#74-personalizar-un-marcador), [§7.15](docs/manual-usuario-kite-local.md#715-ver-los-atributos-de-una-carpeta-y-exportarlos) |
 | **Measure and analyze** | Geodesic routes and circles, range rings and sectors, a geodesic calculator, terrain and surface elevation queries from public services, route profiles with line of sight, Fresnel zone and obstacles, itineraries between two points (with your own openrouteservice key). Manual: [§7.2](docs/manual-usuario-kite-local.md#72-medir-una-distancia-y-un-rumbo), [§7.3](docs/manual-usuario-kite-local.md#73-medir-una-superficie-o-dibujar-una-figura-propia), [§7.13](docs/manual-usuario-kite-local.md#713-dibujar-anillos-de-alcance-y-sectores), [§7.8](docs/manual-usuario-kite-local.md#78-consultar-la-altitud-del-terreno), [§7.9](docs/manual-usuario-kite-local.md#79-obtener-el-perfil-de-una-ruta), [§7.18](docs/manual-usuario-kite-local.md#718-calcular-un-itinerario-entre-dos-puntos) |
 | **See it your way** | Several base maps at once with their own opacity, a map you can rotate, graticule and day/night overlay, a light and a dark theme, English and Spanish, links that share a view, and a page that reloads offline. Manual: [§4.1](docs/manual-usuario-kite-local.md#41-mapas-base), [§4.4](docs/manual-usuario-kite-local.md#44-girar-el-mapa-brújula), [§7.14](docs/manual-usuario-kite-local.md#714-compartir-una-vista-con-un-enlace), [§7.11](docs/manual-usuario-kite-local.md#711-usar-kite-local-sin-conexión) |
+| **Look in 3D** | A read-only 3D view of what is switched on: airspace volumes, tracks and points at their altitude over the terrain, with `<extrude>` walls. Manual: [§7.19](docs/manual-usuario-kite-local.md#719-ver-las-capas-en-3d) |
 | **Public-data extras (mostly Spain)** | IGN and PNOA maps and elevation models, cadastral parcels from the Spanish Cadastre, nearby Wikipedia articles. Manual: [§7.12](docs/manual-usuario-kite-local.md#712-consultar-una-parcela-catastral), [§7.17](docs/manual-usuario-kite-local.md#717-consultar-los-artículos-de-wikipedia-de-los-alrededores) |
 
 The **[user manual](docs/manual-usuario-kite-local.md)** (in Spanish) documents every panel, dialog, menu and shortcut ([§8](docs/manual-usuario-kite-local.md#8-atajos-de-teclado)) with screenshots, plus step-by-step recipes for the usual tasks, so this page does not repeat it.
@@ -106,7 +107,7 @@ KITE Local does the simple but very common job: **open, organize, compare and me
 
 - **Reach for QGIS** for advanced geoprocessing, coordinate reference systems, data editing and cartographic production. General-purpose GIS importers commonly translate KML folders into separate geometry layers or keep the original path only as an attribute; KITE Local keeps the structure visible and directly usable.
 - **Reach for Google Earth** (desktop or web) for a 3D globe, terrain and imagery. KITE Local adds direct file-, folder- and subtree-level visibility controls, needs no application-side upload, and keeps the working tree on your machine.
-- It is a 2D Leaflet viewer. 3D models, tours, screen overlays and network links are outside the current scope (georeferenced ground overlays are supported): see the [supported KML subset](#supported-kml-subset) and the [known limitations](#known-limitations).
+- It is a 2D Leaflet viewer with a read-only 3D view of altitudes over terrain. 3D models, tours and network links are outside the current scope (georeferenced ground overlays and screen overlays are supported): see the [supported KML subset](#supported-kml-subset) and the [known limitations](#known-limitations).
 
 ## Why this project exists
 
@@ -153,9 +154,8 @@ KML is a broad specification. The following are not fully supported or are inten
 - icon images: they are never downloaded (an `Icon` address only picks a shape by its file
   name: dot or circle, square, star, triangle; any other image is drawn as a circle of the
   style's colour and named in the import notice), and a label's colour and size are not read
-- altitude rendering and altitude modes
-- extrusions and 3D geometry
-- screen overlays
+- altitude on the 2D map: altitude modes and `<extrude>` are read and drawn only in the 3D view
+- 3D models
 - network links and refresh behavior
 - tracks, tours, models and time primitives (GPX tracks, on the other hand, are
   imported)
@@ -185,11 +185,11 @@ The interface is primarily designed for mouse and keyboard use. On a phone it sh
 
 ## Known limitations
 
-- The application is a 2D Leaflet viewer, not a 3D virtual globe.
+- The application is a 2D Leaflet viewer, not a 3D virtual globe. Its 3D view is read-only, needs WebGL 2 and a connection for the terrain, ignores Earth curvature and does not yet draw orthophotos, map services or elevation cells.
 - The simple compatibility statement applies to conventional folder/placemark/line/polygon KML, not every feature in the full KML specification.
 - `DOMParser` and `JSON.parse` are synchronous and can briefly block the interface on large inputs (reading the XML of a 309 MB KML is one task of about 4 seconds).
 - The application sets no explicit KML-size or feature-count limit, but the browser, RAM, IndexedDB quota and rendering performance impose practical limits. A KMZ (or shapefile `.zip`) is checked before anything is unpacked: at most 2000 entries, a 200× compression ratio and an uncompressed size of 500 MB by default; the uncompressed size can be changed in Properties → Preferences, and the other import limits, within bounds, in Properties → Files (an advanced tab).
-- Altitude is carried through import, storage and export, but it is not drawn on the map: this is a 2D viewer (the one place it is used is a route profile, where a polygon with altitude counts as an obstacle; `<extrude>` is not read, so such a polygon is always a block from the terrain up). Two placemarks at the same latitude and longitude but different altitudes are still treated as duplicates.
+- Altitude is carried through import, storage and export, but the 2D map does not draw it: it shows in the 3D view and in a route profile, where a polygon with altitude counts as an obstacle (the profile ignores `<extrude>`, so such a polygon is always a block from the terrain up). Two placemarks at the same latitude and longitude but different altitudes are still treated as duplicates.
 - KML style handling is partial: shared and inline styles for basic line and polygon appearance, and `StyleMap` normal-style references. (Namespaces are not a limitation — elements are matched by local name, so prefixed, default-namespaced and namespace-less KML all work.)
 - External services can change, rate-limit requests or become unavailable.
 - Opening a URL only works if that server allows other pages to read it (CORS headers). Most static hosts do; many portals do not, and the browser gives the page no detail about why. For those, download the file and drop it in — the dialog says so when it happens.
@@ -217,6 +217,9 @@ The current build is not fully offline and makes external requests:
   (`cdnjs.cloudflare.com`) are loaded only the first time they are needed
   (PNG export, GeoTIFF/COG reading, reprojecting a shapefile `.prj`), with
   the same pinned version and integrity hash as before;
+- the 3D view loads MapLibre GL and deck.gl (`unpkg.com`) the first time it is
+  opened and, while it is open, asks `s3.amazonaws.com` for terrain tiles (the
+  AWS Open Data «Terrain Tiles» set);
 - place searches are sent to the public Nominatim service (coordinates typed in the search box are resolved locally and never sent);
 - base-map tiles and WMS images are requested from their respective providers;
 - elevation queries and route profiles are requested from the chosen WCS

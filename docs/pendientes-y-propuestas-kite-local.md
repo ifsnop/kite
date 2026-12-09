@@ -76,7 +76,7 @@ Medido con un KML real de 309 MB (62 673 placemarks, 9,66 M de vértices, todos 
 
 Los polígonos con altitud como obstáculos de un perfil (apartado 7.9 del manual) tienen límites que se dejaron a propósito:
 
-- **No se lee `<extrude>`**: todo obstáculo es un bloque del terreno al techo, y un polígono en AMSL «flotante» (a 300 m de altitud sobre un valle) se dibuja igual, aunque en la realidad deje pasar por debajo.
+- **El perfil no usa `<extrude>`** (se lee y la vista 3D lo dibuja): todo obstáculo es un bloque del terreno al techo, y un polígono en AMSL «flotante» (a 300 m de altitud sobre un valle) cuenta igual, aunque en la realidad deje pasar por debajo.
 - **AGL con el terreno del cruce, no el de los vértices**: la altura relativa al terreno se suma al terreno de la propia ruta en cada punto del tramo (el que el perfil ya descargó), no al de los vértices del polígono, que pueden estar lejos de la ruta y habría que pedir aparte. En un polígono muy grande sobre un terreno muy distinto en cada extremo, el techo sigue el relieve de la ruta y no el del polígono.
 - **Los dos modos del fondo marino** (`relativeToSeaFloor`, `clampToSeaFloor`) se guardan como uno solo y salen como `relativeToSeaFloor` en un KML exportado.
 - **Un placemark con varios polígonos** (`MultiGeometry`) conserva el modo de cada uno al importar y el perfil los usa, pero el selector «Modo de altitud» de la lista de puntos solo vale para una capa con UN polígono (como el resto de esa ventana).
@@ -111,6 +111,21 @@ A GeoTIFF that defines its own projection (no EPSG code) is read from a closed l
 ### 1.16 KML legends (`ScreenOverlay`): what is left out
 
 A `<ScreenOverlay>` is drawn where the file puts it, at its size, fixed to the viewer (see the manual, 7.1). Left out on purpose, until a real file needs it: `<rotation>` and `<rotationXY>` (reported, not applied, like the GroundOverlay's); an image that is an ADDRESS instead of a file inside the KMZ (never fetched: the CSP only allows https images and the server would be the file author's); moving or resizing the legend by hand (the file decides); and a legend over the coordinates box, which lies under it on purpose when the legend sits bottom left (the usual place), see `64-screen-overlay.js`. Found while doing it, not fixed: `buildImageOverlayRecord` (the GroundOverlay restored from a saved tree) does not validate its `box` as a foreign record, unlike every other node type; a hostile `.kite.json` with a broken box would throw at load.
+
+### 1.17 3D view: what the first version leaves out
+
+The 3D view (manual 7.19, `.claude/rules/view3d.md`) is read-only and draws geometries over the terrain. Left out or not verified:
+
+- **Not drawn**: orthophotos (COG and KMZ ground overlays), ArcGIS services, elevation cells, KML legends (all counted in a notice), the graticule, day/night, marker icons (circles instead) and labels.
+- **Data with real Z that was sampled on the ground** (a GPX track) is read as above sea level and can dip under the terrain model in places, which hides it. A «clamp to ground» switch in the view would cover it.
+- **Lines and points imported before the view existed** have no altitude mode stored: re-import the file. The points editor only lets the user change the mode of a polygon.
+- **Base maps are chosen in 2D**; a server without CORS cannot be used in 3D.
+- **No Earth curvature**, and the terrain (Terrain Tiles) is not the model used by the elevation query or the route profile.
+- **Nothing measured on a machine with a GPU** (only software WebGL), and no timing of a large tree inside the application; the scene is rebuilt from scratch on every change of the tree.
+- **No test of the path without WebGL 2.**
+- **Later phases**: coverage volumes (floor and ceiling in the rings and sectors dialog, and how to export a floor to KML), the profile's line of sight and Fresnel ellipsoid in 3D, buildings, and the glTF models of a KMZ.
+
+---
 
 ## 2. Hecho a medias
 
@@ -156,7 +171,7 @@ Hoy se ignoran (un track de GPX sí entra, con sus horas). Un control de tiempo 
 
 ### 3.8 KML más completo
 
-Más allá de los atributos (`ExtendedData`, ya leídos y exportados): `NetworkLink` solo descargaría **una vez**, a petición, con la misma confirmación en dos pasos que el botón 🔗. El tiempo (`TimeSpan`, `TimeStamp`, `gx:Track`) está en la propuesta 3.6. Del estilo de un marcador (`IconStyle`, ya leído: color, tamaño y forma por el nombre de la imagen, que nunca se descarga) falta que un `LabelStyle` con escala distinta de 0 muestre el nombre siempre, como hace Google Earth, y que se lean su color y su tamaño; y las imágenes sin equivalente (chinchetas, «paddles») salen como un círculo y se nombran en el aviso de la importación, a la espera de decidir cuáles merecen un icono propio. Siguen fuera de alcance a propósito los modelos 3D, los tours y las superposiciones de pantalla.
+Más allá de los atributos (`ExtendedData`, ya leídos y exportados): `NetworkLink` solo descargaría **una vez**, a petición, con la misma confirmación en dos pasos que el botón 🔗. El tiempo (`TimeSpan`, `TimeStamp`, `gx:Track`) está en la propuesta 3.6. Del estilo de un marcador (`IconStyle`, ya leído: color, tamaño y forma por el nombre de la imagen, que nunca se descarga) falta que un `LabelStyle` con escala distinta de 0 muestre el nombre siempre, como hace Google Earth, y que se lean su color y su tamaño; y las imágenes sin equivalente (chinchetas, «paddles») salen como un círculo y se nombran en el aviso de la importación, a la espera de decidir cuáles merecen un icono propio. Siguen fuera de alcance a propósito los tours; los modelos 3D de un KMZ quedan para una fase posterior de la vista 3D (1.17).
 
 ### 3.9 Operaciones geométricas
 

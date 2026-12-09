@@ -242,7 +242,7 @@ Un aviso resume lo que ha cambiado (cuántas capas propias se han añadido y cu�
 En la esquina superior izquierda del mapa hay dos barras verticales, la primera de ellas partida en tres cajas separadas por un hueco: medir, crear y la cámara.
 
 ![Las dos barras de herramientas del visor, junto a los botones de zoom](img/barra-herramientas.png)
-*Figura 24. Los botones de zoom y las dos barras del visor: la de dibujo y medición, con sus tres cajas (medir: ruta, círculo y arco; crear: polígono o línea, anillos, sector y pin; y el PNG) y la de vista (autoescalar, IB, GC, retícula e iluminación real).*
+*Figura 24. Los botones de zoom y las dos barras del visor: la de dibujo y medición, con sus tres cajas (medir: ruta, círculo y arco; crear: polígono o línea, anillos, sector y pin; y el PNG) y la de vista (autoescalar, IB, GC, retícula, iluminación real y vista 3D).*
 
 La primera reúne las herramientas que miden y dibujan sobre el mapa. Igual que el menú contextual separa «Medir» y «Crear», aquí van en dos cajas con un hueco entre ellas: arriba las tres de medir, y debajo las de crear.
 
@@ -266,6 +266,7 @@ La segunda barra reúne los controles de la propia vista:
 - **IB / GC**: centran la vista en la península y Baleares, o en las islas Canarias.
 - **Paralelos y meridianos** (#): muestra u oculta la retícula geográfica.
 - **Iluminación real** (☀, en color): sombrea la parte del mundo visible en el mapa según sea de día, de noche o esté en penumbra de crepúsculo en ese momento, calculado a partir de la posición real del sol y la hora del propio dispositivo. Con el efecto activo se dibuja también, con línea discontinua, la trayectoria del sol y de la luna, con un icono en su posición actual (☀ y ☽) que se va moviendo junto con la sombra. Es un efecto puramente visual (no se usa para ninguna medición) y no aparece en el PNG exportado. Además, mientras está activo, la ficha de un marcador (botón ℹ de su fila o «Mostrar atributos» del menú contextual) añade la sección «Sol y crepúsculos» con las horas de inicio del crepúsculo astronómico, náutico y civil, la salida del sol, el mediodía solar (con su elevación) y, en orden inverso, la puesta y el fin de cada crepúsculo, para la posición de ese marcador y el día solar en curso. Las horas son las locales del navegador, con su desfase UTC indicado (y «(+1 d)»/«(−1 d)» si caen en otro día); cerca de los polos, una fila puede decir que el evento no ocurre porque el sol no baja de esa elevación o no llega a ella. Aparece también en marcadores que no tienen descripción ni propiedades propias (a los que el botón ℹ se les muestra al activar la iluminación y se les quita al apagarla), y detrás de su ficha propia si la tienen; una capa con varios marcadores no la muestra, porque no hay un único punto del que hablar. Pasar el ratón por encima de un marcador sin ficha propia no abre nada.
+- **Vista 3D** (3D, o **Mayús + 3**): cambia el visor a una vista inclinada, de solo lectura, con las capas activas a su altitud sobre el relieve (apartado 7.19).
 
 ### 4.3 Cuadro de coordenadas, escala y atribución
 
@@ -750,6 +751,38 @@ KITE Local puede pedir a **openrouteservice**, el servicio de cálculo de rutas 
 - **Atribución.** «© openrouteservice.org by HeiGIT · © OpenStreetMap contributors» aparece en la línea inferior del mapa la primera vez que se calcula un itinerario en la sesión y también al abrir la aplicación si el árbol guardado ya tiene alguno.
 - **Privacidad.** openrouteservice recibe la clave, las coordenadas del origen y del destino y el modo, y ve la dirección IP del usuario; nada de los archivos cargados. Solo se le pide algo al pulsar «Calcular» (ver el estudio de seguridad).
 
+### 7.19 Ver las capas en 3D
+
+La **vista 3D** enseña lo que hay activado en el árbol a su **altitud**, sobre el **relieve** del terreno: volúmenes de espacio aéreo, rutas en altura, marcadores elevados. Es solo para **mirar**: editar, dibujar, medir y el menú contextual siguen en el mapa de siempre.
+
+1. Pulsa **3D** en la barra de vista del visor, o **Mayús + 3**. La primera vez se descargan las dos bibliotecas que la dibujan (alrededor de 900 KB), así que hace falta conexión.
+2. La cámara parte de donde estaba el mapa: mismo centro, misma escala y mismo giro, inclinada 60°. **Arrastrar** desplaza, la **rueda** acerca y aleja, y **Ctrl + arrastrar** (o arrastrar con el **botón derecho**) gira e inclina. Arriba a la derecha están los botones de zoom y la brújula, que vuelve a poner el norte arriba, como la tecla **R**.
+3. Al pasar el ratón por encima de una capa aparece su nombre; mientras se mueve o se gira la cámara no se muestra.
+4. Para volver, el botón **2D** de la barra superior izquierda, o **Mayús + 3** otra vez. Si has movido la cámara, el mapa queda donde la has dejado (el zoom se redondea al nivel entero y la inclinación se descarta); si no la has tocado, el mapa está como estaba.
+
+![La vista 3D con una zona de espacio aéreo con paredes, un corredor en altura y dos marcadores elevados sobre el relieve](img/vista-3d.png)
+*Figura 69. La vista 3D en la sierra de Guadarrama: una zona con techo a 3000 m sobre el mar y paredes (`<extrude>`), un corredor en altura y marcadores unidos al suelo por un trazo. Arriba a la izquierda, «2D», la exageración del relieve y el aviso de solo lectura.*
+
+**A qué altura se dibuja cada cosa.** La decide el modo de altitud que trajera el archivo (`<altitudeMode>` en un KML):
+
+| Lo que dice el archivo | Cómo se ve en 3D |
+|---|---|
+| Sin altitud, todas a cero sin modo, «pegado al suelo» (`clampToGround`) o referido al fondo marino | Pegado al relieve |
+| Altitud **sobre el nivel del mar** (`absolute`) | A esa altura. Lo que quede por debajo del terreno, el terreno lo tapa |
+| Altitud **sin modo** (un GeoJSON, un GPX, un KML sin la etiqueta) | Se lee como sobre el nivel del mar |
+| Altitud **sobre el suelo** (`relativeToGround`) | Cada vértice, a su altura sobre el terreno que tiene debajo |
+
+- **Cada vértice conserva su propia altura**: un polígono con los vértices a alturas distintas se ve inclinado, no como un cubo.
+- Con **`<extrude>`** en el KML, un polígono o una línea se dibujan además con **paredes** hasta abajo (hasta el nivel del mar, o hasta el suelo bajo cada vértice). Un marcador en altura lleva siempre un trazo vertical hasta el suelo. `<extrude>` se conserva al exportar a KML y a GeoJSON.
+- El modo de altitud de las **líneas y los marcadores**, y `<extrude>`, se leen al importar: un KML cargado con una versión anterior hay que **volver a cargarlo** para verlos bien (mientras tanto, su altitud se lee como sobre el nivel del mar). El modo de un polígono se puede cambiar en su lista de puntos.
+- **Relieve ×1, ×2, ×3 o ×5**: exagera a la vez el terreno y las altitudes, para apreciar desniveles pequeños. Se recuerda mientras la página siga abierta.
+- **El árbol sigue mandando**: activar o desactivar una capa, cambiarle el estilo, borrarla o deshacer se ve en la vista 3D al momento. La lupa 🔍 de una fila y el buscador de lugares mueven también la cámara.
+- **Mapas base**: se usan los que estén activados en el mapa, con su orden y opacidad; para cambiarlos, se vuelve al 2D. En 3D el servidor del mapa tiene que permitir que la página le pida las imágenes (CORS): si alguno no lo permite, un aviso lo dice y las capas se siguen viendo.
+- **Lo que todavía no se dibuja en 3D**: ortofotos (COG o de un KMZ), servicios ArcGIS, celdas de elevación y leyendas (un aviso cuenta las capas activas que se quedan fuera), ni la retícula, la iluminación real, los iconos de los marcadores (salen como círculos de su color) ni sus rótulos. Si hay más de 500 000 vértices activos, el resto se deja fuera y se avisa.
+- **El relieve es orientativo**: sale de un modelo mundial (Terrain Tiles), distinto de los que usan la consulta de elevación y el perfil de una ruta, y la vista no tiene en cuenta la curvatura de la Tierra. No sirve para medir ni para decidir si algo libra un obstáculo.
+- Hace falta un navegador con **WebGL 2**; si no lo hay, el botón se desactiva y lo explica.
+- **Privacidad.** El servidor del relieve (`s3.amazonaws.com`) y los de los mapas base reciben la posición de las zonas que se miran, y ven la dirección IP; nada de los archivos cargados.
+
 ## 8. Atajos de teclado
 
 La misma información está disponible en cualquier momento con la tecla `?` o el botón de ayuda de la cabecera, organizada en pestañas («Navegación», «Actuar», «Visor», «Dibujar y editar») para no tener que scrollear una única tabla larga. Se cierra con la **×** de arriba a la derecha, con Escape o con la misma tecla `?`.
@@ -757,7 +790,7 @@ La misma información está disponible en cualquier momento con la tecla `?` o e
 Esa × es la norma de **todas** las ventanas de la aplicación: arriba a la derecha de la barra del título, siempre en el mismo sitio y con el mismo aspecto, y **equivale al botón «Cancelar»** de la ventana o, si no tiene, a «Cerrar» (con «Escape» pasa lo mismo). En las ventanas cuyo único botón sería «Cerrar» (la chuleta, los cálculos geodésicos y el perfil de una ruta) es además lo único: en vez de un pie con un solo botón, la × en la barra del título, que se ve siempre, y ese espacio para el contenido. Las demás conservan su pie con «Cancelar», «Aceptar», etc.
 
 ![Chuleta de atajos de teclado completa](img/atajos.png)
-*Figura 69. Chuleta de atajos de teclado (tecla `?`), pestaña «Navegación». Las otras tres son «Actuar», «Visor» y «Dibujar y editar».*
+*Figura 70. Chuleta de atajos de teclado (tecla `?`), pestaña «Navegación». Las otras tres son «Actuar», «Visor» y «Dibujar y editar».*
 
 **Moverse por el árbol**
 
@@ -806,9 +839,11 @@ Esa × es la norma de **todas** las ventanas de la aplicación: arriba a la dere
 | Re Pág / Av Pág (con el mapa enfocado) | Acercar / alejar un nivel de zoom hacia el puntero; mantenida, zoom continuo que al soltar se ajusta al nivel siguiente |
 | Rueda del ratón | Zoom continuo hacia el puntero; al parar se ajusta al nivel siguiente |
 | Arrastrar la brújula | Girar el mapa (el norte deja de apuntar arriba) |
-| R (con el mapa enfocado) o clic en la brújula | Volver a poner el norte arriba |
+| R (con el mapa enfocado, también en la vista 3D) o clic en la brújula | Volver a poner el norte arriba |
 | F (con el mapa enfocado y el ratón sobre una capa) | Fijar su ficha en «Fichas recientes»; otra vez, soltarla |
 | Botón central (rueda) pulsado + arrastrar a izquierda/derecha | Girar el mapa alrededor del punto pulsado |
+| Mayús + 3 | Entrar en la vista 3D o salir de ella |
+| Ctrl + arrastrar, o arrastrar con el botón derecho (en la vista 3D) | Girar e inclinar la cámara |
 
 **Gráfica del perfil de una ruta** (apartado 7.9)
 

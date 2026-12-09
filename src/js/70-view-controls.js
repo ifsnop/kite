@@ -1,6 +1,7 @@
 /* ================= Controles de vista del visor ================= */
 
 let gratButton = null;
+let view3dButton = null;
 
 /* Named so both the toolbar buttons and the viewer's context menu can
    trigger the same action without duplicating logic.                  */
@@ -59,11 +60,33 @@ const ViewControl = L.Control.extend({
     dnButton.title = tr("Iluminación real: sombrea el mapa según la posición del sol ahora mismo (efecto visual)");
     dnButton.addEventListener("click", e => { e.preventDefault(); toggleDayNight(); });
 
+    view3dButton = L.DomUtil.create("a", "", bar);
+    view3dButton.href = "#";
+    view3dButton.id = "view3d-toggle";
+    view3dButton.textContent = "3D";
+    view3dButton.style.fontSize = "11px";
+    view3dButton.style.fontWeight = "600";
+    view3dButton.title = tr("Vista 3D: las capas activas a su altitud sobre el relieve (Mayús+3)");
+    view3dButton.setAttribute("aria-pressed", "false");
+    view3dButton.addEventListener("click", e => {
+      e.preventDefault();
+      if (!view3dButton.classList.contains("disabled")) toggleView3d();
+    });
+
     L.DomEvent.disableClickPropagation(bar);
     return bar;
   }
 });
 map.addControl(new ViewControl());
+
+/* Shift+3 from anywhere but a text field. By physical key: what Shift+3
+   types depends on the keyboard («·» on a Spanish one).                */
+document.addEventListener("keydown", e => {
+  if (e.code !== "Digit3" || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])")) return;
+  e.preventDefault();
+  toggleView3d();
+});
 
 /* ---------- Retícula de paralelos y meridianos ---------- */
 let graticuleOn = false;
