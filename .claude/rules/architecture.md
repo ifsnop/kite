@@ -205,6 +205,11 @@ paths:
     and `ensureLib` (`07`) at run time only; `scheduleSave` (`32`) and the 3D
     button (`70`) call it. No DOM at load time, but it registers a `moveend`
     listener on `map`. See `view3d.md`.
+12c. **PREDICT screening** (`73-screening.js`, after `72`): the pure core of a
+    single-radar coverage from a `.scr` v2 file (parser, per-azimuth model,
+    crossings of a flight level, intervals, cone, rings, Vincenty); no DOM, no
+    `L`, nothing at load time, tested in Node (`tests/screening.js`) against
+    BERTA's values. Uses `tr` and `METERS_PER_FOOT` (`51`). See `screening.md`.
 13. **Arranque**: restauración del árbol guardado. Al final, para que
     todo esté definido.
 

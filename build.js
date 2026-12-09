@@ -109,6 +109,8 @@ const JS = [
   "70-view-controls.js",  /* controles de vista y menú contextual */
   "72-view3d.js",         /* read-only 3D view (MapLibre + deck.gl, on demand);
                              uses 20, 32, 35, 42 at run time */
+  "73-screening.js",     /* PREDICT screening (.scr v2): pure core of the single-radar
+                             coverage (parser, crossings, rings, Vincenty); no DOM, no L */
   "99-boot.js"            /* arranque: restaurar el árbol guardado */
 ];
 

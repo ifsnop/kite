@@ -825,6 +825,16 @@ VIEW 3D TESTS OK
 The pure part of the 3D view (`72-view3d.js`) and `<extrude>`. **Covers:** the camera conversion between Leaflet and MapLibre (one zoom level, opposite bearings); how the altitude of a geometry is read for each mode, with all zeros or no Z; the scene built from serialized records (what is draped, at height (each vertex its own, above sea level or above ground), walls with `<extrude>`, only the leaves switched on, what is not drawn is counted, the vertex budget); the raster sources built from XYZ, TMS and WMS Leaflet layers; where the name under the pointer goes near the edges; and `kmlExtrude`.
 
 
+### `screening.js`
+
+**Salida de `npm test`:**
+```
+── PREDICT screening files, pure core: the parser and each way to reject a file (with its line), radii and Vincenty, covered intervals at seven levels, minimum visible altitude, cone and rings against the values BERTA computed on the same file
+SCREENING TESTS OK
+```
+
+The pure core of the PREDICT screening coverage (`73-screening.js`), run against `docs/screening-predict/sesolles-golden.json` (what BERTA computed on the same file, kept gzipped in `tests/fixtures/sesolles_EGM96_k.scr.gz`). **Covers:** the parser on the real file (720 azimuths, 342,917 nodes, CRLF) and each rejection with its line number (version 1, `CentralAngle 1`, `HeightReference WGS84`, a missing key, a value out of range, a count of 0, a block out of order, a non-numeric node, decreasing angles, an angle past π/2, a truncated file, records after the last block, and the caps on size, azimuths and nodes); the radius of each azimuth (`k·Rdir`) to 1e-6 m and Vincenty direct to 1e-9° and its inverse as a round trip; the covered intervals at FL 0, 10, 50, 100, 150, 250 and 400 for all 720 azimuths (same intervals within 1 cm from FL50; the covered length within 1 m at FL0 and FL10, where sea nodes sit on the circle) and `αmax`; a smaller range override; the minimum visible altitude at 9 distances for 8 azimuths (null beyond the wall) to 1 mm; the cone (1351.7865 m for FL100 at 45°, 0° is no cone, never below the radar); and the rings (the middle of each interval is inside, a point just beyond its ends is outside, with the even-odd rule; a star, an annulus, no rings without coverage and the subdivision of long radial edges). It also asserts that one level takes under 500 ms.
+
 ### `tunables.js`
 
 **Salida de `npm test`:**
