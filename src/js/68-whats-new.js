@@ -17,6 +17,9 @@
      the new version (tests/whatsnew.js fails if package.json's version
      has no entry).                                                     */
 const WHATS_NEW = [
+  { version: "next", items: [
+    N_("Vista 3D (botón «3D» del visor o Mayús+3): las capas activas a su altitud sobre el relieve del terreno, para mirar, sin editar.")
+  ] },
   { version: "2.10.0", items: [
     N_("Se ve la leyenda de un KML o KMZ (la imagen fija en la pantalla del visor, un ScreenOverlay), que antes se perdía sin avisar.")
   ] },

@@ -46,6 +46,26 @@ const LAZY_LIBS = {
     integrity: "sha384-RCBbAm8IhfOOoFV7vqUhspSb+BCSvVSd84WJpv5VMq4rNiXJ88VMHtndxQntlbnd",
     global: "proj4",
     what: N_("proyecciones")
+  },
+  /* The 3D view (72-view3d.js). MapLibre stays on 5.x on purpose: 6.x ships
+     only ES modules with a separate worker file, which neither this loader
+     (one <script> with SRI and a global) nor `file://` can use. 5.x builds
+     its worker from a `blob:` URL, hence `worker-src blob:` in the CSP.   */
+  maplibre: {
+    url: "https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js",
+    integrity: "sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL",
+    global: "maplibregl",
+    what: N_("la vista 3D"),
+    css: {
+      url: "https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css",
+      integrity: "sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK"
+    }
+  },
+  deckgl: {
+    url: "https://unpkg.com/deck.gl@9.4.2/dist.min.js",
+    integrity: "sha384-oJyBrWbHADg6XmcHj3WGQzUa7uBMe9iAcQAUngbIjH/RrtPGtAkvid7x/cRga7fk",
+    global: "deck",
+    what: N_("la vista 3D")
   }
 };
 const lazyLibPromises = new Map();
@@ -60,6 +80,18 @@ function ensureLib(name) {
   let p = lazyLibPromises.get(name);
   if (p) return p;
   p = new Promise((resolve, reject) => {
+    /* A library's stylesheet goes in with the same SRI. Not awaited: without
+       it the library still works, only its controls look bare.            */
+    if (lib.css && !document.querySelector(`link[href="${lib.css.url}"]`)) {
+      const l = document.createElement("link");
+      l.rel = "stylesheet";
+      l.href = lib.css.url;
+      l.integrity = lib.css.integrity;
+      l.crossOrigin = "anonymous";
+      l.referrerPolicy = "no-referrer";
+      l.onerror = () => l.remove();
+      document.head.appendChild(l);
+    }
     const s = document.createElement("script");
     s.src = lib.url;
     s.integrity = lib.integrity;

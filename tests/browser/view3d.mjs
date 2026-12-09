@@ -1,0 +1,272 @@
+/* The 3D view, end to end in a real browser (WebGL in software).
+
+   The two libraries come from the local CDN copy (with their SRI), the base
+   map is the 1x1 tile of `stubTiles` and the terrain is a flat tile built
+   here (a constant 1000 m), so no height depends on the network.
+
+   Checks: nothing is downloaded until it is asked for; entering keeps the 2D
+   view and leaving without moving does not touch it; each altitude mode ends
+   where it should (draped, above sea level, above ground
+   over the 1000 m terrain) and is drawn at that height on screen; a layer
+   switched off is not in the scene and appears when switched on; moving in 3D
+   comes back to the 2D map; a tree focus moves the 3D camera; the shortcut;
+   and no CSP violation (MapLibre's worker is a blob).
+   The pure part is in tests/view3d.js.                                     */
+import zlib from "node:zlib";
+import { chromium } from "playwright";
+import { launchOptions, serve, openApp, reporter, READABLE } from "./_browser.mjs";
+
+const { ok, done } = reporter("BROWSER VIEW 3D TESTS OK");
+const GROUND = 1000;
+
+/* A 256x256 «terrarium» tile of constant height: h = R*256 + G + B/256 - 32768 */
+function flatTile(height) {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = buf => {
+    let c = 0xffffffff;
+    for (const b of buf) c = crcTable[(c ^ b) & 255] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4), sum = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type), data]);
+    sum.writeUInt32BE(crc(body));
+    return Buffer.concat([len, body, sum]);
+  };
+  const v = height + 32768;
+  const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: 256 }, () => [v >> 8, v & 255, 0]).flat())]);
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(256, 0); head.writeUInt32BE(256, 4); head[8] = 8; head[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head),
+    chunk("IDAT", zlib.deflateSync(Buffer.concat(Array(256).fill(row)))), chunk("IEND", Buffer.alloc(0))]);
+}
+
+const square = (lon, lat, z) => [[lon, lat], [lon + 0.01, lat], [lon + 0.01, lat + 0.01], [lon, lat + 0.01], [lon, lat]]
+  .map(([x, y]) => `${x},${y},${z}`).join(" ");
+const polygon = (name, lon, mode, z, extra = "", visible = true) =>
+  `<Placemark><name>${name}</name>${visible ? "" : "<visibility>0</visibility>"}<Polygon>${extra}`
+  + `${mode ? `<altitudeMode>${mode}</altitudeMode>` : ""}<outerBoundaryIs><LinearRing>`
+  + `<coordinates>${square(lon, 40.40, z)}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`;
+const KML = `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Vuelo</name><open>1</open>
+${polygon("Suelo", -3.75, "clampToGround", 500)}
+${polygon("Sobre el suelo", -3.73, "relativeToGround", 300, "<extrude>1</extrude>")}
+<Placemark><name>Irregular</name><Polygon><extrude>1</extrude><altitudeMode>relativeToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>-3.65,40.40,100 -3.64,40.40,300 -3.64,40.41,500 -3.65,40.41,200 -3.65,40.40,100</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>
+<Placemark><name>Irregular AMSL</name><Polygon><altitudeMode>absolute</altitudeMode><outerBoundaryIs><LinearRing><coordinates>-3.63,40.40,2100 -3.62,40.40,2300 -3.62,40.41,2500 -3.63,40.41,2200 -3.63,40.40,2100</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>
+${polygon("Sobre el mar", -3.71, "absolute", 2500)}
+${polygon("Apagado", -3.69, "absolute", 2500, "", false)}
+${polygon("Muro", -3.67, "absolute", 2500, "<extrude>1</extrude>", false)}
+<Placemark><name>Ruta AGL</name><LineString><altitudeMode>relativeToGround</altitudeMode>
+<coordinates>-3.74,40.39,200 -3.70,40.39,200</coordinates></LineString></Placemark>
+<Placemark><name>Punto alto</name><Point><altitudeMode>absolute</altitudeMode><coordinates>-3.72,40.405,3000</coordinates></Point></Placemark>
+</Document></kml>`;
+
+const browser = await chromium.launch({ ...launchOptions(), args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const srv = await serve(READABLE, 8994);
+const { ctx, page, errors } = await openApp(browser, srv.url, { viewport: { width: 1280, height: 800 } });
+const asked = [];
+page.on("request", r => { if (/maplibre|deck\.gl|elevation-tiles/.test(r.url())) asked.push(r.url()); });
+const tile = flatTile(GROUND);
+/* MapLibre fetches its tiles, so the stand-in base map needs CORS (the real
+   servers send it; the shared stub is for Leaflet's <img>)               */
+const BLANK = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/+L1fwAIfgN/f1c1QQAAAABJRU5ErkJggg==", "base64");
+await ctx.route(/tile\.openstreetmap\.org/, route => route.fulfill({ status: 200, contentType: "image/png",
+  headers: { "Access-Control-Allow-Origin": "*" }, body: BLANK }));
+await ctx.route(/elevation-tiles-prod/, route => route.fulfill({ status: 200, contentType: "image/png",
+  headers: { "Access-Control-Allow-Origin": "*" }, body: tile }));
+
+await page.evaluate(async k => { await handleDroppedFiles([new File([k], "vuelo.kml")]); }, KML);
+await page.evaluate(() => map.setView([40.40, -3.72], 13, { animate: false }));
+const view2d = () => page.evaluate(() => ({ c: map.getCenter(), z: map.getZoom(), b: map.getBearing() }));
+const before = await view2d();
+ok(asked.length === 0, "nothing of the 3D view is downloaded before asking: " + asked);
+
+/* Ready = style loaded, overlay in place and the heights read with the tiles in */
+const ready = () => page.waitForFunction(() => view3d && view3d.overlay && view3d.scene && view3d.gl.loaded(), null, { timeout: 60000 });
+await page.click("#view3d-toggle");
+await ready();
+ok(asked.some(u => /maplibre-gl\.js/.test(u)) && asked.some(u => /deck\.gl/.test(u)), "the libraries arrive on demand");
+ok(asked.some(u => /elevation-tiles/.test(u)), "and the terrain tiles are asked");
+
+const state = await page.evaluate(() => ({
+  shown: !document.getElementById("map3d").hidden,
+  inert: document.getElementById("map").inert,
+  pressed: document.getElementById("view3d-toggle").getAttribute("aria-pressed"),
+  center: view3d.gl.getCenter(), zoom: view3d.gl.getZoom(), pitch: view3d.gl.getPitch(),
+  ground: view3d.gl.queryTerrainElevation([-3.72, 40.40]),
+  drape: view3d.scene.drape.map(f => f.properties.name),
+  solids: view3d.scene.solids.map(s => s.name),
+  paths: view3d.scene.paths.map(s => [s.name, s.rel]),
+  points: view3d.scene.points.map(s => [s.name, s.position[2]])
+}));
+ok(state.shown && state.inert && state.pressed === "true", "the 3D box is up and the 2D map inert: " + JSON.stringify(state));
+ok(Math.abs(state.center.lat - before.c.lat) < 1e-6 && Math.abs(state.center.lng - before.c.lng) < 1e-6, "same centre");
+ok(Math.abs(state.zoom - (before.z - 1)) < 1e-6 && state.pitch > 30, "same scale, tilted: " + state.zoom + " " + state.pitch);
+ok(Math.abs(state.ground - GROUND) < 2, "the terrain is the 1000 m of the tile: " + state.ground);
+ok(state.drape.join() === "Suelo", "clampToGround is draped: " + state.drape);
+ok(state.solids.filter(n => n === "Sobre el suelo").length === 5, "relativeToGround + extrude: a face and four walls, lifted by the ground");
+ok(state.solids.includes("Sobre el mar") && !state.solids.includes("Apagado"), "absolute in deck.gl, what is off is not: " + state.solids);
+ok(state.paths.some(([n, rel]) => n === "Ruta AGL" && rel), "the line above ground is relative: " + JSON.stringify(state.paths));
+ok(JSON.stringify(state.points) === JSON.stringify([["Punto alto", 3000]]), "the high point: " + JSON.stringify(state.points));
+
+/* Heights on screen: what deck draws for the relative line sits at ground + 200 */
+const drawn = await page.waitForFunction(() => {
+  const layers = view3d.overlay._props.layers;
+  const line = layers.find(l => l.id === "paths").props.data.find(d => d.name === "Ruta AGL");
+  const solid = layers.find(l => l.id === "solids").props.data.find(d => d.name === "Sobre el mar");
+  return line.path[0][2] > 1000 ? { line: line.path[0][2], solid: solid.polygon[0][0][2] } : null;
+}, null, { timeout: 30000 }).then(h => h.jsonValue());
+ok(Math.abs(drawn.line - 1200) < 2, "200 m above a 1000 m ground: " + drawn.line);
+ok(drawn.solid === 2500, "2500 m above sea level stays there: " + drawn.solid);
+
+/* Vertices at different heights are drawn at different heights (it was one cube): 1000 m ground */
+const uneven = await page.waitForFunction(() => {
+  const solids = view3d.overlay._props.layers.find(l => l.id === "solids").props.data;
+  const rel = solids.find(d => d.name === "Irregular").polygon[0].map(p => Math.round(p[2]));
+  const abs = solids.find(d => d.name === "Irregular AMSL").polygon[0].map(p => Math.round(p[2]));
+  return rel[0] > 1000 ? { rel, abs } : null;
+}, null, { timeout: 30000 }).then(h => h.jsonValue());
+ok(uneven.rel.join() === "1100,1300,1500,1200,1100", "above ground: ground + the height of each vertex: " + uneven.rel);
+ok(uneven.abs.join() === "2100,2300,2500,2200,2100", "above sea level: the height of each vertex: " + uneven.abs);
+
+/* The absolute square is really on the canvas, above its spot on the ground, and pickable */
+const picked = await page.waitForFunction(() => {
+  const c = view3d.gl.getCanvas();
+  for (let y = 0; y < c.clientHeight; y += 8) {
+    for (let x = 0; x < c.clientWidth; x += 8) {
+      const o = view3d.overlay.pickObject({ x, y, radius: 2 });
+      if (o && o.object && o.object.name === "Sobre el mar") return true;
+    }
+  }
+  return false;
+}, null, { timeout: 30000, polling: 1000 }).then(() => true, () => false);
+ok(picked, "the absolute polygon is drawn and can be picked");
+
+/* Walls are vertical faces: they must have triangles (they once had none) */
+await page.evaluate(() => [...document.querySelectorAll("#tree li")].find(x => x._name === "Muro")
+  .querySelector(":scope > .node-row input[type=checkbox]").click());
+const walls = await page.waitForFunction(() => {
+  const layer = view3d.overlay._deck.layerManager.getLayers().find(l => l.id === "solids");
+  const data = layer.props.data, t = layer.state.polygonTesselator, starts = Array.from(t.indexStarts);
+  const mine = data.map((d, i) => (d.name === "Muro" ? starts[i + 1] - starts[i] : null)).filter(n => n !== null);
+  return mine.length ? mine : null;
+}, null, { timeout: 10000 }).then(h => h.jsonValue());
+ok(walls.length === 5 && walls.every(n => n === 6), "a top face and four walls, two triangles each: " + walls);
+
+/* Switching a layer on reaches the view after the delay */
+await page.evaluate(() => [...document.querySelectorAll("#tree li")].find(x => x._name === "Apagado")
+  .querySelector(":scope > .node-row input[type=checkbox]").click());
+await page.waitForFunction(() => view3d.scene.solids.some(s => s.name === "Apagado"), null, { timeout: 10000 });
+
+/* Leaving without having moved does not touch the 2D view */
+await page.click("#map3d-back");
+let now = await view2d();
+ok(await page.evaluate(() => !view3d && document.getElementById("map3d").hidden && !document.getElementById("map").inert),
+  "back in 2D, nothing left over");
+ok(now.z === before.z && now.c.lat === before.c.lat && now.c.lng === before.c.lng && now.b === before.b, "the view is untouched: " + JSON.stringify(now));
+
+/* Shortcut, follow a 2D move, and a user move comes back */
+await page.keyboard.press("Shift+Digit3");
+await ready();
+ok(true, "Shift+3 enters");
+await page.evaluate(() => map.setView([40.41, -3.70], 14, { animate: false }));
+await page.waitForFunction(() => Math.abs(view3d.gl.getCenter().lng + 3.70) < 1e-4 && Math.abs(view3d.gl.getZoom() - 13) < 0.01, null, { timeout: 10000 });
+const box = await page.locator("#map3d-canvas").boundingBox();
+await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+await page.mouse.down();
+await page.mouse.move(box.x + box.width / 2 + 200, box.y + box.height / 2, { steps: 10 });
+await page.mouse.up();
+await page.waitForFunction(() => view3d.moved && !view3d.gl.isMoving(), null, { timeout: 20000 });
+const there = await page.evaluate(() => view3d.gl.getCenter());
+await page.keyboard.press("Shift+Digit3");
+now = await view2d();
+ok(Math.abs(now.c.lng - there.lng) < 1e-3 && Math.abs(now.c.lat - there.lat) < 1e-3 && now.c.lng !== -3.70,
+  "what the user moved comes back to 2D: " + JSON.stringify([now.c, there]));
+
+/* A long name under the pointer near the edges: it once grew the page past the
+   window, whose scrollbars resized the whole view again and again          */
+await page.evaluate(async () => {
+  const ring = "-4.5,39.8 -3,39.8 -3,41 -4.5,41 -4.5,39.8";
+  const kml = `<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Z</name><Placemark>`
+    + `<name>Zona restringida de pruebas con un nombre bastante largo para la etiqueta</name><Polygon><outerBoundaryIs>`
+    + `<LinearRing><coordinates>${ring}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></Document></kml>`;
+  await handleDroppedFiles([new File([kml], "zona.kml")]);
+});
+await page.keyboard.press("Shift+Digit3");
+await ready();
+const frame = await page.locator("#map3d").boundingBox();
+const size = () => page.evaluate(() => {
+  const d = document.documentElement, box = document.getElementById("map3d");
+  return [d.scrollWidth, d.scrollHeight, box.offsetWidth, box.offsetHeight].join();
+});
+const still = await size();
+for (const [dx, dy] of [[300, 300], [frame.width - 8, frame.height / 2], [frame.width / 2, frame.height - 40], [frame.width - 8, frame.height - 40]]) {
+  const x = frame.x + dx, y = frame.y + dy;
+  await page.mouse.move(x - 3, y);
+  await page.mouse.move(x, y);
+  const tip = await page.waitForFunction(() => {
+    const t = document.getElementById("map3d-tip");
+    return !t.hidden && { left: t.offsetLeft, top: t.offsetTop, width: t.offsetWidth, height: t.offsetHeight };
+  }, null, { timeout: 15000 }).then(h => h.jsonValue(), () => null);
+  ok(tip && tip.left >= 0 && tip.top >= 0 && tip.left + tip.width <= frame.width && tip.top + tip.height <= frame.height,
+    `the name stays inside the view at ${dx},${dy}: ` + JSON.stringify(tip));
+  ok(tip && tip.height < 60, "and is not squeezed into a tall column: " + JSON.stringify(tip));
+  ok(await size() === still, "the page does not grow nor the view resize: " + still + " → " + await size());
+}
+
+/* Turning the camera: no name in the way */
+await page.mouse.move(frame.x + 300, frame.y + 300);
+await page.mouse.down({ button: "right" });
+await page.mouse.move(frame.x + 450, frame.y + 340, { steps: 8 });
+ok(await page.evaluate(() => document.getElementById("map3d-tip").hidden), "no name while the camera is being turned");
+await page.mouse.up({ button: "right" });
+
+/* A resize of the window does not take the turned camera back to the 2D one */
+await page.waitForFunction(() => !view3d.gl.isMoving(), null, { timeout: 20000 });
+const camera = () => page.evaluate(() => [view3d.gl.getBearing(), view3d.gl.getCenter().lng, view3d.gl.getCenter().lat, view3d.gl.getZoom()]);
+const turned = await camera();
+ok(Math.abs(turned[0]) > 1, "the camera was turned: " + turned);
+for (const width of [1230, 1180, 1130, 1080, 1280]) {
+  await page.setViewportSize({ width, height: 800 });
+  await page.waitForTimeout(300);
+}
+const after = await camera();
+ok(after.every((n, i) => Math.abs(n - turned[i]) < 0.01), "and stays so after resizing: " + JSON.stringify([turned, after]));
+
+/* R puts north up, as in 2D, keeping the tilt, and leaving takes it back to 2D */
+await page.evaluate(() => view3d.gl.jumpTo({ bearing: 40 }));
+await page.locator("#map3d-canvas canvas").click({ position: { x: 200, y: 200 } });
+const tilt = await page.evaluate(() => view3d.gl.getPitch());
+await page.keyboard.press("r");
+await page.waitForFunction(() => !view3d.gl.isMoving() && Math.abs(view3d.gl.getBearing()) < 0.01, null, { timeout: 10000 });
+ok(Math.abs(await page.evaluate(() => view3d.gl.getPitch()) - tilt) < 0.01, "R keeps the tilt");
+await page.evaluate(() => map.setBearing(25));
+await page.evaluate(() => view3d.gl.jumpTo({ bearing: 40 }));
+await page.keyboard.press("R");
+await page.waitForFunction(() => !view3d.gl.isMoving() && Math.abs(view3d.gl.getBearing()) < 0.01, null, { timeout: 10000 });
+await page.keyboard.press("Shift+Digit3");
+ok(Math.abs(await page.evaluate(() => map.getBearing())) < 0.01, "R in 3D counts as the user's move: the 2D map comes back with north up");
+
+/* The only violation allowed: deck.gl probes WebAssembly inside a try (Long.js)
+   and falls back to JavaScript. The CSP stays closed to it on purpose.       */
+const csp = await page.evaluate(() => window.__csp);
+ok(csp.every(v => v === "script-src ← wasm-eval"), "no CSP violation but the wasm probe: " + csp);
+ok(errors.length === 0, "no errors: " + errors.join(" | "));
+
+/* Every tile failing (no network): the layers are still drawn, and it says why */
+await ctx.unroute(/tile\.openstreetmap\.org/);
+await ctx.unroute(/elevation-tiles-prod/);
+await ctx.route(/tile\.openstreetmap\.org|elevation-tiles-prod/, route => route.abort());
+await page.keyboard.press("Shift+Digit3");
+const offline = await page.waitForFunction(() => view3d && view3d.overlay && view3d.scene
+  && view3d.scene.solids.length && msgLog.some(m => m.text.includes("vista 3D (el servidor")), null, { timeout: 60000 })
+  .then(() => true, () => false);
+ok(offline, "without any tile the layers are drawn and the base map failure is told");
+await browser.close();
+srv.close();
+done();

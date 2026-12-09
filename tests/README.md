@@ -814,6 +814,17 @@ ROUTING TESTS OK
 
 **Qué cubre:** La parte pura de los itinerarios (`69-routing.js`). **La línea bajo la clave** (`orsKeyHint`): «Termina en …5678 · 56 caracteres», sin contar los espacios de alrededor, nada si no hay clave, solo la longitud con menos de 12 caracteres (su final sería media clave), «?» por un carácter que no puede estar en una clave (también uno que cambia el sentido del texto) y nunca el principio. **La petición** (`orsDirectionsUrl`): servidor y ruta `api.heigit.org/openrouteservice/v2/directions/<modo>`, `start`/`end` en orden lon,lat con seis decimales, la clave en `api_key`; solo los tres modos de la lista (otro, o un nombre de `Object.prototype`, se rechaza), y un punto fuera de rango o NaN, o una clave mal formada, no llegan a la dirección. **La clave** (`validOrsKey`): las de HeiGIT valen; corta, con espacios, con `&`, de más de 512 caracteres o que no es texto, no. **La respuesta** (`parseOrsRoute`) sobre el fixture con la forma documentada (`tests/fixtures/ors-route.json`; sustituir por una respuesta real cuando haya una clave a mano) y nueve variantes hostiles (sin features, un punto, un solo vértice, coordenadas NaN, de texto o fuera de rango, resumen negativo o de texto, demasiados vértices); un resumen que omite los ceros se lee como 0. **Los errores** (`orsErrorText`): 401/403 la clave, 429 la cuota, códigos 2009/2010/2004 con frase propia, otro mensaje del servicio tal cual, uno hostil limpio y recortado, y sin cuerpo `describeHttp`. **El resto**: `fmtDuration`, el nombre de un extremo (el del marcador o sus coordenadas), el resumen del nombre del nodo, la ficha, la marca `kiteSrc` del Feature y `routesInRecords`.
 
+### `view3d.js`
+
+**Salida de `npm test`:**
+```
+── 3D view, pure part: camera between Leaflet and MapLibre, how altitude is read, what is draped, extruded or at height, vertex budget, tile sources and <extrude>
+VIEW 3D TESTS OK
+```
+
+The pure part of the 3D view (`72-view3d.js`) and `<extrude>`. **Covers:** the camera conversion between Leaflet and MapLibre (one zoom level, opposite bearings); how the altitude of a geometry is read for each mode, with all zeros or no Z; the scene built from serialized records (what is draped, at height (each vertex its own, above sea level or above ground), walls with `<extrude>`, only the leaves switched on, what is not drawn is counted, the vertex budget); the raster sources built from XYZ, TMS and WMS Leaflet layers; where the name under the pointer goes near the edges; and `kmlExtrude`.
+
+
 ### `tunables.js`
 
 **Salida de `npm test`:**
@@ -1550,6 +1561,17 @@ BROWSER ROUTING TESTS OK
 ```
 
 **Qué cubre:** Los itinerarios de punta a punta, con openrouteservice SIMULADO (`page.route`, el fixture con la forma documentada), así que no hacen falta clave ni red y cada petición queda contada. **Sin clave**, «Consultas › Ruta desde aquí / Ruta hasta aquí» y, sobre un marcador, «Itinerario › Desde/Hasta este marcador» salen deshabilitadas con el motivo. **La clave** en Propiedades › Fuentes de datos, con la dirección del servicio debajo y nada de ella en Preferencias: Cancelar no la guarda, una mal formada se rechaza con aviso, Aceptar la guarda en IndexedDB y habilita las entradas. **El campo de la clave**: oculto al abrir; el ojo (ratón real) la muestra entera, lo dice en su etiqueta y deja el foco en el campo, y una pulsación más la oculta; la línea de debajo sigue lo que se escribe (clave, valor corto, vaciado); una clave a la vista vuelve a estar oculta al reabrir la ventana; y con el teclado Tab llega al ojo y Espacio lo alterna sin escribir un espacio en la clave. **El diálogo**: «Desde este marcador» lo abre con el nombre del marcador y Calcular deshabilitado con su motivo; «Ruta hasta aquí» pone coordenadas; «Elegir en el mapa» y un clic REAL sobre otro marcador lo toma y suelta la herramienta; ⇅ intercambia; Escape deja de elegir sin cerrar el diálogo; un texto que no son coordenadas se marca en rojo y unas coordenadas escritas valen. **Calcular**: «Itinerarios › Itinerario 1 — A pie · … · 2 min», la vista quieta, un aviso que dice dónde está, UNA petición GET con la clave, origen y destino en lon,lat y el modo, sin cabeceras propias, la ficha con el resumen y la atribución. **Fallos**: 403, 404 con código 2009 y 429 avisan con su frase sin crear nada ni reintentar; un 503 se reintenta y acaba en el itinerario 2; «Cancelar cálculo» corta una petición colgada sin aviso. **Después**: deshacer quita el último; la clave no está en el árbol guardado; tras recargar vuelven la clave, el itinerario y su atribución; «Restaurar» borra la clave. Sin errores de página ni violaciones de la CSP.
+
+### `browser/view3d.mjs`
+
+**Salida de `npm test`:**
+```
+── Browser: 3D view — libraries and terrain only on demand, each altitude mode at its height, walls with triangles, what is off is not drawn, view kept and brought back, Shift+3, and no tile at all
+BROWSER VIEW 3D TESTS OK
+```
+
+The 3D view in a real browser with WebGL in software; the terrain is a flat 1000 m tile built by the suite. **Covers:** neither the libraries nor the terrain are asked for before pressing «3D»; same centre and scale on entering, and leaving without moving leaves the 2D view untouched; each altitude mode at its height (also read from what deck.gl was given), and a polygon whose vertices are at different heights drawn at each one, above sea level and above ground; the absolute polygon can be picked; **walls have triangles** (they once had none); a layer switched on reaches the view; Shift+3; the camera follows a 2D move and a user move comes back; a long name under the pointer near the right and bottom edges stays inside the view, keeps its shape and never grows the page or resizes the view; no name while the camera is being turned; resizing the window leaves a turned camera as it is; the only CSP violation is deck.gl's WebAssembly probe; and with every tile failing the layers are still drawn and the failure is told.
+
 
 ### `browser/bases-export.mjs`
 

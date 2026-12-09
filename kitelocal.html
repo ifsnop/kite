@@ -26,16 +26,18 @@
      nunca código ni estilos) y `http:` queda fuera a propósito en las
      dos, así que una página servida por https no puede degradarse.
 
-     `worker-src 'self'` es el service worker del uso sin conexión
-     (sw.js, un archivo del mismo origen). Sin `blob:`: ningún worker se
-     construye desde datos, ni siquiera los de geotiff.js (ver cog.md).  -->
+     `worker-src 'self'` is the offline service worker (sw.js, a file of
+     the same origin). `blob:` is there ONLY for the 3D view: MapLibre
+     builds its tile worker from a blob of its own code, which came in
+     through a <script> with SRI (see view3d.md). Nothing else builds a
+     worker from data, not even geotiff.js (see cog.md).              -->
 <meta http-equiv="Content-Security-Policy" content="
   default-src 'none';
   script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com;
   style-src 'self' 'unsafe-inline' https://unpkg.com;
   img-src 'self' data: blob: https:;
   connect-src 'self' https:;
-  worker-src 'self';
+  worker-src 'self' blob:;
   font-src 'self';
   base-uri 'none';
   form-action 'none';
@@ -585,6 +587,28 @@
      #dfe8ef de aquí; setMapBackground (10-map.js) la fija cuando el
      usuario elige otro color desde el panel de mapas base.            */
   #map { flex: 1; background: var(--map-bg, #dfe8ef); }
+
+  /* 3D view (72-view3d.js): placed over #map by script. Above Leaflet's
+     controls (1000), below the panel toggle (1100) and the windows.    */
+  /* `overflow: hidden`: nothing in the box (the name under the pointer) may
+     spill past it, or the page grows scrollbars and the map is resized.    */
+  #map3d { position: absolute; z-index: 1050; background: var(--bg); overflow: hidden; }
+  #map3d[hidden], #map3d-tip[hidden] { display: none; }
+  #map3d-canvas { width: 100%; height: 100%; }
+  #map3d-bar {
+    position: absolute; top: 10px; left: 24px; z-index: 5;
+    display: flex; align-items: center; gap: 10px; padding: 4px 10px 4px 4px;
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px; font-size: 12px;
+  }
+  #map3d-tip {
+    /* `max-content`: the width must not depend on how close to the right
+       edge it is, or the name is squeezed into a narrow column            */
+    position: absolute; z-index: 5; width: max-content; max-width: min(20rem, 100% - 24px);
+    overflow-wrap: anywhere; pointer-events: none; padding: 3px 8px;
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 4px; font-size: 12px;
+  }
 
   /* Aviso "Actualizando…" mientras dura una cascada de checkbox (ver
      CascadeStatusControl, 10-map.js): tarjeta pequeña y no modal, no
@@ -2219,6 +2243,17 @@
 <!-- ================= Ventana del visor ================= -->
 <div id="map"></div>
 
+<!-- Read-only 3D view (72-view3d.js): covers the map while it is open -->
+<div id="map3d" hidden>
+  <div id="map3d-canvas"></div>
+  <div id="map3d-bar">
+    <button type="button" class="btn" id="map3d-back" title="Volver al mapa 2D (May&#250;s+3)" aria-label="Volver al mapa 2D">2D</button>
+    <label>Relieve <select id="map3d-exaggeration" title="Exageraci&#243;n vertical: &#215;1 es la escala real"></select></label>
+    <span>Vista 3D: solo lectura</span>
+  </div>
+  <div id="map3d-tip" hidden></div>
+</div>
+
 <!-- ================= Diálogo de estilos de capa ================= -->
 <div id="style-dialog" class="dlg-float" hidden>
   <div class="dlg-box">
@@ -2377,9 +2412,11 @@
         <tr><td>Re P&#225;g / Av P&#225;g (con el mapa enfocado)</td><td>Acercar / alejar un nivel de zoom hacia el puntero; mantenida, zoom continuo que al soltar se ajusta al nivel siguiente</td></tr>
         <tr><td>Rueda del rat&#243;n</td><td>Zoom continuo hacia el puntero; al parar se ajusta al nivel siguiente</td></tr>
         <tr><td>Arrastrar la br&#250;jula</td><td>Girar el mapa (el norte deja de apuntar arriba)</td></tr>
-        <tr><td>R (con el mapa enfocado) o clic en la br&#250;jula</td><td>Volver a poner el norte arriba</td></tr>
+        <tr><td>R (con el mapa enfocado, tambi&#233;n en la vista 3D) o clic en la br&#250;jula</td><td>Volver a poner el norte arriba</td></tr>
         <tr><td>F (con el mapa enfocado y el rat&#243;n sobre una capa)</td><td>Fijar su ficha en &#171;Fichas recientes&#187;; otra vez, soltarla</td></tr>
         <tr><td>Bot&#243;n central (rueda) pulsado + arrastrar a izquierda/derecha</td><td>Girar el mapa alrededor del punto pulsado</td></tr>
+        <tr><td>May&#250;s + 3</td><td>Entrar en la vista 3D o salir de ella</td></tr>
+        <tr><td>Ctrl + arrastrar, o arrastrar con el bot&#243;n derecho (en la vista 3D)</td><td>Girar e inclinar la c&#225;mara</td></tr>
       </table>
       <table class="keys">
         <tr><th colspan="2">Gr&#225;fica del perfil de una ruta</th></tr>
@@ -3419,6 +3456,7 @@ registerLang("en", "English", {
   "exportar PNG": "export PNG",
   "GeoTIFF": "GeoTIFF",
   "proyecciones": "projections",
+  "la vista 3D": "the 3D view",
   "librería desconocida: {name}": "unknown library: {name}",
   "no se pudo cargar el soporte de {what}": "could not load support for {what}",
   /* 10-map.js */
@@ -4183,6 +4221,7 @@ registerLang("en", "English", {
   "La vista es más grande de lo que Wikipedia permite buscar: se han buscado los artículos a menos de {distance} del punto.": "The view is larger than Wikipedia can search: articles were searched within {distance} of the point.",
   "No se pudo obtener el resumen de {n} artículo(s) ({reason}): solo llevan el enlace.": "Could not get the summary of {n} article(s) ({reason}): they only carry the link.",
   /* 68-whats-new.js */
+  "Vista 3D (botón «3D» del visor o Mayús+3): las capas activas a su altitud sobre el relieve del terreno, para mirar, sin editar.": "3D view («3D» button on the map, or Shift+3): the layers that are on, at their altitude over the terrain relief, for looking at, not editing.",
   "Se ve la leyenda de un KML o KMZ (la imagen fija en la pantalla del visor, un ScreenOverlay), que antes se perdía sin avisar.": "The legend of a KML or KMZ (the image fixed to the viewer's screen, a ScreenOverlay) is now shown; it used to be dropped without a word.",
   "Se pueden ver los GeoTIFF que definen su propia proyección (estereográfica, Lambert, Albers…) en vez de nombrar un código EPSG, como los que abre Google Earth.": "GeoTIFF files that define their own projection (stereographic, Lambert, Albers…) instead of naming an EPSG code, like the ones Google Earth opens, can now be shown.",
   "Los itinerarios vuelven a funcionar: openrouteservice ha cambiado su dirección y KITE usa ya la nueva.": "Itineraries work again: openrouteservice changed its address and KITE now uses the new one.",
@@ -4271,6 +4310,7 @@ registerLang("en", "English", {
   "Centrar la vista en las islas Canarias": "Center the view on the Canary Islands",
   "Mostrar / ocultar paralelos y meridianos": "Show / hide parallels and meridians",
   "Iluminación real: sombrea el mapa según la posición del sol ahora mismo (efecto visual)": "Real lighting: shades the map according to the sun's current position (visual effect)",
+  "Vista 3D: las capas activas a su altitud sobre el relieve (Mayús+3)": "3D view: the layers that are on, at their altitude over the relief (Shift+3)",
   "Brújula: arrastra para girar el mapa; clic (o R sobre el visor) vuelve a poner el norte arriba": "Compass: drag to rotate the map; click (or R over the viewer) to put north at the top again",
   "Brújula: clic para poner el norte arriba": "Compass: click to put north at the top",
   "sobre el suelo {diff}": "above ground {diff}",
@@ -4305,6 +4345,15 @@ registerLang("en", "English", {
   "Enlace a la vista copiado al portapapeles.": "Link to the view copied to the clipboard.",
   "No se pudo copiar el enlace.": "The link could not be copied.",
   "Hay una versión nueva de KITE Local en el servidor. Recarga la página cuando puedas (F5) para actualizar.": "There is a new version of KITE Local on the server. Reload the page when you can (F5) to update.",
+  /* 72-view3d.js */
+  "Este navegador no puede mostrar la vista 3D: no tiene WebGL 2.": "This browser cannot show the 3D view: it has no WebGL 2.",
+  "No se pudo abrir la vista 3D: {message}": "Could not open the 3D view: {message}",
+  "Acercar": "Zoom in",
+  "Alejar": "Zoom out",
+  "Poner el norte arriba": "Put north up",
+  "El mapa base «{name}» no se puede usar en la vista 3D (el servidor no responde o no permite pedirlo así).": "The base map «{name}» cannot be used in the 3D view (the server does not answer or does not allow being asked this way).",
+  "La vista 3D todavía no dibuja ortofotos, servicios de mapas, celdas de elevación ni leyendas: hay {n} capa(s) activas que solo se ven en 2D.": "The 3D view does not draw orthophotos, map services, elevation cells or legends yet: {n} layer(s) that are on are only seen in 2D.",
+  "La vista 3D deja fuera {n} geometría(s): hay demasiados vértices activos. Desactiva capas para verlas.": "The 3D view leaves out {n} geometry(ies): too many vertices are on. Switch layers off to see them.",
   /* index.html */
   "KITE Local — KML Interactive Tree Explorer": "KITE Local — KML Interactive Tree Explorer",
   "KITE Local": "KITE Local",
@@ -4315,6 +4364,8 @@ registerLang("en", "English", {
   "Colapsar todo": "Collapse all",
   "Sin conexión": "Offline",
   "Arrastre aquí sus archivos KML/KMZ (incl. ortofotos), GPX, JSON/TopoJSON, shapefiles (.shp con su .dbf y .prj, o en .zip), ortofotos COG (.tif) o carpetas exportadas (.kite.json)": "Drop your KML/KMZ files (incl. orthophotos), GPX, JSON/TopoJSON, shapefiles (.shp with its .dbf and .prj, or in a .zip), COG orthophotos (.tif) or exported folders (.kite.json) here",
+  "Relieve": "Relief",
+  "Vista 3D: solo lectura": "3D view: read only",
   "Propiedades": "Properties",
   "Estilos": "Styles",
   "Atributos": "Attributes",
@@ -4405,12 +4456,16 @@ registerLang("en", "English", {
   "Zoom continuo hacia el puntero; al parar se ajusta al nivel siguiente": "Continuous zoom towards the pointer; when it stops, it settles on the next level",
   "Arrastrar la brújula": "Drag the compass",
   "Girar el mapa (el norte deja de apuntar arriba)": "Rotate the map (north no longer points up)",
-  "R (con el mapa enfocado) o clic en la brújula": "R (with the map focused) or click on the compass",
+  "R (con el mapa enfocado, también en la vista 3D) o clic en la brújula": "R (with the map focused, also in the 3D view) or click on the compass",
   "Volver a poner el norte arriba": "Put north at the top again",
   "F (con el mapa enfocado y el ratón sobre una capa)": "F (with the map focused and the mouse over a layer)",
   "Fijar su ficha en «Fichas recientes»; otra vez, soltarla": "Pin its card in “Recent cards”; again, unpin it",
   "Botón central (rueda) pulsado + arrastrar a izquierda/derecha": "Middle button (wheel) pressed + drag left/right",
   "Girar el mapa alrededor del punto pulsado": "Rotate the map around the pressed point",
+  "Mayús + 3": "Shift + 3",
+  "Entrar en la vista 3D o salir de ella": "Enter or leave the 3D view",
+  "Ctrl + arrastrar, o arrastrar con el botón derecho (en la vista 3D)": "Ctrl + drag, or drag with the right button (in the 3D view)",
+  "Girar e inclinar la cámara": "Turn and tilt the camera",
   "Gráfica del perfil de una ruta": "Route profile chart",
   "Rueda del ratón sobre la gráfica": "Mouse wheel over the chart",
   "Acercar / alejar la distancia hacia el puntero (de la ruta entera a 0,1 m por píxel)": "Zoom the distance in / out towards the pointer (from the whole route to 0.1 m per pixel)",
@@ -4608,6 +4663,8 @@ registerLang("en", "English", {
   "Ocurrencia anterior": "Previous occurrence",
   "Siguiente ocurrencia": "Next occurrence",
   "Mostrar / ocultar navegación": "Show / hide navigation",
+  "Volver al mapa 2D (Mayús+3)": "Back to the 2D map (Shift+3)",
+  "Exageración vertical: ×1 es la escala real": "Vertical exaggeration: ×1 is true scale",
   "Notación anterior": "Previous notation",
   "Notación siguiente": "Next notation",
   "Intercambiar origen y destino": "Swap origin and destination",
@@ -4627,6 +4684,7 @@ registerLang("en", "English", {
   "Guardar los datos de la ruta entera como CSV: distancia, latitud, longitud y la altura de cada serie": "Save the data of the whole route as CSV: distance, latitude, longitude and the height of each series",
   "Árbol de capas": "Layer tree",
   "Buscar capas y carpetas…": "Search layers and folders…",
+  "Volver al mapa 2D": "Back to the 2D map",
   "Elegir color": "Choose color",
   "Unidad de la altura de origen": "Unit of the origin height",
   "Unidad de la altura de destino": "Unit of the target height",
@@ -4979,7 +5037,10 @@ function precacheItems() {
   for (const el of document.querySelectorAll("script[src][integrity], link[rel='stylesheet'][integrity]")) {
     add(el.src || el.href, el.getAttribute("integrity"));
   }
-  for (const lib of Object.values(LAZY_LIBS)) add(lib.url, lib.integrity);
+  for (const lib of Object.values(LAZY_LIBS)) {
+    add(lib.url, lib.integrity);
+    if (lib.css) add(lib.css.url, lib.css.integrity);
+  }
   add(LEAFLET_PIN_URL);
   add(LEAFLET_PIN_SHADOW);
   return [...seen.values()];
@@ -5076,6 +5137,26 @@ const LAZY_LIBS = {
     integrity: "sha384-RCBbAm8IhfOOoFV7vqUhspSb+BCSvVSd84WJpv5VMq4rNiXJ88VMHtndxQntlbnd",
     global: "proj4",
     what: N_("proyecciones")
+  },
+  /* The 3D view (72-view3d.js). MapLibre stays on 5.x on purpose: 6.x ships
+     only ES modules with a separate worker file, which neither this loader
+     (one <script> with SRI and a global) nor `file://` can use. 5.x builds
+     its worker from a `blob:` URL, hence `worker-src blob:` in the CSP.   */
+  maplibre: {
+    url: "https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js",
+    integrity: "sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL",
+    global: "maplibregl",
+    what: N_("la vista 3D"),
+    css: {
+      url: "https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css",
+      integrity: "sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK"
+    }
+  },
+  deckgl: {
+    url: "https://unpkg.com/deck.gl@9.4.2/dist.min.js",
+    integrity: "sha384-oJyBrWbHADg6XmcHj3WGQzUa7uBMe9iAcQAUngbIjH/RrtPGtAkvid7x/cRga7fk",
+    global: "deck",
+    what: N_("la vista 3D")
   }
 };
 const lazyLibPromises = new Map();
@@ -5090,6 +5171,18 @@ function ensureLib(name) {
   let p = lazyLibPromises.get(name);
   if (p) return p;
   p = new Promise((resolve, reject) => {
+    /* A library's stylesheet goes in with the same SRI. Not awaited: without
+       it the library still works, only its controls look bare.            */
+    if (lib.css && !document.querySelector(`link[href="${lib.css.url}"]`)) {
+      const l = document.createElement("link");
+      l.rel = "stylesheet";
+      l.href = lib.css.url;
+      l.integrity = lib.css.integrity;
+      l.crossOrigin = "anonymous";
+      l.referrerPolicy = "no-referrer";
+      l.onerror = () => l.remove();
+      document.head.appendChild(l);
+    }
     const s = document.createElement("script");
     s.src = lib.url;
     s.integrity = lib.integrity;
@@ -6092,7 +6185,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202612022135";
+const BUILD = "202612091725";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -7940,29 +8033,36 @@ function parseCoords(str) {
   return out;
 }
 
-/* ---------- Modo de altitud de un polígono ----------
-   La Z de un vértice KML no significa nada sin su <altitudeMode>:
-   `absolute` es altitud sobre el nivel del mar (AMSL), `relativeToGround`
-   altura sobre el terreno (AGL), `clampToGround` lo pega al suelo (la Z
-   no cuenta) y los dos del fondo marino no sirven para un perfil de
-   terreno. Se guarda en el Feature de cada polígono como miembro propio
-   `kiteAlt` (no en `properties`: no es un atributo del usuario), con
-   estos valores internos. Un polígono SIN modo (un GeoJSON, o un KML sin
-   la etiqueta) tiene la Z como AMSL, decisión del usuario: `altMode()` es
-   el único sitio que lo traduce.                                         */
+/* ---------- Altitude mode and extrusion of a geometry ----------
+   The Z of a KML vertex means nothing without its <altitudeMode>:
+   `absolute` is altitude above mean sea level (AMSL), `relativeToGround`
+   height above the terrain (AGL), `clampToGround` sticks it to the ground
+   (Z is ignored) and the two sea-floor ones are no use for a terrain
+   profile. It is kept in the Feature of each geometry as an own member
+   `kiteAlt` (not in `properties`: it is not a user attribute), with these
+   internal values, and <extrude>1 as `kiteExt: true`. A geometry WITHOUT a
+   mode (a GeoJSON, or a KML without the tag) reads its Z as AMSL, decided
+   with the user.                                                          */
 const ALT_MODES = ["abs", "agl", "ground", "sea"];
 const KML_ALT_MODE = new Map([
   ["absolute", "abs"], ["relativeToGround", "agl"], ["clampToGround", "ground"],
   ["relativeToSeaFloor", "sea"], ["clampToSeaFloor", "sea"]
 ]);
 
-/* Solo los hijos DIRECTOS del <Polygon> (con o sin prefijo gx:, que manda
-   si están los dos): un <LookAt> del mismo placemark trae su propio
-   altitudeMode y no es de la geometría. null = sin modo.               */
+/* Only DIRECT children of the geometry element (with or without the gx:
+   prefix, which wins if both are there): a <LookAt> of the same placemark
+   brings its own altitudeMode, which is not the geometry's. null = none. */
 function kmlAltitudeMode(geomEl) {
   const els = childrenByTag(geomEl, "altitudeMode");
   const last = els[els.length - 1];
   return last ? KML_ALT_MODE.get(last.textContent.trim()) || null : null;
+}
+
+/* <extrude>: the walls down to the ground, direct child as above */
+function kmlExtrude(geomEl) {
+  const els = childrenByTag(geomEl, "extrude");
+  const last = els[els.length - 1];
+  return !!last && /^(1|true)$/.test(last.textContent.trim());
 }
 
 /* El modo efectivo de un Feature (o de lo que cuelgue de él): uno de
@@ -8037,10 +8137,15 @@ function placemarkGeomEls(pm) {
    con un único <Point> roto contaba como 2 omitidos, no 1).           */
 function collectPlacemarkParts(els, style, report, mk) {
   const parts = [];
-  /* `modes[i]` es el modo de altitud de `parts[i]` (null: línea, punto, o
-     polígono sin modo); va aparte porque cada constructor (capa Leaflet,
-     GeoJSON) guarda `kiteAlt` en su propio sitio.                      */
-  const modes = [];
+  /* `alts[i]` holds the own members of the Feature of `parts[i]` (`kiteAlt`,
+     `kiteExt`, in that order), or null; kept apart because each builder
+     (Leaflet layer, GeoJSON) stores them in its own place.              */
+  const alts = [];
+  const altOf = (geomEl, mode = kmlAltitudeMode(geomEl)) => {
+    const extrude = kmlExtrude(geomEl);
+    if (!mode && !extrude) return null;
+    return { ...(mode ? { kiteAlt: mode } : {}), ...(extrude ? { kiteExt: true } : {}) };
+  };
   /* Fold the polygon-only outline flag into the real `stroke` used to
      render, but only when this placemark actually has a Polygon —
      otherwise it's dropped instead of silently hiding a LineString.   */
@@ -8057,7 +8162,7 @@ function collectPlacemarkParts(els, style, report, mk) {
       if (rings) {
         parts.push(mk.poly(rings));
         const mode = kmlAltitudeMode(polyEl);
-        modes.push(mode);
+        alts.push(altOf(polyEl, mode));
         /* Para el aviso único por archivo (ver addFileNode) */
         if (mode === "sea" && report) report.seaFloor = (report.seaFloor || 0) + 1;
       } else fail(tr("polígono sin anillo exterior válido"));
@@ -8067,7 +8172,7 @@ function collectPlacemarkParts(els, style, report, mk) {
     try {
       const el = firstByTag(lineEl, "coordinates");
       const pts = el ? parseCoords(el.textContent) : [];
-      if (pts.length >= 2) { parts.push(mk.line(pts)); modes.push(null); }
+      if (pts.length >= 2) { parts.push(mk.line(pts)); alts.push(altOf(lineEl)); }
       else fail(tr("línea con menos de dos puntos válidos"));
     } catch (err) { fail(tr("línea ilegible ({message})", { message: err.message })); }
   }
@@ -8075,17 +8180,17 @@ function collectPlacemarkParts(els, style, report, mk) {
     try {
       const el = firstByTag(ptEl, "coordinates");
       const pts = el ? parseCoords(el.textContent) : [];
-      if (pts.length) { parts.push(mk.point(pts[0])); modes.push(null); }
+      if (pts.length) { parts.push(mk.point(pts[0])); alts.push(altOf(ptEl)); }
       else fail(tr("punto sin coordenadas válidas"));
     } catch (err) { fail(tr("punto ilegible ({message})", { message: err.message })); }
   }
-  return { parts, modes, reported };
+  return { parts, alts, reported };
 }
 
 /* Crea las capas Leaflet de un placemark (polígonos, líneas y puntos).
    Devuelve { group, reported } (ver collectPlacemarkParts).           */
 function buildPlacemarkLayer(pm, style, report, els = placemarkGeomEls(pm)) {
-  const { parts: layers, modes, reported } = collectPlacemarkParts(els, style, report, {
+  const { parts: layers, alts, reported } = collectPlacemarkParts(els, style, report, {
     poly: rings => L.polygon(rings, style),
     line: pts => L.polyline(pts, style),
     point: pt => L.marker(pt)
@@ -8098,9 +8203,8 @@ function buildPlacemarkLayer(pm, style, report, els = placemarkGeomEls(pm)) {
      para los polígonos de GeoJSON, y un KML no tiene geometría en crudo. */
   const data = parseExtendedData(pm);
   layers.forEach((l, i) => {
-    if (!data && !modes[i]) return;
-    l.feature = { type: "Feature", properties: data || {} };
-    if (modes[i]) l.feature.kiteAlt = modes[i];
+    if (!data && !alts[i]) return;
+    l.feature = { type: "Feature", properties: data || {}, ...alts[i] };
   });
 
   const group = L.featureGroup(layers);
@@ -8143,7 +8247,7 @@ function geoRing(ring) {
    (quien llama lo comprueba con `els.pointEls`): un marcador necesita
    su icono, que es de Leaflet.                                         */
 function buildPlacemarkGeo(pm, style, report, els) {
-  const { parts, modes, reported } = collectPlacemarkParts(els, style, report, {
+  const { parts, alts, reported } = collectPlacemarkParts(els, style, report, {
     poly: rings => ({ type: "Polygon", coordinates: rings.map(geoRing) }),
     line: pts => ({ type: "LineString", coordinates: pts.map(geoPos) }),
     point: () => null
@@ -8154,11 +8258,10 @@ function buildPlacemarkGeo(pm, style, report, els) {
   const data = parseExtendedData(pm);
   return {
     geo: { type: "FeatureCollection",
-           /* Mismo orden de claves que `toGeoJSON()` de Leaflet con un `feature`
-              propio: type, properties, kiteAlt, geometry */
-           features: parts.map((geometry, i) => modes[i]
-             ? { type: "Feature", properties: data || {}, kiteAlt: modes[i], geometry }
-             : { type: "Feature", properties: data || {}, geometry }) },
+           /* Same key order as Leaflet's `toGeoJSON()` of a layer with its
+              own `feature`: type, properties, kiteAlt, kiteExt, geometry */
+           features: parts.map((geometry, i) =>
+             ({ type: "Feature", properties: data || {}, ...alts[i], geometry })) },
     reported
   };
 }
@@ -12332,6 +12435,7 @@ function scheduleSave() {
   if (dbWiped) return; /* se está borrando la base: nada que guardar */
   scheduleReorder(); /* toda mutación del árbol también puede haber cambiado el orden de pintado */
   scheduleArcgisSync(); /* y, de un servicio ArcGIS, qué capas pide al servidor (66-arcgis.js) */
+  scheduleView3dRefresh(); /* and, if open, what the 3D view draws (72-view3d.js) */
   refreshInfoStack(); /* a deleted or renamed layer leaves or renames its row in the info card's stack */
   clearTimeout(saveTimer);
   const wait = Math.min(SAVE_MAX_MS, Math.max(SAVE_MIN_MS, saveCost * 4));
@@ -14000,8 +14104,9 @@ function geoToFeatures(geo) {
     .filter(f => f && f.geometry && typeof f.geometry === "object" && finiteGeometry(f.geometry))
     .map(f => {
       const out = { type: "Feature", properties: f.properties || {}, geometry: f.geometry };
-      const mode = featureAltMode(f); /* modo de altitud del polígono, ver 20-kml-geom.js */
+      const mode = featureAltMode(f); /* altitude mode and extrusion, see 20-kml-geom.js */
       if (mode) out.kiteAlt = mode;
+      if (f.kiteExt === true) out.kiteExt = true;
       return out;
     });
 }
@@ -14087,12 +14192,11 @@ function recordsToGeoJson(records) {
       const feats = recordFeatures(rec);
       if (!feats) { skipped.push({ name: rec.name, t: rec.t }); continue; }
       for (const f of feats) {
-        /* `kiteAlt` viaja como miembro propio del Feature (RFC 7946 los admite):
-           la vuelta a KITE conserva el modo de altitud; otros lectores lo ignoran */
-        const mode = featureAltMode(f);
-        features.push(mode
-          ? { type: "Feature", properties: featureProps(f, rec, path), kiteAlt: mode, geometry: f.geometry }
-          : { type: "Feature", properties: featureProps(f, rec, path), geometry: f.geometry });
+        /* `kiteAlt` and `kiteExt` travel as own members of the Feature (RFC
+           7946 allows them): coming back to KITE keeps them, others ignore them.
+           `f` already comes validated from geoToFeatures.                   */
+        const { type, properties, geometry, ...alt } = f;
+        features.push({ type, properties: featureProps(f, rec, path), ...alt, geometry });
       }
     }
   };
@@ -14140,42 +14244,45 @@ function kmlRing(ring, tag) {
   const c = kmlCoords(ring);
   return c ? `<${tag}><LinearRing><coordinates>${c}</coordinates></LinearRing></${tag}>` : "";
 }
-/* El modo de altitud de un polígono (`kiteAlt`, 20-kml-geom.js) como lo
-   escribe KML, ANTES de los anillos (así lo pide el esquema). Los dos
-   modos del fondo marino se guardan como uno y salen como el relativo:
-   solo hace falta que se sepa que no es altitud sobre el mar ni el
-   terreno. Va con el prefijo gx: (extensión de Google, `kmlPlacemark`
-   declara el espacio de nombres solo cuando hace falta).               */
+/* The altitude mode of a geometry (`kiteAlt`, 20-kml-geom.js) as KML writes
+   it, BEFORE the coordinates or rings and after <extrude> (the schema's
+   order). The two sea-floor modes are stored as one and come out as the
+   relative one: it only has to be known that it is neither altitude above
+   sea nor above terrain. It takes the gx: prefix (Google extension;
+   `kmlPlacemark` declares the namespace only when needed).              */
 const KML_ALT_TAG = {
   abs: "<altitudeMode>absolute</altitudeMode>",
   agl: "<altitudeMode>relativeToGround</altitudeMode>",
   ground: "<altitudeMode>clampToGround</altitudeMode>",
   sea: "<gx:altitudeMode>relativeToSeaFloor</gx:altitudeMode>"
 };
-function kmlPolygon(rings, mode = null) {
+const kmlAltTags = (mode, extrude) => (extrude ? "<extrude>1</extrude>" : "") + (mode ? KML_ALT_TAG[mode] : "");
+
+function kmlPolygon(rings, mode = null, extrude = false) {
   if (!Array.isArray(rings) || !rings.length) return "";
   const outer = kmlRing(rings[0], "outerBoundaryIs");
   if (!outer) return "";
-  return `<Polygon>${mode ? KML_ALT_TAG[mode] : ""}${outer}${rings.slice(1).map(r => kmlRing(r, "innerBoundaryIs")).join("")}</Polygon>`;
+  return `<Polygon>${kmlAltTags(mode, extrude)}${outer}${rings.slice(1).map(r => kmlRing(r, "innerBoundaryIs")).join("")}</Polygon>`;
 }
 
-function kmlGeometry(g, mode = null) {
+function kmlGeometry(g, mode = null, extrude = false) {
   if (!g || typeof g !== "object") return "";
   const many = parts => {
     const xs = parts.filter(Boolean);
     return xs.length ? `<MultiGeometry>${xs.join("")}</MultiGeometry>` : "";
   };
-  const point = pos => { const c = kmlPos(pos); return c ? `<Point><coordinates>${c}</coordinates></Point>` : ""; };
-  const line = pts => { const c = kmlCoords(pts); return c ? `<LineString><coordinates>${c}</coordinates></LineString>` : ""; };
+  const tags = kmlAltTags(mode, extrude);
+  const point = pos => { const c = kmlPos(pos); return c ? `<Point>${tags}<coordinates>${c}</coordinates></Point>` : ""; };
+  const line = pts => { const c = kmlCoords(pts); return c ? `<LineString>${tags}<coordinates>${c}</coordinates></LineString>` : ""; };
   const list = x => (Array.isArray(x) ? x : []);
   switch (g.type) {
     case "Point": return point(g.coordinates);
     case "LineString": return line(g.coordinates);
-    case "Polygon": return kmlPolygon(g.coordinates, mode);
+    case "Polygon": return kmlPolygon(g.coordinates, mode, extrude);
     case "MultiPoint": return many(list(g.coordinates).map(point));
     case "MultiLineString": return many(list(g.coordinates).map(line));
-    case "MultiPolygon": return many(list(g.coordinates).map(p => kmlPolygon(p, mode)));
-    case "GeometryCollection": return many(list(g.geometries).map(x => kmlGeometry(x, mode)));
+    case "MultiPolygon": return many(list(g.coordinates).map(p => kmlPolygon(p, mode, extrude)));
+    case "GeometryCollection": return many(list(g.geometries).map(x => kmlGeometry(x, mode, extrude)));
   }
   return "";
 }
@@ -14229,10 +14336,10 @@ function kmlExtendedData(props) {
    primera entidad (un nodo de GeoJSON es siempre una).                  */
 function kmlPlacemark(rec, feats, ctx) {
   const geoms = feats.map(f => f.geometry);
-  /* El modo es del Feature (de su polígono), no del nodo */
+  /* Mode and extrusion belong to the Feature (its geometry), not the node */
   const modes = feats.map(featureAltMode);
   if (modes.includes("sea")) ctx.gx = true;
-  const parts = geoms.map((g, i) => kmlGeometry(g, modes[i])).filter(Boolean);
+  const parts = geoms.map((g, i) => kmlGeometry(g, modes[i], feats[i].kiteExt === true)).filter(Boolean);
   if (!parts.length) return "";
   const styleXml = kmlStyleXml(geometryKinds(geoms), rec.style, rec.mstyle);
   let styleRef = "";
@@ -30728,6 +30835,9 @@ async function queryWikipediaAt(latlng) {
      the new version (tests/whatsnew.js fails if package.json's version
      has no entry).                                                     */
 const WHATS_NEW = [
+  { version: "next", items: [
+    N_("Vista 3D (botón «3D» del visor o Mayús+3): las capas activas a su altitud sobre el relieve del terreno, para mirar, sin editar.")
+  ] },
   { version: "2.10.0", items: [
     N_("Se ve la leyenda de un KML o KMZ (la imagen fija en la pantalla del visor, un ScreenOverlay), que antes se perdía sin avisar.")
   ] },
@@ -31269,6 +31379,7 @@ function addRouteNode(profile, from, to, route) {
 /* ================= Controles de vista del visor ================= */
 
 let gratButton = null;
+let view3dButton = null;
 
 /* Named so both the toolbar buttons and the viewer's context menu can
    trigger the same action without duplicating logic.                  */
@@ -31327,11 +31438,33 @@ const ViewControl = L.Control.extend({
     dnButton.title = tr("Iluminación real: sombrea el mapa según la posición del sol ahora mismo (efecto visual)");
     dnButton.addEventListener("click", e => { e.preventDefault(); toggleDayNight(); });
 
+    view3dButton = L.DomUtil.create("a", "", bar);
+    view3dButton.href = "#";
+    view3dButton.id = "view3d-toggle";
+    view3dButton.textContent = "3D";
+    view3dButton.style.fontSize = "11px";
+    view3dButton.style.fontWeight = "600";
+    view3dButton.title = tr("Vista 3D: las capas activas a su altitud sobre el relieve (Mayús+3)");
+    view3dButton.setAttribute("aria-pressed", "false");
+    view3dButton.addEventListener("click", e => {
+      e.preventDefault();
+      if (!view3dButton.classList.contains("disabled")) toggleView3d();
+    });
+
     L.DomEvent.disableClickPropagation(bar);
     return bar;
   }
 });
 map.addControl(new ViewControl());
+
+/* Shift+3 from anywhere but a text field. By physical key: what Shift+3
+   types depends on the keyboard («·» on a Spanish one).                */
+document.addEventListener("keydown", e => {
+  if (e.code !== "Digit3" || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])")) return;
+  e.preventDefault();
+  toggleView3d();
+});
 
 /* ---------- Retícula de paralelos y meridianos ---------- */
 let graticuleOn = false;
@@ -32578,6 +32711,512 @@ async function checkServerVersion() {
 }
 setInterval(checkServerVersion, VERSION_CHECK_MS);
 
+/* ================= 3D view =================
+   A read-only second look at what the tree has switched on: geometries at
+   their altitude over the terrain. MapLibre GL draws the base maps, the
+   terrain and what is draped ON the ground; deck.gl, in the same WebGL
+   context, draws everything that has an altitude, each vertex at its own
+   height (above sea level, or above the ground under it). Both libraries
+   load on demand.
+
+   Leaflet stays alive underneath: the 3D box covers it, so leaving rebuilds
+   nothing. Editing, measuring and the context menu stay in 2D.
+
+   No DOM is touched when this file loads. The pure part (camera, altitude
+   reading, scene, tile sources) is tested in tests/view3d.js.            */
+
+const VIEW3D_DEM_TILES = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
+const VIEW3D_DEM_CREDIT = '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" '
+  + 'target="_blank" rel="noopener">Terrain Tiles (Mapzen, AWS Open Data)</a>';
+const VIEW3D_DEM_MAXZOOM = 15;
+const VIEW3D_PITCH = 60;
+const VIEW3D_MAX_PITCH = 80;
+/* Foreign trees can be huge and every vertex becomes GPU buffers and, with
+   walls, several polygons. What does not fit is counted and announced.    */
+const VIEW3D_MAX_VERTICES = 500000;
+const VIEW3D_REFRESH_MS = 300;
+const VIEW3D_EXAGGERATIONS = [1, 2, 3, 5];
+const VIEW3D_DEFAULT_COLOR = "#3388ff";
+const VIEW3D_WALL_ALPHA = 0.25;
+const VIEW3D_HIT_PX = 4;
+const VIEW3D_TIP_GAP = 12;
+
+/* ---------- Camera ----------
+   Leaflet: 256 px tiles, bearing = clockwise turn of the content.
+   MapLibre: 512 px tiles, bearing = compass direction at the top.        */
+const view3dBearing = deg => ((-deg % 360) + 360) % 360;
+const view3dCamera = (center, zoom, bearing) =>
+  ({ center: [center.lng, center.lat], zoom: Math.max(0, zoom - 1), bearing: view3dBearing(bearing) });
+const view2dCamera = (center, zoom, bearing) =>
+  ({ center: [center.lat, center.lng], zoom: Math.round(zoom + 1), bearing: view3dBearing(bearing) });
+
+/* ---------- Altitude ----------
+   How the Z of one geometry is read: "ground" (draped on the terrain),
+   "abs" (above sea level) or "agl" (above the terrain). Without a mode the
+   Z is AMSL (see 20-kml-geom.js), but all zeros means «no altitude»: that
+   is what the points editor writes where there is none.                  */
+function view3dAltKind(mode, positions) {
+  if (mode === "ground" || mode === "sea") return "ground";
+  const zs = positions.filter(p => p.length > 2 && Number.isFinite(p[2])).map(p => p[2]);
+  if (!zs.length) return "ground";
+  if (mode === "abs") return "abs";
+  const some = zs.some(z => z !== 0);
+  if (!some) return "ground";
+  return mode === "agl" ? "agl" : "abs";
+}
+
+/* "#rgb" or "#rrggbb" → [r, g, b, a]; anything else, the default blue */
+function view3dRgba(css, opacity) {
+  let hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(css) ? css.slice(1) : VIEW3D_DEFAULT_COLOR.slice(1);
+  if (hex.length === 3) hex = hex.replace(/./g, "$&$&");
+  const a = Number.isFinite(opacity) ? Math.min(1, Math.max(0, opacity)) : 1;
+  return [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)).concat(Math.round(a * 255));
+}
+
+/* Multi geometries and collections → Point, LineString and Polygon */
+function view3dParts(g) {
+  if (!g) return [];
+  if (g.type === "GeometryCollection") return (g.geometries || []).flatMap(view3dParts);
+  const multi = /^Multi(Point|LineString|Polygon)$/.exec(g.type);
+  if (multi) return (g.coordinates || []).map(coordinates => ({ type: multi[1], coordinates }));
+  return ["Point", "LineString", "Polygon"].includes(g.type) ? [g] : [];
+}
+
+const view3dZ = p => (p.length > 2 && Number.isFinite(p[2]) ? p[2] : 0);
+const view3dPos = p => [p[0], p[1], view3dZ(p)];
+
+/* Vertical faces from each segment down to zero: sea level for "abs" (the
+   terrain hides what is below it) and the ground for "agl".             */
+function view3dWalls(path) {
+  const walls = [];
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i];
+    walls.push([a, b, [b[0], b[1], 0], [a[0], a[1], 0], a]);
+  }
+  return walls;
+}
+
+/* The line, fill and name of a node, as the 2D map paints them */
+function view3dLook(rec) {
+  const s = normalizePathStyle(rec.style);
+  return {
+    name: rec.name,
+    line: view3dRgba(s.color, s.opacity ?? 1),
+    width: s.stroke === false ? 0 : s.weight,
+    fill: view3dRgba(s.fillColor, s.fill === false ? 0 : s.fillOpacity),
+    css: s,
+    marker: view3dRgba(rec.mstyle && rec.mstyle.color, 1)
+  };
+}
+
+function view3dDrape(scene, geometry, rec, look) {
+  const point = geometry.type === "Point";
+  scene.drape.push({ type: "Feature", geometry, properties: {
+    name: look.name,
+    line: look.css.color,
+    lineWidth: look.width,
+    lineOpacity: look.css.opacity ?? 1,
+    fill: look.css.fillColor,
+    fillOpacity: look.css.fill === false ? 0 : look.css.fillOpacity,
+    marker: point ? (rec.mstyle && rec.mstyle.color) || VIEW3D_DEFAULT_COLOR : ""
+  } });
+}
+
+function view3dAddPoint(scene, g, rec, look, mode) {
+  const kind = view3dAltKind(mode, [g.coordinates]);
+  if (kind === "ground") { view3dDrape(scene, g, rec, look); return; }
+  const rel = kind === "agl", position = view3dPos(g.coordinates);
+  scene.points.push({ name: look.name, position, color: look.marker, rel });
+  /* The stem that says where on the ground the point stands */
+  scene.paths.push({ name: look.name, path: [[position[0], position[1], 0], position], color: look.marker, width: 1, rel });
+}
+
+function view3dAddLine(scene, g, rec, look, mode, extrude) {
+  const kind = view3dAltKind(mode, g.coordinates);
+  if (kind === "ground") { view3dDrape(scene, g, rec, look); return; }
+  const rel = kind === "agl", path = g.coordinates.map(view3dPos);
+  scene.paths.push({ name: look.name, path, color: look.line, width: look.width, rel });
+  if (!extrude) return;
+  const fill = look.line.slice(0, 3).concat(Math.round(VIEW3D_WALL_ALPHA * 255));
+  for (const polygon of view3dWalls(path)) scene.solids.push({ name: look.name, polygon: [polygon], fill, rel });
+}
+
+/* Every vertex keeps its own height: above sea level as it says, above
+   ground as its Z over the terrain UNDER THAT VERTEX (`rel`, lifted when the
+   ground is known). With <extrude> the walls go down to sea level or to the
+   ground under each vertex.                                               */
+function view3dAddPolygon(scene, g, rec, look, mode, extrude) {
+  const kind = view3dAltKind(mode, g.coordinates.flat());
+  if (kind === "ground") { view3dDrape(scene, g, rec, look); return; }
+  const rel = kind === "agl";
+  const rings = g.coordinates.map(r => r.map(view3dPos));
+  scene.solids.push({ name: look.name, polygon: rings, fill: look.fill, rel });
+  for (const path of rings) {
+    if (look.width) scene.paths.push({ name: look.name, path, color: look.line, width: look.width, rel });
+    if (extrude) {
+      for (const polygon of view3dWalls(path)) scene.solids.push({ name: look.name, polygon: [polygon], fill: look.fill, rel });
+    }
+  }
+}
+
+const VIEW3D_ADD = { Point: view3dAddPoint, LineString: view3dAddLine, Polygon: view3dAddPolygon };
+const view3dCount = c => (typeof c[0] === "number" ? 1 : c.reduce((n, x) => n + view3dCount(x), 0));
+
+/* Serialized records (what is saved and exported) → what to draw. Only the
+   leaves switched on; no Leaflet layer is built for this.                */
+function view3dScene(records, maxVertices = VIEW3D_MAX_VERTICES) {
+  const scene = { drape: [], solids: [], paths: [], points: [], hidden: 0, truncated: 0 };
+  let vertices = 0;
+  const walk = recs => {
+    for (const rec of recs) {
+      if (rec.t === "arcgis") { if (rec.checked) scene.hidden++; continue; }
+      if (Array.isArray(rec.children)) { walk(rec.children); continue; }
+      if (!rec.checked) continue;
+      const feats = recordFeatures(rec);
+      if (!feats) { scene.hidden++; continue; }
+      const look = view3dLook(rec);
+      for (const f of feats) {
+        for (const g of view3dParts(f.geometry)) {
+          const n = view3dCount(g.coordinates);
+          if (vertices + n > maxVertices) { scene.truncated++; continue; }
+          vertices += n;
+          VIEW3D_ADD[g.type](scene, g, rec, look, featureAltMode(f), f.kiteExt === true);
+        }
+      }
+    }
+  };
+  walk(records);
+  return scene;
+}
+
+/* Where the name goes: right of and below the pointer, on the other side
+   when it would not fit. It never leaves the box.                         */
+function view3dTipPlace(x, y, width, height, boxWidth, boxHeight) {
+  const side = (at, size, room) =>
+    at + VIEW3D_TIP_GAP + size <= room ? at + VIEW3D_TIP_GAP : Math.max(0, at - VIEW3D_TIP_GAP - size);
+  return { left: side(x, width, boxWidth), top: side(y, height, boxHeight) };
+}
+
+/* ---------- Base maps ----------
+   A live Leaflet tile layer → a MapLibre raster source. XYZ/TMS templates
+   and WMS (in the tile's own mercator box). Unlike Leaflet's <img>,
+   MapLibre fetches tiles, so the server has to allow CORS.               */
+function view3dTileSource(layer) {
+  const o = layer.options;
+  const source = { type: "raster", tileSize: 256, maxzoom: o.maxNativeZoom ?? 19 };
+  if (o.attribution) source.attribution = o.attribution;
+  if (layer.wmsParams) {
+    const params = { ...layer.wmsParams, width: 256, height: 256 };
+    params[parseFloat(params.version) >= 1.3 ? "crs" : "srs"] = "EPSG:3857";
+    const query = Object.entries(params)
+      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&");
+    const url = layer._url;
+    source.tiles = [`${url}${url.includes("?") ? "&" : "?"}${query}&bbox={bbox-epsg-3857}`];
+    return source;
+  }
+  let url = layer._url.replace("{r}", "");
+  if (o.tms || url.includes("{-y}")) source.scheme = "tms";
+  url = url.replace("{-y}", "{y}").replace(/\{(?!z\}|x\}|y\}|s\})(\w+)\}/g, (m, key) => o[key] ?? m);
+  const subdomains = [...(o.subdomains || "abc")];
+  source.tiles = url.includes("{s}") ? subdomains.map(s => url.replace("{s}", s)) : [url];
+  return source;
+}
+
+/* The whole style: background, the base maps that are on (bottom first),
+   the terrain with its hillshade, and the layers of our own geometries.  */
+function view3dStyle(bases, background, exaggeration) {
+  const dem = { type: "raster-dem", encoding: "terrarium", tileSize: 256,
+                maxzoom: VIEW3D_DEM_MAXZOOM, tiles: [VIEW3D_DEM_TILES] };
+  const empty = () => ({ type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  /* Two DEM sources on purpose: sharing one between terrain and hillshade
+     degrades both (MapLibre warns about it)                              */
+  const sources = { dem: { ...dem, attribution: VIEW3D_DEM_CREDIT }, shade: dem, drape: empty() };
+  const layers = [{ id: "bg", type: "background", paint: { "background-color": background } }];
+  bases.forEach((b, i) => {
+    sources["base" + i] = view3dTileSource(b.layer);
+    layers.push({ id: "base" + i, type: "raster", source: "base" + i, paint: { "raster-opacity": b.opacity } });
+  });
+  const get = key => ["get", key];
+  layers.push(
+    { id: "shade", type: "hillshade", source: "shade", paint: { "hillshade-exaggeration": 0.25 } },
+    { id: "drape-fill", type: "fill", source: "drape", filter: ["==", ["geometry-type"], "Polygon"],
+      paint: { "fill-color": get("fill"), "fill-opacity": get("fillOpacity") } },
+    { id: "drape-line", type: "line", source: "drape", filter: ["!=", ["geometry-type"], "Point"],
+      paint: { "line-color": get("line"), "line-width": get("lineWidth"), "line-opacity": get("lineOpacity") } },
+    { id: "drape-point", type: "circle", source: "drape", filter: ["==", ["geometry-type"], "Point"],
+      paint: { "circle-color": get("marker"), "circle-radius": 6,
+               "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
+  return { version: 8, sources, layers, terrain: { source: "dem", exaggeration } };
+}
+
+/* ---------- The view ----------
+   `view3d` is null in 2D. Everything it creates goes away on leaving.    */
+let view3d = null;
+let view3dLoading = 0; /* a later toggle abandons an entry still loading */
+let view3dExaggeration = 1;
+let view3dUi = null;
+
+const view3dSupported = () => !!document.createElement("canvas").getContext("webgl2");
+
+function view3dBases() {
+  return [...baseState.values()]
+    .filter(st => st.on && st.layer)
+    .sort((a, b) => a.zIndex - b.zIndex)
+    .map(st => ({ layer: st.layer, opacity: st.opacity, name: st.def.name }));
+}
+
+function view3dBuildUi() {
+  if (view3dUi) return view3dUi;
+  const box = document.getElementById("map3d");
+  const ui = {
+    box,
+    canvas: box.querySelector("#map3d-canvas"),
+    tip: box.querySelector("#map3d-tip"),
+    back: box.querySelector("#map3d-back"),
+    exaggeration: box.querySelector("#map3d-exaggeration")
+  };
+  for (const x of VIEW3D_EXAGGERATIONS) ui.exaggeration.add(new Option(`×${x}`, x));
+  ui.back.addEventListener("click", () => leaveView3d());
+  /* R: north up, as in 2D. The 2D container is inert here, so its listener
+     never hears it. The tilt stays. Passing the key event as `originalEvent`
+     makes it count as the user's move, so leaving takes the bearing back. */
+  box.addEventListener("keydown", e => {
+    if (!view3d || (e.key !== "r" && e.key !== "R") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])")) return;
+    e.preventDefault();
+    view3d.gl.resetNorth({}, { originalEvent: e });
+  });
+  ui.exaggeration.addEventListener("change", () => {
+    view3dExaggeration = Number(ui.exaggeration.value);
+    view3dApplyExaggeration();
+  });
+  /* The 3D box covers the 2D map exactly, whatever the panel does */
+  const fit = () => {
+    const m = map.getContainer();
+    Object.assign(box.style, { left: m.offsetLeft + "px", top: m.offsetTop + "px",
+      width: m.offsetWidth + "px", height: m.offsetHeight + "px" });
+    if (view3d) view3d.gl.resize();
+  };
+  new ResizeObserver(fit).observe(map.getContainer());
+  ui.fit = fit;
+  view3dUi = ui;
+  return ui;
+}
+
+function view3dSetButton(on) {
+  if (view3dButton) {
+    view3dButton.classList.toggle("active", on);
+    view3dButton.setAttribute("aria-pressed", String(on));
+  }
+}
+
+async function toggleView3d() {
+  if (view3d || view3dLoading) { leaveView3d(); return; }
+  if (!view3dSupported()) {
+    const why = tr("Este navegador no puede mostrar la vista 3D: no tiene WebGL 2.");
+    if (view3dButton) { view3dButton.classList.add("disabled"); view3dButton.title = why; }
+    navMessage(why);
+    return;
+  }
+  const attempt = ++view3dLoading;
+  view3dSetButton(true);
+  try {
+    const [maplibre, deckgl] = [await ensureLib("maplibre"), await ensureLib("deckgl")];
+    if (attempt !== view3dLoading) return;
+    enterView3d(maplibre, deckgl);
+  } catch (err) {
+    navMessage(tr("No se pudo abrir la vista 3D: {message}", { message: err.message }));
+    leaveView3d();
+  }
+}
+
+function enterView3d(maplibre, deckgl) {
+  if (activeTool) setTool(activeTool); /* a drawing cannot go on in 3D */
+  const ui = view3dBuildUi();
+  ui.box.hidden = false;
+  ui.fit();
+  map.getContainer().inert = true;
+  const start = view3dCamera(map.getCenter(), map.getZoom(), map.getBearing());
+  const bases = view3dBases();
+  const background = getComputedStyle(map.getContainer()).backgroundColor;
+  const gl = new maplibre.Map({
+    container: ui.canvas, ...start, pitch: VIEW3D_PITCH, maxPitch: VIEW3D_MAX_PITCH,
+    style: view3dStyle(bases, background, view3dExaggeration),
+    attributionControl: false,
+    locale: {
+      "NavigationControl.ZoomIn": tr("Acercar"),
+      "NavigationControl.ZoomOut": tr("Alejar"),
+      "NavigationControl.ResetBearing": tr("Poner el norte arriba")
+    }
+  });
+  view3d = { gl, deckgl, overlay: null, scene: null, bases, moved: false, timer: 0, frame: 0,
+             heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
+  view3dLoading = 0;
+  gl.addControl(new maplibre.NavigationControl({ visualizePitch: true }), "top-right");
+  gl.addControl(new maplibre.AttributionControl({ compact: false,
+    customAttribution: `v${VERSION} (${BUILD}) | <a href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a>` }), "bottom-right");
+  /* Only what the USER moved goes back to the 2D map */
+  gl.on("movestart", e => {
+    if (e.originalEvent) view3d.moved = true;
+    view3dHideTip();
+  });
+  gl.on("error", e => view3dTileError(e));
+  gl.on("idle", () => view3dDrawOverlay());
+  gl.on("mousemove", e => view3dHover(e));
+  gl.on("mouseout", view3dHideTip);
+  /* Not "load": that one waits for the tiles, and when they all fail (no
+     network, no CORS) nothing repaints and it never comes.             */
+  gl.once("style.load", () => {
+    view3d.overlay = new deckgl.MapboxOverlay({ interleaved: true, layers: [] });
+    gl.addControl(view3d.overlay);
+    refreshView3d();
+  });
+  ui.back.focus();
+}
+
+function view3dTileError(e) {
+  view3d.gl.triggerRepaint(); /* a failed tile repaints nothing by itself: "idle" must still come */
+  const i = /^base(\d+)$/.exec(e.sourceId || "");
+  if (!i || view3d.failed.has(e.sourceId)) return;
+  view3d.failed.add(e.sourceId);
+  navMessage(tr("El mapa base «{name}» no se puede usar en la vista 3D (el servidor no responde o no permite pedirlo así).",
+    { name: view3d.bases[Number(i[1])].name }));
+}
+
+function leaveView3d() {
+  view3dLoading = 0;
+  view3dSetButton(false);
+  if (view3dUi) { view3dUi.box.hidden = true; view3dUi.tip.hidden = true; }
+  map.getContainer().inert = false;
+  if (!view3d) return;
+  const { gl, moved, timer, frame } = view3d;
+  const to = view2dCamera(gl.getCenter(), gl.getZoom(), gl.getBearing());
+  clearTimeout(timer);
+  cancelAnimationFrame(frame);
+  view3d = null;
+  gl.remove();
+  if (moved) {
+    map.setView(to.center, to.zoom, { animate: false });
+    map.setBearing(to.bearing);
+  }
+  map.getContainer().focus();
+}
+
+/* Called by scheduleSave: any change of the tree may change what is seen */
+function scheduleView3dRefresh() {
+  if (!view3d) return;
+  clearTimeout(view3d.timer);
+  view3d.timer = setTimeout(refreshView3d, VIEW3D_REFRESH_MS);
+}
+
+function refreshView3d() {
+  if (!view3d || !view3d.overlay) return;
+  const scene = view3dScene(serializeTree());
+  view3d.scene = scene;
+  view3d.heights = "";
+  view3d.gl.getSource("drape").setData({ type: "FeatureCollection", features: scene.drape });
+  view3dDrawOverlay();
+  if (view3d.noticed) return;
+  view3d.noticed = true;
+  if (scene.hidden) {
+    navMessage(tr("La vista 3D todavía no dibuja ortofotos, servicios de mapas, celdas de elevación ni leyendas: hay {n} capa(s) activas que solo se ven en 2D.",
+      { n: scene.hidden }), { tone: "info" });
+  }
+  if (scene.truncated) {
+    navMessage(tr("La vista 3D deja fuera {n} geometría(s): hay demasiados vértices activos. Desactiva capas para verlas.",
+      { n: scene.truncated }));
+  }
+}
+
+/* Heights above ground need the terrain under each vertex, known only once
+   its tiles are in: "idle" calls this again, and it redraws only when the
+   ground it read has changed (a redraw ends in another "idle").          */
+function view3dDrawOverlay() {
+  if (!view3d || !view3d.overlay || !view3d.scene) return;
+  const { gl, scene, deckgl, overlay } = view3d;
+  const x = view3dExaggeration, read = [];
+  const lift = (p, rel) => {
+    if (!rel) return [p[0], p[1], p[2] * x];
+    const ground = gl.queryTerrainElevation([p[0], p[1]]) || 0; /* already exaggerated */
+    read.push(Math.round(ground));
+    return [p[0], p[1], ground + p[2] * x];
+  };
+  const solids = scene.solids.map(s => ({ ...s, polygon: s.polygon.map(r => r.map(p => lift(p, s.rel))) }));
+  const paths = scene.paths.map(s => ({ ...s, path: s.path.map(p => lift(p, s.rel)) }));
+  const points = scene.points.map(s => ({ ...s, position: lift(s.position, s.rel) }));
+  const key = `${x}:${read.join()}`;
+  if (view3d.heights === key) return;
+  view3d.heights = key;
+  overlay.setProps({ layers: [
+    /* SolidPolygonLayer and not PolygonLayer: the latter does not hand
+       `_full3d` to the layer that triangulates, and vertical faces (the
+       walls) came out with no triangles at all. No face culling: a wall is
+       seen from either side. No depth write: translucent faces add up.  */
+    new deckgl.SolidPolygonLayer({ id: "solids", data: solids, getPolygon: d => d.polygon, getFillColor: d => d.fill,
+      _full3d: true, pickable: true, parameters: { cullMode: "none", depthWriteEnabled: false } }),
+    new deckgl.PathLayer({ id: "paths", data: paths, getPath: d => d.path, getColor: d => d.color,
+      getWidth: d => d.width, widthUnits: "pixels", billboard: true, pickable: true }),
+    new deckgl.ScatterplotLayer({ id: "points", data: points, getPosition: d => d.position, getFillColor: d => d.color,
+      getRadius: 6, radiusUnits: "pixels", billboard: true, stroked: true, getLineColor: [255, 255, 255],
+      lineWidthUnits: "pixels", getLineWidth: 1.5, pickable: true })
+  ] });
+}
+
+function view3dApplyExaggeration() {
+  if (!view3d || !view3d.overlay) return;
+  const { gl } = view3d;
+  gl.setTerrain({ source: "dem", exaggeration: view3dExaggeration });
+  view3dDrawOverlay();
+}
+
+function view3dHideTip() {
+  if (!view3d) return;
+  cancelAnimationFrame(view3d.frame); /* or a pending hit test shows it again */
+  view3d.frame = 0;
+  view3dUi.tip.hidden = true;
+}
+
+/* The name under the pointer, one hit test per frame. None while a button is
+   down: the camera is being turned and a label jumping about gets in the way. */
+function view3dHover(e) {
+  if (!view3d) return;
+  if (e.originalEvent.buttons) { view3dHideTip(); return; }
+  if (view3d.frame) return;
+  view3d.frame = requestAnimationFrame(() => {
+    if (!view3d) return;
+    view3d.frame = 0;
+    const { gl, overlay } = view3d, { x, y } = e.point;
+    const picked = overlay && overlay.pickObject({ x, y, radius: VIEW3D_HIT_PX });
+    const drawn = () => gl.queryRenderedFeatures(
+      [[x - VIEW3D_HIT_PX, y - VIEW3D_HIT_PX], [x + VIEW3D_HIT_PX, y + VIEW3D_HIT_PX]],
+      { layers: ["drape-point", "drape-line", "drape-fill"] })[0];
+    /* getLayer, not isStyleLoaded: the latter is false while any tile is
+       still coming, and the draped names went missing after every move   */
+    const name = picked?.object?.name ?? (gl.getLayer("drape-fill") ? drawn()?.properties.name : undefined);
+    const tip = view3dUi.tip;
+    tip.hidden = !name;
+    if (!name) return;
+    tip.textContent = name;
+    const { box } = view3dUi;
+    const at = view3dTipPlace(x, y, tip.offsetWidth, tip.offsetHeight, box.clientWidth, box.clientHeight);
+    tip.style.left = at.left + "px";
+    tip.style.top = at.top + "px";
+  });
+}
+
+/* Something asked the 2D map to go somewhere (🔍 of a row, a place search,
+   a double click in the tree): the 3D camera follows. A mere resize does
+   not move centre or zoom and is ignored.                                */
+function view3dFollow() {
+  if (!view3d) return;
+  const { gl, seen } = view3d;
+  const center = map.getCenter(), zoom = map.getZoom();
+  if (zoom === seen.zoom && map.latLngToContainerPoint(center).distanceTo(map.latLngToContainerPoint(seen.center)) < 2) return;
+  view3d.seen = { center, zoom };
+  gl.easeTo(view3dCamera(center, zoom, map.getBearing()));
+  view3d.moved = false;
+}
+map.on("moveend", view3dFollow);
 /* ================= Arranque: restaurar el árbol guardado ================= */
 (async () => {
   /* El tema antes que nada: con «Automático» el CSS ya acertó sin JS,

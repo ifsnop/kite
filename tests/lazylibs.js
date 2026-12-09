@@ -36,7 +36,7 @@ const makeEnsure = (window, document) => new Function("window", "document",
 /* ---------- 1. Origen, versión y SRI ---------- */
 const { LAZY_LIBS } = makeEnsure({}, {});
 const names = Object.keys(LAZY_LIBS);
-ok(names.join() === "html2canvas,geotiff,proj4", "las tres librerías previstas: " + names);
+ok(names.join() === "html2canvas,geotiff,proj4,maplibre,deckgl", "the expected libraries: " + names);
 const tags = [...html.matchAll(/<script\b[^>]*\bsrc="[^"]+"[^>]*>/g)].map(m => m[0]);
 const CSP_HOSTS = ["https://unpkg.com/", "https://cdnjs.cloudflare.com/"];
 const cspMeta = (html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/) || [])[1] || "";
@@ -50,6 +50,10 @@ for (const [name, lib] of Object.entries(LAZY_LIBS)) {
   if (m) ok(Buffer.from(m[2], "base64").length === Number(m[1]) / 8, `${name}: el hash tiene la longitud de sha${m[1]}`);
   ok(lib.global && lib.what, `${name}: lleva su global y su descripción`);
   ok(!tags.some(t => t.includes(lib.url)), `${name}: el HTML ya NO la carga con <script> de bloqueo`);
+  if (!lib.css) continue;
+  ok(lib.css.url.startsWith("https://unpkg.com/") && /@\d+\.\d+\.\d+\//.test(lib.css.url),
+    `${name}: stylesheet from the CDN with a pinned version: ${lib.css.url}`);
+  ok(/^sha384-[A-Za-z0-9+/]{64}$/.test(lib.css.integrity), `${name}: stylesheet with SRI: ${lib.css.integrity}`);
 }
 ok(new Set(names.map(n => LAZY_LIBS[n].global)).size === names.length, "los globales no se repiten");
 
@@ -64,7 +68,8 @@ const code = text => text
   .replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "))
   .replace(/\/\/[^\n]*/g, "")
   .replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\[\s\S])*`/g, '""');
-const USES = { html2canvas: /\bhtml2canvas\s*\(/, geotiff: /\bGeoTIFF\s*\./, proj4: /\bproj4\s*[.(]/ };
+const USES = { html2canvas: /\bhtml2canvas\s*\(/, geotiff: /\bGeoTIFF\s*\./, proj4: /\bproj4\s*[.(]/,
+  maplibre: /\bmaplibregl\s*\./, deckgl: /\bdeck\.[A-Z]/ };
 let guarded = 0;
 for (const f of fs.readdirSync(path.join(SRC, "js")).filter(n => n.endsWith(".js") && !n.startsWith("05-"))) {
   const text = fs.readFileSync(path.join(SRC, "js", f), "utf8");
@@ -163,7 +168,7 @@ const tick = () => new Promise(r => setImmediate(r));
   const declared = [...html.matchAll(/\b(?:src|href)="(https:\/\/(?:unpkg\.com|cdnjs\.cloudflare\.com)\/[^"]+)"/g)].map(m => m[1])
     .filter(u => /\.(js|css)$/.test(u));
   const lazy = [...libsSrc.matchAll(/url:\s*"([^"]+)"/g)].map(m => m[1]);
-  ok(declared.length >= 5 && lazy.length === 3, `the HTML declares its CDN libraries (${declared.length}) and LAZY_LIBS its three (${lazy.length})`);
+  ok(declared.length >= 5 && lazy.length === 6, `the HTML declares its CDN libraries (${declared.length}) and LAZY_LIBS its files (${lazy.length})`);
   for (const u of [...declared, ...lazy]) {
     ok(CDN_RE.test(u), "a CDN library outside the two CDNs the copy serves: " + u);
     ok(/^sha(256|384|512)-/.test(known.get(u) || ""), "the copy knows the integrity of " + u + ": " + known.get(u));

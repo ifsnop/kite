@@ -38,8 +38,9 @@ function geoToFeatures(geo) {
     .filter(f => f && f.geometry && typeof f.geometry === "object" && finiteGeometry(f.geometry))
     .map(f => {
       const out = { type: "Feature", properties: f.properties || {}, geometry: f.geometry };
-      const mode = featureAltMode(f); /* modo de altitud del polígono, ver 20-kml-geom.js */
+      const mode = featureAltMode(f); /* altitude mode and extrusion, see 20-kml-geom.js */
       if (mode) out.kiteAlt = mode;
+      if (f.kiteExt === true) out.kiteExt = true;
       return out;
     });
 }
@@ -125,12 +126,11 @@ function recordsToGeoJson(records) {
       const feats = recordFeatures(rec);
       if (!feats) { skipped.push({ name: rec.name, t: rec.t }); continue; }
       for (const f of feats) {
-        /* `kiteAlt` viaja como miembro propio del Feature (RFC 7946 los admite):
-           la vuelta a KITE conserva el modo de altitud; otros lectores lo ignoran */
-        const mode = featureAltMode(f);
-        features.push(mode
-          ? { type: "Feature", properties: featureProps(f, rec, path), kiteAlt: mode, geometry: f.geometry }
-          : { type: "Feature", properties: featureProps(f, rec, path), geometry: f.geometry });
+        /* `kiteAlt` and `kiteExt` travel as own members of the Feature (RFC
+           7946 allows them): coming back to KITE keeps them, others ignore them.
+           `f` already comes validated from geoToFeatures.                   */
+        const { type, properties, geometry, ...alt } = f;
+        features.push({ type, properties: featureProps(f, rec, path), ...alt, geometry });
       }
     }
   };
@@ -178,42 +178,45 @@ function kmlRing(ring, tag) {
   const c = kmlCoords(ring);
   return c ? `<${tag}><LinearRing><coordinates>${c}</coordinates></LinearRing></${tag}>` : "";
 }
-/* El modo de altitud de un polígono (`kiteAlt`, 20-kml-geom.js) como lo
-   escribe KML, ANTES de los anillos (así lo pide el esquema). Los dos
-   modos del fondo marino se guardan como uno y salen como el relativo:
-   solo hace falta que se sepa que no es altitud sobre el mar ni el
-   terreno. Va con el prefijo gx: (extensión de Google, `kmlPlacemark`
-   declara el espacio de nombres solo cuando hace falta).               */
+/* The altitude mode of a geometry (`kiteAlt`, 20-kml-geom.js) as KML writes
+   it, BEFORE the coordinates or rings and after <extrude> (the schema's
+   order). The two sea-floor modes are stored as one and come out as the
+   relative one: it only has to be known that it is neither altitude above
+   sea nor above terrain. It takes the gx: prefix (Google extension;
+   `kmlPlacemark` declares the namespace only when needed).              */
 const KML_ALT_TAG = {
   abs: "<altitudeMode>absolute</altitudeMode>",
   agl: "<altitudeMode>relativeToGround</altitudeMode>",
   ground: "<altitudeMode>clampToGround</altitudeMode>",
   sea: "<gx:altitudeMode>relativeToSeaFloor</gx:altitudeMode>"
 };
-function kmlPolygon(rings, mode = null) {
+const kmlAltTags = (mode, extrude) => (extrude ? "<extrude>1</extrude>" : "") + (mode ? KML_ALT_TAG[mode] : "");
+
+function kmlPolygon(rings, mode = null, extrude = false) {
   if (!Array.isArray(rings) || !rings.length) return "";
   const outer = kmlRing(rings[0], "outerBoundaryIs");
   if (!outer) return "";
-  return `<Polygon>${mode ? KML_ALT_TAG[mode] : ""}${outer}${rings.slice(1).map(r => kmlRing(r, "innerBoundaryIs")).join("")}</Polygon>`;
+  return `<Polygon>${kmlAltTags(mode, extrude)}${outer}${rings.slice(1).map(r => kmlRing(r, "innerBoundaryIs")).join("")}</Polygon>`;
 }
 
-function kmlGeometry(g, mode = null) {
+function kmlGeometry(g, mode = null, extrude = false) {
   if (!g || typeof g !== "object") return "";
   const many = parts => {
     const xs = parts.filter(Boolean);
     return xs.length ? `<MultiGeometry>${xs.join("")}</MultiGeometry>` : "";
   };
-  const point = pos => { const c = kmlPos(pos); return c ? `<Point><coordinates>${c}</coordinates></Point>` : ""; };
-  const line = pts => { const c = kmlCoords(pts); return c ? `<LineString><coordinates>${c}</coordinates></LineString>` : ""; };
+  const tags = kmlAltTags(mode, extrude);
+  const point = pos => { const c = kmlPos(pos); return c ? `<Point>${tags}<coordinates>${c}</coordinates></Point>` : ""; };
+  const line = pts => { const c = kmlCoords(pts); return c ? `<LineString>${tags}<coordinates>${c}</coordinates></LineString>` : ""; };
   const list = x => (Array.isArray(x) ? x : []);
   switch (g.type) {
     case "Point": return point(g.coordinates);
     case "LineString": return line(g.coordinates);
-    case "Polygon": return kmlPolygon(g.coordinates, mode);
+    case "Polygon": return kmlPolygon(g.coordinates, mode, extrude);
     case "MultiPoint": return many(list(g.coordinates).map(point));
     case "MultiLineString": return many(list(g.coordinates).map(line));
-    case "MultiPolygon": return many(list(g.coordinates).map(p => kmlPolygon(p, mode)));
-    case "GeometryCollection": return many(list(g.geometries).map(x => kmlGeometry(x, mode)));
+    case "MultiPolygon": return many(list(g.coordinates).map(p => kmlPolygon(p, mode, extrude)));
+    case "GeometryCollection": return many(list(g.geometries).map(x => kmlGeometry(x, mode, extrude)));
   }
   return "";
 }
@@ -267,10 +270,10 @@ function kmlExtendedData(props) {
    primera entidad (un nodo de GeoJSON es siempre una).                  */
 function kmlPlacemark(rec, feats, ctx) {
   const geoms = feats.map(f => f.geometry);
-  /* El modo es del Feature (de su polígono), no del nodo */
+  /* Mode and extrusion belong to the Feature (its geometry), not the node */
   const modes = feats.map(featureAltMode);
   if (modes.includes("sea")) ctx.gx = true;
-  const parts = geoms.map((g, i) => kmlGeometry(g, modes[i])).filter(Boolean);
+  const parts = geoms.map((g, i) => kmlGeometry(g, modes[i], feats[i].kiteExt === true)).filter(Boolean);
   if (!parts.length) return "";
   const styleXml = kmlStyleXml(geometryKinds(geoms), rec.style, rec.mstyle);
   let styleRef = "";

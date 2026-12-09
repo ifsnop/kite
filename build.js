@@ -107,6 +107,8 @@ const JS = [
   "69-routing.js",        /* itineraries with openrouteservice (HeiGIT): pure part,
                              request, dialog and tree; uses 40, 43, 52, 65 at run time */
   "70-view-controls.js",  /* controles de vista y menú contextual */
+  "72-view3d.js",         /* read-only 3D view (MapLibre + deck.gl, on demand);
+                             uses 20, 32, 35, 42 at run time */
   "99-boot.js"            /* arranque: restaurar el árbol guardado */
 ];
 

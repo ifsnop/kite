@@ -26,16 +26,18 @@
      nunca código ni estilos) y `http:` queda fuera a propósito en las
      dos, así que una página servida por https no puede degradarse.
 
-     `worker-src 'self'` es el service worker del uso sin conexión
-     (sw.js, un archivo del mismo origen). Sin `blob:`: ningún worker se
-     construye desde datos, ni siquiera los de geotiff.js (ver cog.md).  -->
+     `worker-src 'self'` is the offline service worker (sw.js, a file of
+     the same origin). `blob:` is there ONLY for the 3D view: MapLibre
+     builds its tile worker from a blob of its own code, which came in
+     through a <script> with SRI (see view3d.md). Nothing else builds a
+     worker from data, not even geotiff.js (see cog.md).              -->
 <meta http-equiv="Content-Security-Policy" content="
   default-src 'none';
   script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com;
   style-src 'self' 'unsafe-inline' https://unpkg.com;
   img-src 'self' data: blob: https:;
   connect-src 'self' https:;
-  worker-src 'self';
+  worker-src 'self' blob:;
   font-src 'self';
   base-uri 'none';
   form-action 'none';
@@ -151,6 +153,17 @@
 
 <!-- ================= Ventana del visor ================= -->
 <div id="map"></div>
+
+<!-- Read-only 3D view (72-view3d.js): covers the map while it is open -->
+<div id="map3d" hidden>
+  <div id="map3d-canvas"></div>
+  <div id="map3d-bar">
+    <button type="button" class="btn" id="map3d-back" title="Volver al mapa 2D (May&#250;s+3)" aria-label="Volver al mapa 2D">2D</button>
+    <label>Relieve <select id="map3d-exaggeration" title="Exageraci&#243;n vertical: &#215;1 es la escala real"></select></label>
+    <span>Vista 3D: solo lectura</span>
+  </div>
+  <div id="map3d-tip" hidden></div>
+</div>
 
 <!-- ================= Diálogo de estilos de capa ================= -->
 <div id="style-dialog" class="dlg-float" hidden>
@@ -310,9 +323,11 @@
         <tr><td>Re P&#225;g / Av P&#225;g (con el mapa enfocado)</td><td>Acercar / alejar un nivel de zoom hacia el puntero; mantenida, zoom continuo que al soltar se ajusta al nivel siguiente</td></tr>
         <tr><td>Rueda del rat&#243;n</td><td>Zoom continuo hacia el puntero; al parar se ajusta al nivel siguiente</td></tr>
         <tr><td>Arrastrar la br&#250;jula</td><td>Girar el mapa (el norte deja de apuntar arriba)</td></tr>
-        <tr><td>R (con el mapa enfocado) o clic en la br&#250;jula</td><td>Volver a poner el norte arriba</td></tr>
+        <tr><td>R (con el mapa enfocado, tambi&#233;n en la vista 3D) o clic en la br&#250;jula</td><td>Volver a poner el norte arriba</td></tr>
         <tr><td>F (con el mapa enfocado y el rat&#243;n sobre una capa)</td><td>Fijar su ficha en &#171;Fichas recientes&#187;; otra vez, soltarla</td></tr>
         <tr><td>Bot&#243;n central (rueda) pulsado + arrastrar a izquierda/derecha</td><td>Girar el mapa alrededor del punto pulsado</td></tr>
+        <tr><td>May&#250;s + 3</td><td>Entrar en la vista 3D o salir de ella</td></tr>
+        <tr><td>Ctrl + arrastrar, o arrastrar con el bot&#243;n derecho (en la vista 3D)</td><td>Girar e inclinar la c&#225;mara</td></tr>
       </table>
       <table class="keys">
         <tr><th colspan="2">Gr&#225;fica del perfil de una ruta</th></tr>

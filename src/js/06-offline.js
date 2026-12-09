@@ -46,7 +46,10 @@ function precacheItems() {
   for (const el of document.querySelectorAll("script[src][integrity], link[rel='stylesheet'][integrity]")) {
     add(el.src || el.href, el.getAttribute("integrity"));
   }
-  for (const lib of Object.values(LAZY_LIBS)) add(lib.url, lib.integrity);
+  for (const lib of Object.values(LAZY_LIBS)) {
+    add(lib.url, lib.integrity);
+    if (lib.css) add(lib.css.url, lib.css.integrity);
+  }
   add(LEAFLET_PIN_URL);
   add(LEAFLET_PIN_SHADOW);
   return [...seen.values()];

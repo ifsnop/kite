@@ -2164,6 +2164,7 @@ function scheduleSave() {
   if (dbWiped) return; /* se está borrando la base: nada que guardar */
   scheduleReorder(); /* toda mutación del árbol también puede haber cambiado el orden de pintado */
   scheduleArcgisSync(); /* y, de un servicio ArcGIS, qué capas pide al servidor (66-arcgis.js) */
+  scheduleView3dRefresh(); /* and, if open, what the 3D view draws (72-view3d.js) */
   refreshInfoStack(); /* a deleted or renamed layer leaves or renames its row in the info card's stack */
   clearTimeout(saveTimer);
   const wait = Math.min(SAVE_MAX_MS, Math.max(SAVE_MIN_MS, saveCost * 4));
