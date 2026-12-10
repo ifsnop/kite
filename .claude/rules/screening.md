@@ -21,8 +21,8 @@ a KITE rule disagree, the KITE rule wins. The reference values are
   several distances at once and not a lowest covered level.
 - **Persistence**: a new node type `screening`; the original bytes are kept as a
   `Blob` and parsed again on load; `TREE_SCHEMA` 10 → 11 reading v10 AS IS (only a
-  type is added, like `cog`, `arcgis`, `screenOverlay`). Level, cone angle, range
-  override, selected azimuth, `d*` and style are saved per node. Not done yet.
+  type is added, like `cog`, `arcgis`, `screenOverlay`). Level, cone angle,
+  selected azimuth, `d*`, range override and style are saved per node. Done.
 - **Cone of silence**: off by default (0° = none), a half-angle from the vertical
   set by the user.
 - **Levels**: integer FL only (0–450 on the slider, the field accepts more).
@@ -66,9 +66,33 @@ Parse 270 ms (7.4 MB); a level over the 720 azimuths 20–40 ms; the rings of a
 level 9 ms (1 ring, 1,478 vertices). `tests/screening.js` asserts a level under
 500 ms.
 
-### Still to do (phases 2–5 of the plan)
+### The layer, the node and the panels (done, phase 2; `74-screening-layer.js`)
 
-Map layer and node (`.scr` import, level slider, cone field, persistence, the
-GeoTIFF IoU test against `tests/fixtures/sesolles_1000ft.tif`), the radial
-panel, the azimuth panel, then docs/captures/README/«Novedades». The README,
-manual and «Novedades» are untouched until something is visible.
+- **Node**: `screening`, a leaf with `li._screening = { rasterId, fl, cone, az, dist, color, weight, fillOpacity }`
+  (`scrValidState` validates a foreign record; defaults FL125, cone 0, `dist` 100 NM). Added by dropping a `.scr`
+  (`handleDroppedFiles` → `addScreeningNode`): size cap, parse BEFORE copying, quota check, blob to `rasters`, then
+  the node. A bad file leaves no node and no blob. `ScreeningLayer` (`L.Polygon`) rebuilds its rings through
+  `scrCoverage` → `scrRings` → `scrRingsLatLng` when the level or the cone change (`update()`), with the model cached
+  per `rasterId` (`scrModelFor`).
+- **Properties** (🎨, `#style-screening`): FL field and slider (0–450; the field accepts up to `SCR_FL_MAX`), cone
+  field (0–89°), range (in the distance unit of Propiedades; empty = the file's, never beyond it: `st.range` in slant
+  metres, 0 = the file's, `scrRangeOf`), outline colour/opacity and fill colour/opacity (`color`, `strokeOpacity`,
+  `fillColor`, `fillOpacity`), two buttons for the panels. Same draft, live preview and Cancel snapshot
+  as the other styles; several selected coverages edit together.
+- **Panels** (`#scr-az-dialog`, `#scr-rad-dialog`, floating, × and Escape): «Horizonte por azimut» (elevation in
+  degrees against azimuth, slider = distance `st.dist`) and «Línea de vista» (altitude against distance along one
+  azimuth, slider = `st.az`, with the level line, the covered intervals, the range and cone limits, and a red dashed
+  line on the map). Units follow `measureUnit`/`altitudeUnit` (`refreshScreeningPanels` from `setMeasureUnit` /
+  `setAltitudeUnit`). The pure helpers are in `73`: `scrElevationAngle`, `scrHorizon`, `scrRadialProfile`,
+  `scrAzimuthIndex`.
+- **Not exported**: like a COG, `withoutCogNodes` leaves it out of `.kite.json` and the system clipboard; same
+  tab copy/paste works.
+- **Traps**: the PREDICT «wall» (a nearly vertical last chord, `SCR_WALL_LIMIT`) must stay out of the Y range of
+  the line-of-sight chart or the curve is squashed; `numOr` treats 0 as empty, so the cone field has its own reader
+  (0° is a value); an `async refresh()` method shorthand trips the static «undeclared call» check, hence
+  `refresh: async function () {}`.
+- Tested in `tests/screening.js` (pure) and `tests/browser/screening.mjs` (everything above, end to end).
+
+### Still to do
+
+The automated comparison of the outline with `tests/fixtures/sesolles_1000ft.tif` (IoU ≥ 0.995), adding a `.scr` from an address, and the other items of `docs/pendientes-y-propuestas-kite-local.md` (1.18).

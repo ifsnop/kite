@@ -1450,7 +1450,7 @@ document.addEventListener("click", e => {
   cancelColorPicker();
 });
 for (const id of ["mk-color", "mk-text-color", "pg-color", "pg-fill-color",
-                  "ms-color", "ms-fill-color"]) {
+                  "ms-color", "ms-fill-color", "ss-color", "ss-fill-color"]) {
   document.getElementById(id).addEventListener("click", e => {
     e.preventDefault();
     toggleColorPicker(e.currentTarget);

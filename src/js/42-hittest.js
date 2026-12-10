@@ -207,6 +207,7 @@ function styleKind(li) {
   else if (li._imageOverlay) kind = "imageOverlay";
   else if (li._screenOverlay) kind = "screenOverlay";
   else if (li._cog) kind = "cog";
+  else if (li._screening) kind = "screening";
   else if (li._arcgis) kind = "arcgis";
   else if (li._arcgisLayer) kind = "arcgisLayer";
   else kind = layerKind(nodeLayer(li));

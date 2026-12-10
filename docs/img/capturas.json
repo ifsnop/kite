@@ -80,6 +80,12 @@
       "version": "2.10.0",
       "build": "202612012237"
     },
+    "cobertura-radar.png": {
+      "sha256": "0d64c159007b51fd8e4606268aea608b5aeb33c7ba711af2036392fe84811824",
+      "section": "7.20",
+      "version": "2.10.0",
+      "build": "202612092233"
+    },
     "consulta-elevacion.png": {
       "sha256": "b4c786d439931aab927b90972dfa3719194da3e705d7cf2046ef3e2f545054d9",
       "section": "7.8",

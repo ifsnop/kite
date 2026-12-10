@@ -266,6 +266,7 @@ document.addEventListener("keydown", e => {
   if (!descDialog.hidden) { hideLayerInfo({ dismiss: true }); return; }
   if (!geocalcDialog.hidden) { toggleGeocalcDialog(); return; }
   if (!profileDialog.hidden) { closeProfileDialog(); return; }
+  if (isScreeningPanelOpen()) { closeScreeningPanels(); return; }
   if (!colorPicker.hidden) { cancelColorPicker(); return; }
   if (!iconPicker.hidden) { cancelIconPicker(); return; }
   if (!mobileDialog.hidden) { closeMobileNotice("nav"); return; }

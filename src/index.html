@@ -259,6 +259,28 @@
     <div id="style-imageoverlay" hidden>
       <div class="dlg-row"><span>Opacidad</span><input type="range" id="io-opacity" min="0" max="1" step="0.05"></div>
     </div>
+    <!-- Cobertura de radar (archivo .scr de PREDICT, 73-screening.js): el
+         nivel de vuelo manda sobre lo que se pinta en el mapa; los dos
+         botones sacan los paneles del horizonte y de la línea de vista. -->
+    <div id="style-screening" hidden>
+      <p class="dlg-hint" id="ss-info"></p>
+      <div class="dlg-row"><label for="ss-fl">Nivel de vuelo (FL)</label>
+        <span class="ss-pair"><input type="number" id="ss-fl" min="0" max="1000" step="1">
+        <input type="range" id="ss-fl-range" min="0" max="450" step="1" aria-label="Nivel de vuelo"></span></div>
+      <div class="dlg-row"><label for="ss-cone" title="Semiángulo del cono de silencio, medido desde la vertical de la antena. 0 = sin cono">Cono de silencio (°)</label>
+        <input type="number" id="ss-cone" min="0" max="89" step="any"></div>
+      <div class="dlg-row"><label for="ss-range" id="ss-range-label" title="Alcance de la cobertura, medido en línea recta desde la antena. Vacío = el del archivo; nunca pasa de él">Alcance</label>
+        <input type="number" id="ss-range" min="0" step="any"></div>
+      <div class="dlg-row"><span>Color del contorno</span><button type="button" class="color-btn" id="ss-color"></button></div>
+      <div class="dlg-row"><span>Opacidad del contorno</span><input type="range" id="ss-stroke-opacity" min="0" max="1" step="0.05"></div>
+      <div class="dlg-row"><span>Color del relleno</span><button type="button" class="color-btn" id="ss-fill-color"></button></div>
+      <div class="dlg-row"><span>Opacidad del relleno</span><input type="range" id="ss-fill-opacity" min="0" max="1" step="0.05"></div>
+      <div class="dlg-row" id="ss-panels-row"><span>Paneles</span>
+        <span class="ss-pair">
+          <button type="button" class="btn" id="ss-open-az" title="Elevación del horizonte frente al azimut, a la distancia que se elija">Horizonte por azimut</button>
+          <button type="button" class="btn" id="ss-open-rad" title="Altitud frente a distancia a lo largo de un azimut, con el nivel y lo cubierto">Línea de vista</button>
+        </span></div>
+    </div>
     </div>
     <div id="style-tab-attrs" class="dlg-tabpanel" role="tabpanel" hidden>
       <p class="dlg-hint" id="style-attrs-empty" hidden></p>
@@ -822,6 +844,35 @@
       <button class="btn" id="pf-png" title="Guardar la gráfica, tal como se ve, como imagen PNG">PNG</button>
       <button class="btn" id="pf-csv" title="Guardar los datos de la ruta entera como CSV: distancia, latitud, longitud y la altura de cada serie">CSV</button>
       <span class="pf-hint">Rueda: distancia · Mayús+rueda: altura · arrastrar: desplazar</span>
+    </div>
+  </div>
+</div>
+
+<!-- Cobertura de radar (74-screening-layer.js): dos ventanas flotantes como el
+     perfil de una ruta, sin pie (su único botón es la ×). La primera dibuja
+     la elevación del horizonte frente al azimut a la distancia del
+     deslizador; la segunda, la altitud frente a la distancia a lo largo de un
+     azimut, que elige su deslizador. Unidades: las de Propiedades. -->
+<div id="scr-az-dialog" class="dlg-float" hidden>
+  <div class="dlg-box no-actions">
+    <h2 class="dlg-head"><span class="dlg-title" id="scr-az-title">Horizonte por azimut</span><button type="button" class="dlg-close" id="scr-az-close" title="Cerrar" aria-label="Cerrar">&#215;</button></h2>
+    <div id="scr-az-chart" class="scr-chart" aria-live="polite"></div>
+    <div class="scr-slider">
+      <label for="scr-az-dist">Distancia al horizonte</label>
+      <input type="range" id="scr-az-dist" min="0" max="1" step="1">
+      <b id="scr-az-dist-val">—</b>
+    </div>
+  </div>
+</div>
+<div id="scr-rad-dialog" class="dlg-float" hidden>
+  <div class="dlg-box no-actions">
+    <h2 class="dlg-head"><span class="dlg-title" id="scr-rad-title">Línea de vista</span><button type="button" class="dlg-close" id="scr-rad-close" title="Cerrar" aria-label="Cerrar">&#215;</button></h2>
+    <p class="dlg-hint scr-info" id="scr-rad-info" role="status"></p>
+    <div id="scr-rad-chart" class="scr-chart" aria-live="polite"></div>
+    <div class="scr-slider">
+      <label for="scr-rad-az">Azimut</label>
+      <input type="range" id="scr-rad-az" min="0" max="360" step="0.5">
+      <b id="scr-rad-az-val">—</b>
     </div>
   </div>
 </div>

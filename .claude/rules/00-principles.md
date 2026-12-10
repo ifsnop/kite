@@ -79,7 +79,9 @@ description: Principios no negociables, vocabulario y checklist de KITE Local. S
    `arcgis`/`arcgisLayer`, ver `arcgis.md`) lee un árbol v8 TAL CUAL,
    solo se añaden tipos. **Quinta, la misma forma, decidida con el
    usuario**: `TREE_SCHEMA` 9→10 (nodo `screenOverlay`, la leyenda de un
-   KML, ver `import-parsing.md`) lee un árbol v9 TAL CUAL.
+   KML, ver `import-parsing.md`) lee un árbol v9 TAL CUAL. **Sexta, la misma forma, decidida con el
+   usuario**: `TREE_SCHEMA` 10→11 (nodo `screening`, la cobertura de un
+   radar de PREDICT, ver `screening.md`) lee un árbol v10 TAL CUAL.
    Ver `persistence-indexeddb.md`.
 5. **Robustez ante entradas ajenas.** KML/GeoJSON/KMZ/`.kite.json`/red
    se tratan como hostiles: validar antes de construir capas, aislar
@@ -108,7 +110,7 @@ description: Principios no negociables, vocabulario y checklist de KITE Local. S
 - **Tipo de nodo (`styleKind`)**: `marker` (marcadores), `polygon`
   (polígonos/líneas; mixtos cuentan como `marker`), `measure`
   (medición), `elevGrid` (cuadrícula de elevación), `imageOverlay` y
-  `cog` (ortofotos), `screenOverlay` (la leyenda de un KML), `arcgis` (un servicio ArcGIS) y `arcgisLayer` (cada
+  `cog` (ortofotos), `screenOverlay` (la leyenda de un KML), `screening` (la cobertura de un radar de PREDICT), `arcgis` (un servicio ArcGIS) y `arcgisLayer` (cada
   capa suya, fila fija), `group` (carpeta/archivo).
 
 ## Pendiente (conocido y no hecho)

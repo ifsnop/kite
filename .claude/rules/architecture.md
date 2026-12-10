@@ -210,6 +210,7 @@ paths:
     crossings of a flight level, intervals, cone, rings, Vincenty); no DOM, no
     `L`, nothing at load time, tested in Node (`tests/screening.js`) against
     BERTA's values. Uses `tr` and `METERS_PER_FOOT` (`51`). See `screening.md`.
+12d. **Coverage layer and panels** (`74-screening-layer.js`, after `73`): the `screening` node (`ScreeningLayer`, an `L.Polygon` that redraws its rings when level or cone change, so it needs `L` at load time and goes after `10-map.js`), `.scr` import (`addScreeningNode`, parsed BEFORE copying the file to the `rasters` store), the properties section, and the two floating panels (horizon by azimuth, line of sight) with their sliders. It reads `niceTicks`/`tickDecimals` (`63`), `dbPutRaster`/`dbGetRaster` (`64`) and `POLY_UNIT_FACTOR`/`measureUnit`/`altitudeUnit` only at run time; `32` (serialize/restore), `33` (drop), `44` (style dialog, units), `52` (Escape) call it at run time. See `screening.md`.
 13. **Arranque**: restauración del árbol guardado. Al final, para que
     todo esté definido.
 

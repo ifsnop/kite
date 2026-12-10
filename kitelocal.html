@@ -1115,6 +1115,36 @@
   #profile-obstructions { margin: 4px 0 0; }
   #profile-obstructions.alert { color: var(--alert); font-weight: 600; }
   #profile-chart.dragging { cursor: grabbing; }
+  /* Cobertura de radar (74-screening-layer.js): dos ventanas como la del
+     perfil, abajo a la derecha y más estrechas; la gráfica llena la caja y
+     el deslizador va debajo. Colores: los del perfil (tokens ya validados). */
+  #scr-az-dialog, #scr-rad-dialog { top: auto; bottom: 40px; }
+  #scr-rad-dialog { bottom: 60px; right: 60px; }
+  #scr-az-dialog .dlg-box, #scr-rad-dialog .dlg-box {
+    display: flex; flex-direction: column; resize: both;
+    width: min(94vw, 40rem); height: min(60vh, 360px); min-width: 320px; min-height: 240px;
+  }
+  #scr-az-dialog .dlg-box.no-actions, #scr-rad-dialog .dlg-box.no-actions { padding-bottom: 6px; }
+  .scr-chart { flex: 1 1 auto; min-height: 120px; position: relative; user-select: none; }
+  .scr-chart svg { display: block; width: 100%; height: 100%; font: 11px system-ui, sans-serif; }
+  .scr-chart .scr-grid { stroke: var(--border); stroke-width: 1; }
+  .scr-chart .scr-axis { stroke: var(--muted); stroke-width: 1; }
+  .scr-chart .scr-tick { fill: var(--text); }
+  .scr-chart .scr-label { fill: var(--muted); }
+  .scr-chart .scr-zero { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
+  .scr-chart .scr-line { stroke: var(--pf-mdt); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .scr-chart .scr-fill { fill: var(--pf-mdt); fill-opacity: 0.12; stroke: none; }
+  .scr-chart .scr-cursor { stroke: var(--danger); stroke-width: 1; }
+  .scr-chart .scr-level { stroke: var(--ink-strong); stroke-width: 1; stroke-dasharray: 5 4; }
+  .scr-chart .scr-covered { stroke: var(--pf-mds); stroke-width: 5; stroke-linecap: butt; }
+  .scr-chart .scr-limit { stroke: var(--alert); stroke-width: 1; stroke-dasharray: 2 4; }
+  .scr-chart .scr-antenna { fill: var(--ink-strong); stroke: var(--panel); stroke-width: 2; }
+  .scr-slider { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; font-size: 13px; }
+  .scr-slider input[type="range"] { flex: 1 1 auto; min-width: 0; }
+  .scr-slider b { flex: none; min-width: 6.5em; text-align: right; font-variant-numeric: tabular-nums; }
+  .scr-info { margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+  .ss-pair { display: inline-flex; align-items: center; gap: 8px; }
+  .ss-pair input[type="number"] { width: 70px; }
   #profile-chart svg { display: block; width: 100%; height: 100%; font: 11px system-ui, sans-serif; }
   #profile-chart .pf-axis { stroke: var(--muted); stroke-width: 1; }
   #profile-chart .pf-grid { stroke: var(--border); stroke-width: 1; }
@@ -2348,6 +2378,28 @@
     <div id="style-imageoverlay" hidden>
       <div class="dlg-row"><span>Opacidad</span><input type="range" id="io-opacity" min="0" max="1" step="0.05"></div>
     </div>
+    <!-- Cobertura de radar (archivo .scr de PREDICT, 73-screening.js): el
+         nivel de vuelo manda sobre lo que se pinta en el mapa; los dos
+         botones sacan los paneles del horizonte y de la línea de vista. -->
+    <div id="style-screening" hidden>
+      <p class="dlg-hint" id="ss-info"></p>
+      <div class="dlg-row"><label for="ss-fl">Nivel de vuelo (FL)</label>
+        <span class="ss-pair"><input type="number" id="ss-fl" min="0" max="1000" step="1">
+        <input type="range" id="ss-fl-range" min="0" max="450" step="1" aria-label="Nivel de vuelo"></span></div>
+      <div class="dlg-row"><label for="ss-cone" title="Semiángulo del cono de silencio, medido desde la vertical de la antena. 0 = sin cono">Cono de silencio (°)</label>
+        <input type="number" id="ss-cone" min="0" max="89" step="any"></div>
+      <div class="dlg-row"><label for="ss-range" id="ss-range-label" title="Alcance de la cobertura, medido en línea recta desde la antena. Vacío = el del archivo; nunca pasa de él">Alcance</label>
+        <input type="number" id="ss-range" min="0" step="any"></div>
+      <div class="dlg-row"><span>Color del contorno</span><button type="button" class="color-btn" id="ss-color"></button></div>
+      <div class="dlg-row"><span>Opacidad del contorno</span><input type="range" id="ss-stroke-opacity" min="0" max="1" step="0.05"></div>
+      <div class="dlg-row"><span>Color del relleno</span><button type="button" class="color-btn" id="ss-fill-color"></button></div>
+      <div class="dlg-row"><span>Opacidad del relleno</span><input type="range" id="ss-fill-opacity" min="0" max="1" step="0.05"></div>
+      <div class="dlg-row" id="ss-panels-row"><span>Paneles</span>
+        <span class="ss-pair">
+          <button type="button" class="btn" id="ss-open-az" title="Elevación del horizonte frente al azimut, a la distancia que se elija">Horizonte por azimut</button>
+          <button type="button" class="btn" id="ss-open-rad" title="Altitud frente a distancia a lo largo de un azimut, con el nivel y lo cubierto">Línea de vista</button>
+        </span></div>
+    </div>
     </div>
     <div id="style-tab-attrs" class="dlg-tabpanel" role="tabpanel" hidden>
       <p class="dlg-hint" id="style-attrs-empty" hidden></p>
@@ -2911,6 +2963,35 @@
       <button class="btn" id="pf-png" title="Guardar la gráfica, tal como se ve, como imagen PNG">PNG</button>
       <button class="btn" id="pf-csv" title="Guardar los datos de la ruta entera como CSV: distancia, latitud, longitud y la altura de cada serie">CSV</button>
       <span class="pf-hint">Rueda: distancia · Mayús+rueda: altura · arrastrar: desplazar</span>
+    </div>
+  </div>
+</div>
+
+<!-- Cobertura de radar (74-screening-layer.js): dos ventanas flotantes como el
+     perfil de una ruta, sin pie (su único botón es la ×). La primera dibuja
+     la elevación del horizonte frente al azimut a la distancia del
+     deslizador; la segunda, la altitud frente a la distancia a lo largo de un
+     azimut, que elige su deslizador. Unidades: las de Propiedades. -->
+<div id="scr-az-dialog" class="dlg-float" hidden>
+  <div class="dlg-box no-actions">
+    <h2 class="dlg-head"><span class="dlg-title" id="scr-az-title">Horizonte por azimut</span><button type="button" class="dlg-close" id="scr-az-close" title="Cerrar" aria-label="Cerrar">&#215;</button></h2>
+    <div id="scr-az-chart" class="scr-chart" aria-live="polite"></div>
+    <div class="scr-slider">
+      <label for="scr-az-dist">Distancia al horizonte</label>
+      <input type="range" id="scr-az-dist" min="0" max="1" step="1">
+      <b id="scr-az-dist-val">—</b>
+    </div>
+  </div>
+</div>
+<div id="scr-rad-dialog" class="dlg-float" hidden>
+  <div class="dlg-box no-actions">
+    <h2 class="dlg-head"><span class="dlg-title" id="scr-rad-title">Línea de vista</span><button type="button" class="dlg-close" id="scr-rad-close" title="Cerrar" aria-label="Cerrar">&#215;</button></h2>
+    <p class="dlg-hint scr-info" id="scr-rad-info" role="status"></p>
+    <div id="scr-rad-chart" class="scr-chart" aria-live="polite"></div>
+    <div class="scr-slider">
+      <label for="scr-rad-az">Azimut</label>
+      <input type="range" id="scr-rad-az" min="0" max="360" step="0.5">
+      <b id="scr-rad-az-val">—</b>
     </div>
   </div>
 </div>
@@ -3552,6 +3633,7 @@ registerLang("en", "English", {
   "ortofotos COG": "COG orthophotos",
   "servicios ArcGIS": "ArcGIS services",
   "capas de servicios ArcGIS": "ArcGIS service layers",
+  "coberturas de radar": "radar coverages",
   "Esta carpeta no contiene capas.": "This folder contains no layers.",
   "Las capas de un servicio de mapas van con su servicio: no se mueven, copian ni borran por separado.": "The layers of a map service go with their service: they cannot be moved, copied or deleted on their own.",
   "No hay capas cargadas.": "No layers loaded.",
@@ -3647,7 +3729,7 @@ registerLang("en", "English", {
   "«{name}» no está soportado. Formatos admitidos: {importFormats}.": "“{name}” is not supported. Supported formats: {importFormats}.",
   "Carga de «{name}» cancelada.": "Loading of “{name}” canceled.",
   "No se pudo cargar «{name}» ({ext}, {size}): {message}": "Could not load “{name}” ({ext}, {size}): {message}",
-  "KML, KMZ (incl. ortofotos), GPX, JSON (GeoJSON), TopoJSON, shapefiles (.shp con su .dbf y .prj, o en un .zip), ortofotos COG y modelos de elevación (.tif) y carpetas exportadas ({ext})": "KML, KMZ (incl. orthophotos), GPX, JSON (GeoJSON), TopoJSON, shapefiles (.shp with its .dbf and .prj, or in a .zip), COG orthophotos and elevation models (.tif) and exported folders ({ext})",
+  "KML, KMZ (incl. ortofotos), GPX, JSON (GeoJSON), TopoJSON, shapefiles (.shp con su .dbf y .prj, o en un .zip), ortofotos COG y modelos de elevación (.tif), coberturas de radar de PREDICT (.scr) y carpetas exportadas ({ext})": "KML, KMZ (incl. orthophotos), GPX, JSON (GeoJSON), TopoJSON, shapefiles (.shp with its .dbf and .prj, or in a .zip), COG orthophotos and elevation models (.tif), PREDICT radar coverages (.scr) and exported folders ({ext})",
   "«{name}» es una ortofoto ECW, un formato propietario que el navegador no puede leer. Conviértala a COG y suelte el .tif: gdal_translate -of COG -co COMPRESS=JPEG \"{name}\" \"{base}.tif\" (necesita GDAL con soporte ECW; QGIS para Windows lo trae: Ráster › Conversión › Traducir, formato COG).": "“{name}” is an ECW orthophoto, a proprietary format that the browser cannot read. Convert it to COG and drop the .tif: gdal_translate -of COG -co COMPRESS=JPEG \"{name}\" \"{base}.tif\" (needs GDAL with ECW support; QGIS for Windows includes it: Raster › Conversion › Translate, COG format).",
   "KMZ (KML comprimido)": "KMZ (compressed KML)",
   "carpeta exportada de KITE (.kite.json)": "exported KITE folder (.kite.json)",
@@ -3873,6 +3955,7 @@ registerLang("en", "English", {
   "Deje seleccionada una sola medición para editar sus puntos.": "Leave only one measurement selected to edit its points.",
   "Mostrar el perfil ya descargado de esta ruta": "Show the profile already downloaded for this route",
   "Descargar las alturas MDT y MDS a lo largo de la ruta y dibujar su perfil": "Download the DTM and DSM heights along the route and draw its profile",
+  "Alcance ({unit})": "Range ({unit})",
   "y {n} más": "and {n} more",
   "Se borrarán {n} capas: {names}. Se puede deshacer con Ctrl+Z.": "{n} layers will be deleted: {names}. You can undo with Ctrl+Z.",
   "Distancia": "Distance",
@@ -4221,6 +4304,7 @@ registerLang("en", "English", {
   "La vista es más grande de lo que Wikipedia permite buscar: se han buscado los artículos a menos de {distance} del punto.": "The view is larger than Wikipedia can search: articles were searched within {distance} of the point.",
   "No se pudo obtener el resumen de {n} artículo(s) ({reason}): solo llevan el enlace.": "Could not get the summary of {n} article(s) ({reason}): they only carry the link.",
   /* 68-whats-new.js */
+  "Se puede arrastrar un archivo .scr de PREDICT para ver la cobertura de un radar a un nivel de vuelo (FL125 por defecto), con dos paneles: el horizonte por azimut y la línea de vista.": "You can drop a PREDICT .scr file to see a radar's coverage at a flight level (FL125 by default), with two panels: the horizon by azimuth and the line of sight.",
   "Vista 3D (botón «3D» del visor o Mayús+3): las capas activas a su altitud sobre el relieve del terreno, para mirar, sin editar.": "3D view («3D» button on the map, or Shift+3): the layers that are on, at their altitude over the terrain relief, for looking at, not editing.",
   "Se ve la leyenda de un KML o KMZ (la imagen fija en la pantalla del visor, un ScreenOverlay), que antes se perdía sin avisar.": "The legend of a KML or KMZ (the image fixed to the viewer's screen, a ScreenOverlay) is now shown; it used to be dropped without a word.",
   "Se pueden ver los GeoTIFF que definen su propia proyección (estereográfica, Lambert, Albers…) en vez de nombrar un código EPSG, como los que abre Google Earth.": "GeoTIFF files that define their own projection (stereographic, Lambert, Albers…) instead of naming an EPSG code, like the ones Google Earth opens, can now be shown.",
@@ -4379,6 +4463,24 @@ registerLang("en", "English", {
   "los ángulos centrales de un azimut no pueden decrecer": "the central angles of an azimuth cannot decrease",
   "altura fuera de rango": "height out of range",
   "registros de más tras el último azimut": "extra records after the last azimuth",
+  /* 74-screening-layer.js */
+  "el archivo ya no está en el almacenamiento del navegador": "the file is no longer in the browser's storage",
+  "No se pudo leer la cobertura «{name}»: {message}": "Could not read the coverage «{name}»: {message}",
+  "Cobertura": "Coverage",
+  "pesa {size} y el tope es {max}": "it weighs {size} and the limit is {max}",
+  "añadir cobertura de radar": "add radar coverage",
+  "Cobertura {site}": "{site} coverage",
+  "«{name}»: radar {site}, {az} azimuts, alcance {range}, antena a {alt}; se muestra {fl}. Guardada en el navegador ({size}).": "«{name}»: radar {site}, {az} azimuths, range {range}, antenna at {alt}; showing {fl}. Saved in the browser ({size}).",
+  "Radar {site}: {az} azimuts, alcance {range}, antena a {alt}, k = {k}.": "Radar {site}: {az} azimuths, range {range}, antenna at {alt}, k = {k}.",
+  "No se pudo leer el archivo: {message}": "Could not read the file: {message}",
+  "{what}: {name}": "{what}: {name}",
+  "Azimut (°)": "Azimuth (°)",
+  "Elevación (°)": "Elevation (°)",
+  "Altitud ({unit})": "Altitude ({unit})",
+  "sin cobertura": "no coverage",
+  "Azimut {az}° · {fl} ({alt}) · cubierto: {covered}": "Azimuth {az}° · {fl} ({alt}) · covered: {covered}",
+  "Horizonte por azimut": "Horizon by azimuth",
+  "Línea de vista": "Line of sight",
   /* index.html */
   "KITE Local — KML Interactive Tree Explorer": "KITE Local — KML Interactive Tree Explorer",
   "KITE Local": "KITE Local",
@@ -4419,6 +4521,10 @@ registerLang("en", "English", {
   "Centro": "Center",
   "Orientación": "Bearing",
   "Perfil del terreno": "Terrain profile",
+  "Nivel de vuelo (FL)": "Flight level (FL)",
+  "Cono de silencio (°)": "Cone of silence (°)",
+  "Alcance": "Range",
+  "Paneles": "Panels",
   "Cancelar": "Cancel",
   "Atajos de teclado": "Keyboard shortcuts",
   "Navegación": "Navigation",
@@ -4641,6 +4747,8 @@ registerLang("en", "English", {
   "PNG": "PNG",
   "CSV": "CSV",
   "Rueda: distancia · Mayús+rueda: altura · arrastrar: desplazar": "Wheel: distance · Shift+wheel: height · drag: pan",
+  "Distancia al horizonte": "Distance to the horizon",
+  "Azimut": "Azimuth",
   "Puntos de la capa": "Points of the layer",
   "Modo de altitud": "Altitude mode",
   "Sobre el nivel del mar (AMSL)": "Above sea level (AMSL)",
@@ -4690,6 +4798,10 @@ registerLang("en", "English", {
   "Mostrar / ocultar navegación": "Show / hide navigation",
   "Volver al mapa 2D (Mayús+3)": "Back to the 2D map (Shift+3)",
   "Exageración vertical: ×1 es la escala real": "Vertical exaggeration: ×1 is true scale",
+  "Semiángulo del cono de silencio, medido desde la vertical de la antena. 0 = sin cono": "Half-angle of the cone of silence, measured from the antenna's vertical. 0 = no cone",
+  "Alcance de la cobertura, medido en línea recta desde la antena. Vacío = el del archivo; nunca pasa de él": "Range of the coverage, measured in a straight line from the antenna. Empty = the file's own; it never goes beyond it",
+  "Elevación del horizonte frente al azimut, a la distancia que se elija": "Elevation of the horizon against azimuth, at the distance you choose",
+  "Altitud frente a distancia a lo largo de un azimut, con el nivel y lo cubierto": "Altitude against distance along an azimuth, with the level and what is covered",
   "Notación anterior": "Previous notation",
   "Notación siguiente": "Next notation",
   "Intercambiar origen y destino": "Swap origin and destination",
@@ -4710,6 +4822,7 @@ registerLang("en", "English", {
   "Árbol de capas": "Layer tree",
   "Buscar capas y carpetas…": "Search layers and folders…",
   "Volver al mapa 2D": "Back to the 2D map",
+  "Nivel de vuelo": "Flight level",
   "Elegir color": "Choose color",
   "Unidad de la altura de origen": "Unit of the origin height",
   "Unidad de la altura de destino": "Unit of the target height",
@@ -6210,7 +6323,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202612092233";
+const BUILD = "202612100010";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -8551,7 +8664,8 @@ function toggleOne(li) {
    fuera de una selección                                              */
 const KIND_LABEL = { marker: tr("marcadores"), polygon: tr("pol\u00EDgonos"), measure: tr("mediciones"),
   elevGrid: tr("cuadr\u00EDculas de elevaci\u00F3n"), imageOverlay: tr("ortofotos"), screenOverlay: tr("leyendas"), cog: tr("ortofotos COG"),
-  arcgis: tr("servicios ArcGIS"), arcgisLayer: tr("capas de servicios ArcGIS") };
+  arcgis: tr("servicios ArcGIS"), arcgisLayer: tr("capas de servicios ArcGIS"),
+  screening: tr("coberturas de radar") };
 
 /* Selecciona de una vez todas las capas de la rama que cuelga de un
    contenedor. Como solo pueden convivir capas del mismo tipo en la
@@ -8958,7 +9072,7 @@ function focusOnNode(li) {
   const b = subtreeBounds(li);
   if (!b.isValid()) { navMessage(tr("Esta capa no tiene geometr\u00EDa que enfocar.")); return; }
   const kind = styleKind(li);
-  if (kind === "polygon" || kind === "measure" || kind === "elevGrid" || kind === "cog" || kind === "arcgis") fitBoundsFramed(b);
+  if (kind === "polygon" || kind === "measure" || kind === "elevGrid" || kind === "cog" || kind === "arcgis" || kind === "screening") fitBoundsFramed(b);
   else map.setView(b.getCenter(), CFG.FOCUS_ZOOM);
 }
 
@@ -10488,7 +10602,7 @@ const DB_VERSION = 5;  /* esquema de la base: almacenes "tree", "rasters" y
                           el usuario: un "root" v8 con todo en línea se
                           sigue leyendo tal cual, sin transformar nada, y
                           el primer guardado lo reparte.                 */
-const TREE_SCHEMA = 10; /* formato del árbol serializado. Subir solo cuando
+const TREE_SCHEMA = 11; /* formato del árbol serializado. Subir solo cuando
                           cambie el formato; un árbol guardado con otra
                           versión se descarta al leer.
                           v2: los nodos de capa admiten `mstyle` (estilo de
@@ -10549,7 +10663,15 @@ const TREE_SCHEMA = 10; /* formato del árbol serializado. Subir solo cuando
                           árbol v9 (y v8, v7) se lee tal cual porque solo se
                           AÑADE un tipo, y se sube para que una instancia
                           anterior rechace un árbol con leyendas en vez de
-                          leer un nodo que no conoce. */
+                          leer un nodo que no conoce.
+                          v11: new node type "screening" (a PREDICT coverage:
+                          the .scr file lives in the "rasters" store like a
+                          COG, the node keeps its id, level, cone angle,
+                          azimuth, distance and style; see 74-screening-layer.js).
+                          SIXTH deliberate exception, same shape as v8 to v10:
+                          a v10 tree (and v9, v8, v7) is read AS IS because
+                          only a type is added, and it is raised so that an
+                          older instance rejects a tree with coverages. */
 const DB_TREE = "tree";
 const DB_RASTERS = "rasters";
 const DB_SEGMENTS = "segments";
@@ -12054,9 +12176,9 @@ async function dbLoadTree() {
        las otras dos.                                                  */
     rqVals.onsuccess = () => {
       const segs = new Map(keys.map((k, i) => [k, rqVals.result[i]]));
-      /* v9, v8 y v7 se leen tal cual: ya son un v10 válido, solo se han ido
-         añadiendo tipos de nodo (ver TREE_SCHEMA v8, v9 y v10)         */
-      if (rec && (rec.v === TREE_SCHEMA || rec.v === 9 || rec.v === 8 || rec.v === 7)) nodes = rec.nodes;
+      /* v10, v9, v8 and v7 are read AS IS: they are already a valid v11, only
+         node types have been added (see TREE_SCHEMA v8 to v11)          */
+      if (rec && (rec.v === TREE_SCHEMA || rec.v === 10 || rec.v === 9 || rec.v === 8 || rec.v === 7)) nodes = rec.nodes;
       /* Excepción deliberada (ver TREE_SCHEMA v7): un árbol v6 no se
          descarta, se sube en silencio. scheduleSave() lo dejará ya en
          v7 en cuanto el árbol restaurado sufra cualquier mutación.  */
@@ -12132,6 +12254,7 @@ function serializeNode(li) {
     const c = li._cog;
     return [{ ...base, t: "cog", rasterId: c.rasterId, box: c.box, opacity: c.opacity }];
   }
+  if (li._screening) return [{ ...base, t: "screening", ...scrSerialize(li._screening) }];
   /* Un servicio ArcGIS y sus capas son contenedores con forma propia: van
      ANTES de la rama de carpeta, que los guardaría como una carpeta más. */
   if (li._arcgisLayer) {
@@ -12291,6 +12414,9 @@ function serializePendingRecords(records) {
       return { name: rec.name, checked: rec.checked, t: "cog",
                 rasterId: rec.rasterId, box: rec.box, opacity: rec.opacity };
     }
+    if (rec.t === "screening") {
+      return { name: rec.name, checked: rec.checked, t: "screening", ...scrSerialize(rec.st) };
+    }
     /* Explícitos: lo que no se reconozca cae en el último caso, el de
        una ortofoto de KMZ, y un servicio saldría estropeado.          */
     if (rec.t === "arcgis") {
@@ -12379,15 +12505,16 @@ function downloadBlob(blob, fileName) {
   navMessage(tr("Descargado \u00AB{download}\u00BB.", { download: fileName }), { tone: "info" }); /* confirma lo pedido: notificación, no alerta */
 }
 
-/* Quita los nodos "cog" de unos registros serializados, a cualquier
-   profundidad, y dice cuáles eran. Un .kite.json o el portapapeles
-   del sistema llevan el árbol en texto: los bytes de una ortofoto
-   (cientos de MB) no caben ahí, y una referencia a un almacén de ESTE
-   navegador no sirve en otro. PURA.                                  */
+/* Quita los nodos "cog" (y las coberturas de radar, "screening", con el
+   mismo problema) de unos registros serializados, a cualquier profundidad,
+   y dice cuáles eran. Un .kite.json o el portapapeles del sistema llevan
+   el árbol en texto: los bytes de una ortofoto (cientos de MB) no caben
+   ahí, y una referencia a un almacén de ESTE navegador no sirve en otro.
+   PURA.                                                              */
 function withoutCogNodes(nodes) {
   const left = [];
   const strip = list => list.flatMap(n => {
-    if (n.t === "cog") { left.push(n.name); return []; }
+    if (n.t === "cog" || n.t === "screening") { left.push(n.name); return []; }
     return n.children ? [{ ...n, children: strip(n.children) }] : [n];
   });
   return { nodes: strip(nodes), left };
@@ -12416,7 +12543,7 @@ async function importTreeExport(doc, fileName, insertBefore, dropTargetUl = null
      un .kite.json exportado por una v6 se sube en silencio en vez de
      rechazarse.                                                      */
   if (doc.schema === 6) upgradeMeasuresV6(doc.nodes);
-  else if (doc.schema !== TREE_SCHEMA && doc.schema !== 9 && doc.schema !== 8 && doc.schema !== 7) { /* v9 = v10 sin leyendas; v8 = v9 sin servicios ArcGIS; v7 = v8 sin COG */
+  else if (doc.schema !== TREE_SCHEMA && doc.schema !== 10 && doc.schema !== 9 && doc.schema !== 8 && doc.schema !== 7) { /* v10 = v11 without coverages; v9 = v10 sin leyendas; v8 = v9 sin servicios ArcGIS; v7 = v8 sin COG */
     throw new Error(tr("formato de \u00E1rbol v{schema}, incompatible con el actual v{treeSchema}", { schema: doc.schema, treeSchema: TREE_SCHEMA }));
   }
   if (!doc.nodes.length) throw new Error(tr("el archivo no contiene ning\u00FAn nodo"));
@@ -12601,7 +12728,7 @@ async function wipeAllData() {
 }
 
 /* ---------- Reconstrucción del árbol desde el almacenamiento ---------- */
-const LEAF_RECORD_TYPES = new Set(["layer", "measure", "elevGrid", "imageOverlay", "screenOverlay", "cog"]);
+const LEAF_RECORD_TYPES = new Set(["layer", "measure", "elevGrid", "imageOverlay", "screenOverlay", "cog", "screening"]);
 function countLayers(nodes) {
   let n = 0;
   for (const x of nodes) {
@@ -12742,6 +12869,10 @@ async function buildRecordsFromStorage(nodes, prog, opts = {}) {
       /* Un registro ajeno (un .kite.json manipulado) que no pasa la
          validación se descarta: no hay nada que dibujar con él.    */
       const rec = buildCogRecord(n);
+      if (rec) out.push(rec);
+    } else if (n.t === "screening") {
+      /* A tampered record (bad id) is dropped: nothing to draw with it */
+      const rec = buildScreeningRecord(n);
       if (rec) out.push(rec);
     } else if (n.t === "layer") {
       const rec = { t: "layer", name: n.name, checked: !!n.checked, style: n.style || null,
@@ -12884,6 +13015,12 @@ async function materializeRecords(records, parentUl, only = null) {
       const li = makeNode({ name: rec.name, layer: rec._layer, styleable: true, checked: !!rec.checked });
       rec._li = li;
       li._cog = { rasterId: rec.rasterId, box: rec.box, opacity: rec.opacity };
+      put(li, rec);
+    } else if (rec.t === "screening") {
+      const li = makeNode({ name: rec.name, layer: rec._layer, styleable: true, checked: !!rec.checked });
+      rec._li = li;
+      li._screening = rec.st;
+      rec._layer._name = rec.name;
       put(li, rec);
     } else if (rec.t === "arcgis" || rec.t === "arcgisLayer") {
       await materializeArcgisRecord(rec, parentUl, put);
@@ -13538,6 +13675,13 @@ async function handleDroppedFiles(files, insertBefore, dropTargetUl = null) {
         scheduleSave();
         continue;
       }
+      else if (ext === "scr") {
+        /* A PREDICT screening file: a radar coverage, a node of its own with
+           the file kept in the store (like a COG)                        */
+        await addScreeningNode(file, insertBefore, dropTargetUl);
+        scheduleSave();
+        continue;
+      }
       else if (ext === "json" || ext === "geojson" || ext === "topojson") {
         content = await file.text();
         /* The JSON family is told apart by its shape, not its extension:
@@ -13591,7 +13735,7 @@ async function handleDroppedFiles(files, insertBefore, dropTargetUl = null) {
 /* Lo que se acepta, dicho igual en todos los avisos que lo enumeran
    (handleDroppedFiles y el diálogo de 🔗).                          */
 const IMPORT_FORMATS = tr("KML, KMZ (incl. ortofotos), GPX, JSON (GeoJSON), TopoJSON, "
-  + "shapefiles (.shp con su .dbf y .prj, o en un .zip), ortofotos COG y modelos de elevaci\u00F3n (.tif) "
+  + "shapefiles (.shp con su .dbf y .prj, o en un .zip), ortofotos COG y modelos de elevaci\u00F3n (.tif), coberturas de radar de PREDICT (.scr) "
   + "y carpetas exportadas ({ext})", { ext: EXPORT_EXT });
 
 /* ECW (el formato del Centro de Descargas del CNIG) no se lee: no hay
@@ -16143,6 +16287,7 @@ function styleKind(li) {
   else if (li._imageOverlay) kind = "imageOverlay";
   else if (li._screenOverlay) kind = "screenOverlay";
   else if (li._cog) kind = "cog";
+  else if (li._screening) kind = "screening";
   else if (li._arcgis) kind = "arcgis";
   else if (li._arcgisLayer) kind = "arcgisLayer";
   else kind = layerKind(nodeLayer(li));
@@ -17892,7 +18037,7 @@ document.addEventListener("click", e => {
   cancelColorPicker();
 });
 for (const id of ["mk-color", "mk-text-color", "pg-color", "pg-fill-color",
-                  "ms-color", "ms-fill-color"]) {
+                  "ms-color", "ms-fill-color", "ss-color", "ss-fill-color"]) {
   document.getElementById(id).addEventListener("click", e => {
     e.preventDefault();
     toggleColorPicker(e.currentTarget);
@@ -19884,6 +20029,8 @@ function styleDialogShows(li) {
    los dos sentidos: marcar el control cuando los nodos no coinciden y
    anotar lo que el usuario toca. `pg-mode` vale por DOS propiedades
    (stroke y fill), así que viaja con nombre propio.                   */
+/* What the properties of a coverage edit (the draft, the mixed marks and what is applied) */
+const SCREENING_PROPS = ["fl", "cone", "range", "color", "strokeOpacity", "fillColor", "fillOpacity"];
 const CONTROL_PROP = {
   "mk-color": "color", "mk-size": "size", "mk-text-size": "textSize",
   "mk-text-color": "textColor", "mk-text-always": "textAlways",
@@ -19892,7 +20039,9 @@ const CONTROL_PROP = {
   "pg-text-always": "textAlways",
   "ms-weight": "weight", "ms-color": "color", "ms-fill-color": "fillColor",
   "ms-fill-opacity": "fillOpacity", "ms-show-labels": "showLabels",
-  "io-opacity": "opacity"
+  "io-opacity": "opacity",
+  "ss-fl": "fl", "ss-fl-range": "fl", "ss-cone": "cone", "ss-range": "range", "ss-color": "color", "ss-stroke-opacity": "strokeOpacity",
+  "ss-fill-color": "fillColor", "ss-fill-opacity": "fillOpacity"
 };
 
 const dlgRowOf = el => el.closest(".dlg-row");
@@ -20036,7 +20185,7 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
      que hay algo debajo: se cierra antes de mostrar el de edición.    */
   hideLayerInfo();
   const kind = styleKind(li);
-  if (kind !== "marker" && kind !== "polygon" && kind !== "measure" && !RASTER_KINDS.has(kind)) {
+  if (kind !== "marker" && kind !== "polygon" && kind !== "measure" && kind !== "screening" && !RASTER_KINDS.has(kind)) {
     navMessage(tr("Esta capa no tiene estilos editables."));
     return;
   }
@@ -20062,6 +20211,7 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
   $id("style-marker").hidden = kind !== "marker";
   $id("style-polygon").hidden = kind !== "polygon";
   $id("style-measure").hidden = kind !== "measure";
+  $id("style-screening").hidden = kind !== "screening";
   /* A KMZ orthophoto, a COG, an ArcGIS service and a KML legend only have opacity: same section */
   $id("style-imageoverlay").hidden = !RASTER_KINDS.has(kind);
   const single = styleTargets.length === 1;
@@ -20216,6 +20366,26 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
         ? tr("Mostrar el perfil ya descargado de esta ruta")
         : tr("Descargar las alturas MDT y MDS a lo largo de la ruta y dibujar su perfil"));
     }
+  } else if (kind === "screening") {
+    const sts = styleTargets.map(t => ({ fl: t._screening.fl, cone: t._screening.cone, range: t._screening.range,
+      color: t._screening.color, strokeOpacity: t._screening.strokeOpacity,
+      fillColor: t._screening.fillColor, fillOpacity: t._screening.fillOpacity }));
+    styleDraft = { ...sts[0] };
+    styleMixed = mixedProps(sts, SCREENING_PROPS);
+    setNumberControl($id("ss-fl"), styleDraft.fl, styleMixed.has("fl"));
+    setValueControl($id("ss-fl-range"), Math.min(styleDraft.fl, SCR_FL_SLIDER_MAX), styleMixed.has("fl"));
+    setNumberControl($id("ss-cone"), styleDraft.cone, styleMixed.has("cone"));
+    /* The range is shown in the distance unit of Propiedades; empty is the file's own */
+    $id("ss-range-label").textContent = tr("Alcance ({unit})", { unit: POLY_UNIT_LABEL[measureUnit] });
+    setNumberControl($id("ss-range"), styleDraft.range > 0 ? +(styleDraft.range / POLY_UNIT_FACTOR[measureUnit]).toFixed(3) : "",
+      styleMixed.has("range"));
+    setColorControl($id("ss-color"), styleDraft.color, styleMixed.has("color"));
+    setValueControl($id("ss-stroke-opacity"), styleDraft.strokeOpacity, styleMixed.has("strokeOpacity"));
+    setColorControl($id("ss-fill-color"), styleDraft.fillColor, styleMixed.has("fillColor"));
+    setValueControl($id("ss-fill-opacity"), styleDraft.fillOpacity, styleMixed.has("fillOpacity"));
+    /* The panels belong to ONE coverage */
+    $id("ss-panels-row").hidden = !single;
+    describeScreening(single ? styleTargets[0] : null);
   } else {
     const ops = styleTargets.map(t => ({ opacity: rasterState(t).opacity }));
     styleDraft = { ...ops[0] };
@@ -20224,7 +20394,8 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
   }
   styleSnapshot = new Map(styleTargets.map(t => [t, {
     mstyle: t._mstyle, style: t._style,
-    opacity: rasterState(t) ? rasterState(t).opacity : undefined
+    opacity: rasterState(t) ? rasterState(t).opacity : undefined,
+    screening: t._screening ? { ...t._screening } : undefined
   }]));
   styleLivePreview = new Set();
   stylePreviewed = false;
@@ -20486,6 +20657,7 @@ function readStyleControls() {
   if (styleKindOpen === "marker") readMarkerControls();
   else if (styleKindOpen === "polygon") readPolygonControls();
   else if (styleKindOpen === "measure") readMeasureControls();
+  else if (styleKindOpen === "screening") readScreeningControls();
   else readImageOverlayControls();
 }
 for (const id of ["mk-size", "mk-text-size", "mk-text-always"]) { /* colours: openColorPicker */
@@ -20583,6 +20755,7 @@ function setMeasureUnit(unit) {
   renderMeasureValues();
   refreshMeasureLabels();
   refreshProfileChart(); /* eje de distancias del perfil, si está abierto */
+  refreshScreeningPanels();
 }
 
 /* Igual que setMeasureUnit, para las altitudes: previsualización en vivo
@@ -20591,6 +20764,7 @@ function setAltitudeUnit(unit) {
   altitudeUnit = unit;
   refreshElevCells();
   refreshProfileChart();
+  refreshScreeningPanels();
 }
 
 /* ---------- Medidas de una medición (solo lectura) ---------- */
@@ -20652,6 +20826,39 @@ function renderMeasureValues() {
     });
   }
 }
+/* A flight level or a cone angle that is not a number is not a value: the
+   field falls back to what the draft has (numOr).                         */
+function readScreeningControls() {
+  /* not numOr: it reads a 0 as empty, and a cone of 0° (none) is a value */
+  const read = (el, fallback) => (el.value !== "" && Number.isFinite(Number(el.value)) ? Number(el.value) : fallback);
+  styleDraft.fl = Math.min(SCR_FL_MAX, Math.max(0, Math.round(read($id("ss-fl"), styleDraft.fl))));
+  styleDraft.cone = Math.min(SCR_CONE_MAX, Math.max(0, read($id("ss-cone"), styleDraft.cone)));
+  const r = $id("ss-range").value;
+  styleDraft.range = r !== "" && Number(r) > 0 && Number.isFinite(Number(r))
+    ? Math.min(SCR_RANGE_MAX, Number(r) * POLY_UNIT_FACTOR[measureUnit]) : 0;
+  styleDraft.color = colorOf($id("ss-color"));
+  styleDraft.strokeOpacity = Number($id("ss-stroke-opacity").value);
+  styleDraft.fillColor = colorOf($id("ss-fill-color"));
+  styleDraft.fillOpacity = Number($id("ss-fill-opacity").value);
+}
+$id("ss-fl").addEventListener("input", () => {
+  if (!styleDraft) return;
+  readScreeningControls();
+  $id("ss-fl-range").value = Math.min(styleDraft.fl, SCR_FL_SLIDER_MAX);
+  schedulePreview();
+});
+$id("ss-fl-range").addEventListener("input", () => {
+  if (!styleDraft) return;
+  $id("ss-fl").value = $id("ss-fl-range").value;
+  readScreeningControls();
+  schedulePreview();
+});
+for (const id of ["ss-cone", "ss-range", "ss-stroke-opacity", "ss-fill-opacity"]) {
+  $id(id).addEventListener("input", () => { if (styleDraft) { readScreeningControls(); schedulePreview(); } });
+}
+/* The two panels open on the (single) coverage of the dialog; the dialog stays */
+$id("ss-open-az").addEventListener("click", () => { if (styleTargets.length === 1) openScreeningAzimuth(styleTargets[0]); });
+$id("ss-open-rad").addEventListener("click", () => { if (styleTargets.length === 1) openScreeningRadial(styleTargets[0]); });
 function readImageOverlayControls() {
   styleDraft.opacity = Number($id("io-opacity").value);
 }
@@ -20734,6 +20941,12 @@ function applyDraftToTargets() {
       t._measure.style = t._style; /* el registro pendiente lo serializa desde aquí */
       setMeasureLabelsVisible(t._measure, t._style.showLabels);
     }
+  } else if (styleKindOpen === "screening") {
+    const pick = draftProps(SCREENING_PROPS);
+    for (const t of styleTargets) {
+      Object.assign(t._screening, styleSnapshot.get(t).screening, pick);
+      nodeLayer(t).update();
+    }
   } else {
     const pick = draftProps(["opacity"]);
     for (const t of styleTargets) {
@@ -20772,6 +20985,9 @@ function restoreStyleSnapshot() {
       applyPolygonStyle(t);
       t._measure.style = t._style;
       setMeasureLabelsVisible(t._measure, normalizePathStyle(t._style).showLabels !== false);
+    } else if (styleKindOpen === "screening") {
+      Object.assign(t._screening, snap.screening);
+      nodeLayer(t).update();
     } else {
       rasterState(t).opacity = snap.opacity;
       const layer = nodeLayer(t);
@@ -22053,6 +22269,7 @@ document.addEventListener("keydown", e => {
   if (!descDialog.hidden) { hideLayerInfo({ dismiss: true }); return; }
   if (!geocalcDialog.hidden) { toggleGeocalcDialog(); return; }
   if (!profileDialog.hidden) { closeProfileDialog(); return; }
+  if (isScreeningPanelOpen()) { closeScreeningPanels(); return; }
   if (!colorPicker.hidden) { cancelColorPicker(); return; }
   if (!iconPicker.hidden) { cancelIconPicker(); return; }
   if (!mobileDialog.hidden) { closeMobileNotice("nav"); return; }
@@ -23464,7 +23681,7 @@ function collectAttrRows(root) {
       if (ul) for (const child of ul.children) fromLi(child);
       return;
     }
-    if (li._measure || li._elevGrid || li._imageOverlay || li._screenOverlay || li._cog || li._arcgis || li._arcgisLayer) return;
+    if (li._measure || li._elevGrid || li._imageOverlay || li._screenOverlay || li._cog || li._screening || li._arcgis || li._arcgisLayer) return;
     rows.push({ name: li._name, props: layerProperties(nodeLayer(li)), li });
   };
   fromLi(root);
@@ -28884,7 +29101,7 @@ function orphanRasterIds(nodeLists, storedIds) {
   const used = new Set();
   const walk = list => {
     for (const n of list || []) {
-      if (n.t === "cog") used.add(n.rasterId);
+      if (n.t === "cog" || n.t === "screening") used.add(n.rasterId);
       if (n.children) walk(n.children);
     }
   };
@@ -30861,6 +31078,7 @@ async function queryWikipediaAt(latlng) {
      has no entry).                                                     */
 const WHATS_NEW = [
   { version: "next", items: [
+    N_("Se puede arrastrar un archivo .scr de PREDICT para ver la cobertura de un radar a un nivel de vuelo (FL125 por defecto), con dos paneles: el horizonte por azimut y la línea de vista."),
     N_("Vista 3D (botón «3D» del visor o Mayús+3): las capas activas a su altitud sobre el relieve del terreno, para mirar, sin editar.")
   ] },
   { version: "2.10.0", items: [
@@ -32327,7 +32545,7 @@ function showLayerInfoAndBlink(li) { showLayerInfo(li); blinkLayer(li); }
 function editPropertiesAndBlink(li) { openStyleDialog(li); blinkLayer(li); }
 /* Mismo criterio que usa openStyleDialog para rechazar una capa sin
    estilos editables (carpetas, cuadrículas de elevación…).            */
-const STYLE_EDITABLE_KINDS = new Set(["marker", "polygon", "measure", "imageOverlay", "screenOverlay", "cog", "arcgis"]);
+const STYLE_EDITABLE_KINDS = new Set(["marker", "polygon", "measure", "imageOverlay", "screenOverlay", "cog", "arcgis", "screening"]);
 
 /* Ítems de UNA capa: ir al nodo, mostrar propiedades si tiene algo que
    enseñar (igual criterio que el botón ℹ de la fila), y editar
@@ -33750,7 +33968,567 @@ function scrRingsLatLng(rings, M, maxEdgeM = 10 * SCR_NM) {
   }
   return out;
 }
+/* ---------- What the two panels draw ---------- */
+
+/* Elevation angle (degrees above the radar's local horizontal) of the lowest
+   visible point of azimuth j at ground distance d: the horizon the radar
+   sees there. It is the GEOMETRIC angle in the k-sphere plane (no extra
+   refraction: the k factor is already in the radii), and negative when the
+   lowest visible point is below the antenna. null beyond the wall.        */
+function scrElevationAngle(M, j, d) {
+  const alt = scrMinAltitude(M, j, d);
+  if (alt === null) return null;
+  const R = M.R[j], c = d / R, r = R + alt;
+  return Math.atan2(r * Math.cos(c) - (R + M.hA), r * Math.sin(c)) * 180 / Math.PI;
+}
+
+/* The horizon at ground distance d for every azimuth: Float64Array of
+   elevation angles, NaN where there is no profile (beyond the wall).      */
+function scrHorizon(M, d) {
+  const out = new Float64Array(M.count);
+  for (let j = 0; j < M.count; j++) {
+    const e = scrElevationAngle(M, j, d);
+    out[j] = e === null ? NaN : e;
+  }
+  return out;
+}
+
+/* The profile of azimuth j as a curve of ground distance and altitude (both
+   metres): the straight chords between its nodes in the Cartesian plane,
+   each cut into pieces of at most `maxPieceM` of ground distance so that
+   the bend a sight line has in (d, h) shows. Starts at the antenna.       */
+function scrRadialProfile(M, j, maxPieceM = 2000) {
+  const R = M.R[j], p0 = M.pOff[j], p1 = M.pOff[j + 1], d = [], h = [];
+  const put = (x, y) => { d.push(R * Math.atan2(x, y)); h.push(Math.hypot(x, y) - R); };
+  put(M.x[p0], M.y[p0]);
+  for (let p = p0; p + 1 < p1; p++) {
+    const n = Math.max(1, Math.min(200, Math.ceil(R * (M.c[p + 1] - M.c[p]) / maxPieceM)));
+    for (let s = 1; s <= n; s++) {
+      const t = s / n;
+      put(M.x[p] + (M.x[p + 1] - M.x[p]) * t, M.y[p] + (M.y[p + 1] - M.y[p]) * t);
+    }
+  }
+  return { d, h };
+}
+
+/* Azimuth index of an angle in degrees (nearest block, wrapping) */
+function scrAzimuthIndex(M, azDeg) {
+  const j = Math.round(((azDeg % 360) + 360) % 360 / M.step);
+  return j % M.count;
+}
+
 /* ===== end of PREDICT screening files ===== */
+/* ===== PREDICT screening: the node, its layer and the two panels (runtime) =====
+
+   The pure core is `73-screening.js` (parser, coverage, rings). This file puts
+   it on the map: a `screening` node whose file is kept as a Blob in the
+   `rasters` store (like a COG, see 64-cog.js), a Leaflet polygon that redraws
+   when the flight level or the cone change, and the two floating panels (the
+   horizon by azimuth and the sight line along one azimuth). Rules and
+   decisions: .claude/rules/screening.md.
+
+   Names start with `scr`/`SCR_` like the core (the static check refuses a name
+   declared twice).                                                          */
+
+const SCR_FL_DEFAULT = 125;       /* what a new coverage shows (requested)      */
+const SCR_FL_SLIDER_MAX = 450;    /* the slider stops here; the field does not  */
+const SCR_FL_MAX = 1000;          /* ... but even the field has a bound         */
+const SCR_CONE_MAX = 89;          /* half-angle from the vertical               */
+const SCR_DIST_DEFAULT = 100 * SCR_NM;
+const SCR_DIST_MAX = 2000 * SCR_NM;
+const SCR_ID_RE = /^[0-9a-f]{32}$/;
+const SCR_HEX_RE = /^#[0-9a-fA-F]{6}$/;
+const SCR_QUOTA_MARGIN = 0.95;
+const SCR_RANGE_MAX = 2000 * SCR_NM;
+const SCR_STYLE_DEFAULT = { color: "#2e7d32", fillColor: "#2e7d32", weight: 2, strokeOpacity: 1, fillOpacity: 0.25 };
+
+/* The editable state of a coverage, from what was saved or dropped. It is
+   foreign input (IndexedDB, a pasted tree): a bad id drops the node, a bad
+   value falls back to its default. PURE.                                   */
+function scrValidState(n) {
+  if (!n || typeof n.rasterId !== "string" || !SCR_ID_RE.test(n.rasterId)) return null;
+  const num = (v, lo, hi, dflt) => (Number.isFinite(v) && v >= lo && v <= hi ? v : dflt);
+  return {
+    rasterId: n.rasterId,
+    fl: Number.isInteger(n.fl) && n.fl >= 0 && n.fl <= SCR_FL_MAX ? n.fl : SCR_FL_DEFAULT,
+    cone: num(n.cone, 0, SCR_CONE_MAX, 0),
+    range: num(n.range, 0, SCR_RANGE_MAX, 0),            /* slant metres; 0 = the file's own range */
+    az: num(n.az, 0, 360, 0) % 360,
+    dist: num(n.dist, 0, SCR_DIST_MAX, SCR_DIST_DEFAULT),
+    color: SCR_HEX_RE.test(n.color) ? n.color : SCR_STYLE_DEFAULT.color,
+    fillColor: SCR_HEX_RE.test(n.fillColor) ? n.fillColor : SCR_STYLE_DEFAULT.fillColor,
+    strokeOpacity: num(n.strokeOpacity, 0, 1, SCR_STYLE_DEFAULT.strokeOpacity),
+    weight: num(n.weight, 0.5, 10, SCR_STYLE_DEFAULT.weight),
+    fillOpacity: num(n.fillOpacity, 0, 1, SCR_STYLE_DEFAULT.fillOpacity)
+  };
+}
+
+/* Leaflet path options of a coverage: `color`/`strokeOpacity` are the outline */
+const scrPathOptions = st => ({
+  color: st.color, weight: st.weight, opacity: st.strokeOpacity, fill: true, fillColor: st.fillColor,
+  fillOpacity: st.fillOpacity
+});
+
+/* The range a coverage uses (slant metres): the one the user typed, never
+   beyond what the file has profiles for, or the file's own.                */
+const scrRangeOf = (st, M) => (st.range > 0 ? Math.min(st.range, M.rangeM) : M.rangeM);
+
+/* A flight level as the user reads it: «FL125 (12 500 ft)» */
+const scrFlLabel = fl => `FL${fl}`;
+
+/* ---------- The model of a file, once per session and id ---------- */
+const scrModels = new Map();
+function scrModelFor(id) {
+  let p = scrModels.get(id);
+  if (!p) {
+    p = (async () => {
+      const rec = await dbGetRaster(id);
+      if (!rec || !rec.blob) throw new Error(tr("el archivo ya no está en el almacenamiento del navegador"));
+      return scrPrepare(parseScreening(await rec.blob.text()));
+    })();
+    p.catch(() => scrModels.delete(id));
+    scrModels.set(id, p);
+  }
+  return p;
+}
+
+/* ---------- The layer ----------
+   One polygon with all the rings of the level (the canvas fills with the
+   even-odd rule, so the holes come out right). It starts EMPTY: the model is
+   read from the store when the layer reaches the map, and again whenever the
+   level or the cone change. `_st` is shared with the tree row (`li._screening`),
+   so the dialog edits one object.                                           */
+const ScreeningLayer = L.Polygon.extend({
+  initialize(st) {
+    L.Polygon.prototype.initialize.call(this, [], scrPathOptions(st));
+    this._st = st;
+    this._seq = 0;
+    this._box = null;
+  },
+  onAdd(map) {
+    L.Polygon.prototype.onAdd.call(this, map);
+    this.refresh();
+  },
+  /* An empty level has no polygon: the box of its range still lets the
+     magnifier and «Ir al nodo» find the radar.                          */
+  getBounds() {
+    const b = L.Polygon.prototype.getBounds.call(this);
+    return b.isValid() || !this._box ? b : this._box;
+  },
+  refresh: async function () {
+    if (!this._map) return;
+    const seq = ++this._seq, st = this._st;
+    let M;
+    try {
+      M = await scrModelFor(st.rasterId);
+    } catch (err) {
+      if (seq === this._seq && !this._warned) {
+        this._warned = true;
+        navMessage(tr("No se pudo leer la cobertura «{name}»: {message}",
+          { name: this._name || tr("Cobertura"), message: err.message }), { sticky: true });
+      }
+      return;
+    }
+    if (seq !== this._seq || !this._map) return;
+    const H = scrLevelMetres(st.fl);
+    const rings = scrRingsLatLng(scrRings(scrCoverage(M, H, { coneDeg: st.cone, rangeM: scrRangeOf(st, M) })), M);
+    this._box = scrRangeBox(M);
+    this.setLatLngs(rings);
+    this.setStyle(scrPathOptions(st));
+    scrAfterRefresh(this, M);
+  },
+  /* A style or a level changed: redraw from the shared state */
+  update() { this.refresh(); }
+});
+
+/* The square that holds the range circle of the radar (for the magnifier) */
+function scrRangeBox(M) {
+  const dLat = M.rangeM / 111320;
+  const dLon = dLat / Math.max(0.01, Math.cos(M.lat * Math.PI / 180));
+  return L.latLngBounds([M.lat - dLat, M.lon - dLon], [M.lat + dLat, M.lon + dLon]);
+}
+
+/* ---------- The record and the node ---------- */
+
+/* A `screening` record from what was saved (or null if it is not valid) */
+function buildScreeningRecord(n) {
+  const st = scrValidState(n);
+  if (!st) return null;
+  const layer = new ScreeningLayer(st);
+  layer._name = String(n.name || tr("Cobertura"));
+  if (n.checked) layer.addTo(rootGroup);
+  return { t: "screening", name: layer._name, checked: !!n.checked, st, _layer: layer };
+}
+
+/* The serialized form of a node or of a pending record */
+const scrSerialize = st => ({ rasterId: st.rasterId, fl: st.fl, cone: st.cone, range: st.range, az: st.az, dist: st.dist,
+  color: st.color, fillColor: st.fillColor, strokeOpacity: st.strokeOpacity, weight: st.weight, fillOpacity: st.fillOpacity });
+
+/* A .scr dropped on the panel: it is parsed BEFORE copying anything (a file
+   that cannot be read uses no quota and leaves no node), then copied to the
+   store and added as one more node, undoable.                              */
+async function addScreeningNode(file, insertBefore, dropTargetUl) {
+  try {
+    return await addScreeningNodeSteps(file, insertBefore, dropTargetUl);
+  } finally {
+    progress.hide();
+  }
+}
+async function addScreeningNodeSteps(file, insertBefore, dropTargetUl) {
+  if (file.size > SCR_MAX_BYTES) {
+    throw new Error(tr("pesa {size} y el tope es {max}", { size: fmtBytes(file.size), max: fmtBytes(SCR_MAX_BYTES) }));
+  }
+  progress.indet(tr("Comprobando {name}…", { name: file.name }));
+  await yieldFrame();
+  const M = scrPrepare(parseScreening(await file.text()));
+  if (navigator.storage && navigator.storage.estimate) {
+    const { usage = 0, quota = 0 } = await navigator.storage.estimate();
+    if (quota && usage + file.size > quota * SCR_QUOTA_MARGIN) {
+      throw new Error(tr("no cabe en el almacenamiento del navegador (ocupa {size}; quedan unos {left})",
+        { size: fmtBytes(file.size), left: fmtBytes(Math.max(0, quota * SCR_QUOTA_MARGIN - usage)) }));
+    }
+  }
+  progress.indet(tr("Guardando {name} en el navegador…", { name: file.name }));
+  await yieldFrame();
+  const id = newStoreId();
+  try {
+    await dbPutRaster(id, { blob: file, name: file.name, size: file.size });
+  } catch (err) {
+    const full = err && err.name === "QuotaExceededError";
+    throw new Error(full ? tr("no cabe en el almacenamiento del navegador")
+      : tr("no se pudo guardar en el navegador ({reason})", { reason: err && err.message || err }));
+  }
+  scrModels.set(id, Promise.resolve(M));
+
+  pushUndo(tr("añadir cobertura de radar"));
+  const ul = dropTargetUl || ensureRootUl();
+  const before = new Set(ul.children);
+  const stem = file.name.replace(/\.[^.]*$/, "");
+  const rec = buildScreeningRecord({ name: tr("Cobertura {site}", { site: M.site || stem }), checked: true, rasterId: id });
+  await materializeRecords([rec], ul);
+  const li = rec._li;
+  if (insertBefore && insertBefore.parentElement === ul && !before.has(li)) ul.insertBefore(li, insertBefore);
+  refreshAncestorChecks(li);
+
+  const txt = tr("«{name}»: radar {site}, {az} azimuts, alcance {range}, antena a {alt}; se muestra {fl}. Guardada en el navegador ({size}).",
+    { name: file.name, site: M.site || "?", az: M.count, range: fmtUnitDist(M.rangeM, measureUnit),
+      alt: fmtHeight(M.hA, altitudeUnit), fl: scrFlLabel(rec.st.fl), size: fmtBytes(file.size) });
+  if (M.warnings.length) navMessage(tr("{txt} Atención: {notes}.", { txt, notes: M.warnings.join("; ") }), { sticky: true });
+  else navMessage(txt, { tone: "info" });
+  return li;
+}
+
+/* The line under the level in the dialog: what the file says about the radar.
+   The model is read from the store if it is not in memory yet.            */
+async function describeScreening(li) {
+  const el = document.getElementById("ss-info");
+  el.textContent = "";
+  if (!li) return;
+  try {
+    const M = await scrModelFor(li._screening.rasterId);
+    if (styleTargets[0] !== li) return; /* the dialog moved on */
+    /* the file's own range as the placeholder: an empty field means it */
+    if (!styleMixed.has("range")) $id("ss-range").placeholder = String(+(M.rangeM / POLY_UNIT_FACTOR[measureUnit]).toFixed(3));
+    el.textContent = tr("Radar {site}: {az} azimuts, alcance {range}, antena a {alt}, k = {k}.",
+      { site: M.site || "?", az: M.count, range: fmtUnitDist(M.rangeM, measureUnit),
+        alt: fmtHeight(M.hA, altitudeUnit), k: String(+M.k.toFixed(4)) });
+  } catch (err) {
+    el.textContent = tr("No se pudo leer el archivo: {message}", { message: err.message });
+  }
+}
+
+/* ---------- Panels: what they have in common ----------
+   Both are floating windows like the route profile (63-route-profile.js): an
+   SVG chart that fills the box and is redrawn at its size, a slider under it,
+   and the units of Propiedades (distance and altitude, independent). Only one
+   coverage at a time feeds them (`scrPanelLi`): opening them from another
+   node retargets them.                                                     */
+let scrPanelLi = null;
+const scrChartMargin = { l: 58, r: 18, t: 14, b: 38 };
+
+const scrSvg = (tag, attrs, text) => {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  if (text !== undefined) el.textContent = text;
+  return el;
+};
+
+/* Ticks of an axis with their text, in the unit's factor */
+function scrAxisTicks(min, max, n, factor) {
+  const { ticks, step } = niceTicks(min / factor, max / factor, n);
+  const dec = tickDecimals(step);
+  return ticks.map(t => ({ v: t * factor, text: t.toFixed(dec) }));
+}
+
+/* The state of a panel: its chart box, its model and what it needs to redraw.
+   `draw(ctx)` does the work with {svg, W, H, M, st, plot}.                */
+function scrMakePanel(ids, drawFn) {
+  const dlg = document.getElementById(ids.dialog), box = dlg.querySelector(".dlg-box");
+  const chart = document.getElementById(ids.chart);
+  makeDialogMovable(box);
+  setupDialog(box, { modal: false });
+  const panel = { dlg, box, chart, M: null, frame: null };
+  panel.redraw = () => {
+    if (panel.frame || dlg.hidden) return;
+    panel.frame = requestAnimationFrame(() => { panel.frame = null; panel.paint(); });
+  };
+  panel.paint = () => {
+    if (dlg.hidden || !panel.M || !scrPanelLi || !scrPanelLi._screening) return;
+    const W = chart.clientWidth, H = chart.clientHeight;
+    if (W < 120 || H < 80) return;
+    const svg = scrSvg("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img" });
+    drawFn(svg, W, H, panel.M, scrPanelLi._screening, panel);
+    chart.replaceChildren(svg);
+  };
+  new ResizeObserver(panel.redraw).observe(chart);
+  document.getElementById(ids.close).addEventListener("click", () => panel.close());
+  panel.close = () => {
+    if (dlg.hidden) return;
+    dlg.hidden = true;
+    if (panel.onClose) panel.onClose();
+    releaseFocus();
+  };
+  panel.open = async li => {
+    scrPanelLi = li;
+    panel.M = null;
+    dlg.hidden = false;
+    document.getElementById(ids.title).textContent = tr("{what}: {name}", { what: ids.what(), name: li._name });
+    fitInViewport(box);
+    focusDialog(box);
+    try {
+      panel.M = await scrModelFor(li._screening.rasterId);
+    } catch (err) {
+      navMessage(tr("No se pudo leer la cobertura «{name}»: {message}", { name: li._name, message: err.message }));
+      panel.close();
+      return;
+    }
+    if (panel.onModel) panel.onModel(panel.M, li._screening);
+    panel.redraw();
+  };
+  return panel;
+}
+
+/* Axis frame shared by both charts: returns the plot box and scale functions,
+   draws the grid, the axes and their labels.                                */
+function scrDrawFrame(svg, W, H, xr, yr, xt, yt, xLabel, yLabel) {
+  const m = scrChartMargin, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const sx = x => m.l + (x - xr[0]) / (xr[1] - xr[0]) * pw;
+  const sy = y => m.t + ph - (y - yr[0]) / (yr[1] - yr[0]) * ph;
+  for (const t of xt) {
+    const x = sx(t.v);
+    svg.appendChild(scrSvg("line", { x1: x, y1: m.t, x2: x, y2: m.t + ph, class: "scr-grid" }));
+    svg.appendChild(scrSvg("text", { x, y: m.t + ph + 15, class: "scr-tick", "text-anchor": "middle" }, t.text));
+  }
+  for (const t of yt) {
+    const y = sy(t.v);
+    svg.appendChild(scrSvg("line", { x1: m.l, y1: y, x2: m.l + pw, y2: y, class: "scr-grid" }));
+    svg.appendChild(scrSvg("text", { x: m.l - 6, y: y + 4, class: "scr-tick", "text-anchor": "end" }, t.text));
+  }
+  svg.appendChild(scrSvg("rect", { x: m.l, y: m.t, width: pw, height: ph, class: "scr-axis", fill: "none" }));
+  svg.appendChild(scrSvg("text", { x: m.l + pw / 2, y: H - 6, class: "scr-label", "text-anchor": "middle" }, xLabel));
+  const ly = scrSvg("text", { x: 12, y: m.t + ph / 2, class: "scr-label", "text-anchor": "middle",
+    transform: `rotate(-90 12 ${m.t + ph / 2})` }, yLabel);
+  svg.appendChild(ly);
+  return { sx, sy, pw, ph, left: m.l, top: m.t };
+}
+
+const scrPolyline = (pts, cls) => scrSvg("polyline", { points: pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "), class: cls, fill: "none" });
+
+/* Breaks a series at its holes (NaN) and draws each run */
+function scrDrawRuns(svg, xs, ys, sx, sy, cls) {
+  let run = [];
+  const flush = () => { if (run.length > 1) svg.appendChild(scrPolyline(run, cls)); run = []; };
+  for (let i = 0; i < xs.length; i++) {
+    if (Number.isFinite(ys[i])) run.push([sx(xs[i]), sy(ys[i])]); else flush();
+  }
+  flush();
+}
+
+/* ---------- Panel 1: the horizon by azimuth ----------
+   X azimuth (degrees), Y elevation angle (degrees above the radar's local
+   horizontal) of the lowest point visible at the ground distance of the
+   slider. A gap is where the profile ends before that distance.            */
+function scrDrawAzimuth(svg, W, H, M, st, panel) {
+  const hz = scrHorizon(M, st.dist);
+  const az = Array.from({ length: M.count }, (_, j) => j * M.step);
+  const finite = Array.from(hz).filter(Number.isFinite);
+  let lo = finite.length ? Math.min(...finite) : -1, hi = finite.length ? Math.max(...finite) : 1;
+  const pad = Math.max(0.1, (hi - lo) * 0.08);
+  lo = Math.min(lo, 0) - pad; hi = Math.max(hi, 0) + pad;
+  const f = scrDrawFrame(svg, W, H, [0, 360], [lo, hi], scrAxisTicks(0, 360, Math.max(4, W / 80), 1),
+    scrAxisTicks(lo, hi, Math.max(3, (H - 52) / 36), 1), tr("Azimut (°)"), tr("Elevación (°)"));
+  svg.appendChild(scrSvg("line", { x1: f.left, y1: f.sy(0), x2: f.left + f.pw, y2: f.sy(0), class: "scr-zero" }));
+  scrDrawRuns(svg, az, hz, f.sx, f.sy, "scr-line");
+  /* the azimuth chosen in the other panel */
+  const x = f.sx(st.az);
+  svg.appendChild(scrSvg("line", { x1: x, y1: f.top, x2: x, y2: f.top + f.ph, class: "scr-cursor" }));
+}
+
+/* ---------- Panel 2: the sight line along one azimuth ----------
+   X ground distance (the distance unit), Y altitude AMSL (the altitude
+   unit). The curve is the lowest visible altitude; the covered stretches of
+   the flight level are drawn on its line, with the limits of range and of the
+   cone of silence.                                                          */
+let scrArrow = null;
+function scrDrawRadial(svg, W, H, M, st, panel) {
+  const j = scrAzimuthIndex(M, st.az);
+  const prof = scrRadialProfile(M, j);
+  const rangeM = scrRangeOf(st, M);
+  const Hm = scrLevelMetres(st.fl);
+  const fx = POLY_UNIT_FACTOR[measureUnit], fy = POLY_UNIT_FACTOR[altitudeUnit];
+  /* The x axis stops at the radar's range; the y axis fits what is inside it
+     and leaves out the wall PREDICT closes a short profile with (it would
+     squash everything else). The curve itself is clipped by the frame.     */
+  const dMax = Math.max(Math.min(prof.d[prof.d.length - 1], rangeM), 1);
+  const inside = prof.h.filter((h, i) => prof.d[i] <= dMax && h < SCR_WALL_LIMIT);
+  let lo = Math.min(...inside, M.hA, Hm), hi = Math.max(...inside, M.hA, Hm);
+  const pad = Math.max(10, (hi - lo) * 0.08);
+  lo -= pad; hi += pad;
+  const xr = [0, dMax];
+  const f = scrDrawFrame(svg, W, H, xr, [lo, hi], scrAxisTicks(0, dMax, Math.max(3, W / 90), fx),
+    scrAxisTicks(lo, hi, Math.max(3, (H - 52) / 36), fy),
+    tr("Distancia ({unit})", { unit: POLY_UNIT_LABEL[measureUnit] }), tr("Altitud ({unit})", { unit: POLY_UNIT_LABEL[altitudeUnit] }));
+  const clip = scrSvg("clipPath", { id: "scr-rad-clip" });
+  clip.appendChild(scrSvg("rect", { x: f.left, y: f.top, width: f.pw, height: f.ph }));
+  svg.appendChild(clip);
+  const g = scrSvg("g", { "clip-path": "url(#scr-rad-clip)" });
+  svg.appendChild(g);
+  /* terrain-free profile: area under it, then the line */
+  const pts = prof.d.map((d, i) => [f.sx(d), f.sy(prof.h[i])]);
+  g.appendChild(scrSvg("polygon", { points: [[f.left, f.top + f.ph], ...pts, [pts[pts.length - 1][0], f.top + f.ph]]
+    .map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "), class: "scr-fill" }));
+  g.appendChild(scrPolyline(pts, "scr-line"));
+  /* the level, with what is covered on it */
+  const y = f.sy(Hm);
+  g.appendChild(scrSvg("line", { x1: f.left, y1: y, x2: f.left + f.pw, y2: y, class: "scr-level" }));
+  const cone = scrConeRadius(M.hA, Hm, st.cone);
+  const ivs = scrIntervals(M, j, Hm, rangeM, cone, []);
+  for (const [a, b] of ivs) g.appendChild(scrSvg("line", { x1: f.sx(a), y1: y, x2: f.sx(b), y2: y, class: "scr-covered" }));
+  /* the limits: range along the level and the cone of silence */
+  const maxC = scrMaxAngle(M.R[j], M.hA, Hm, rangeM) * M.R[j];
+  if (maxC > 0) g.appendChild(scrSvg("line", { x1: f.sx(maxC), y1: f.top, x2: f.sx(maxC), y2: f.top + f.ph, class: "scr-limit" }));
+  if (cone > 0) g.appendChild(scrSvg("line", { x1: f.sx(cone), y1: f.top, x2: f.sx(cone), y2: f.top + f.ph, class: "scr-limit" }));
+  /* the antenna */
+  svg.appendChild(scrSvg("circle", { cx: f.sx(0), cy: f.sy(M.hA), r: 4, class: "scr-antenna" }));
+  scrUpdateRadialInfo(M, st, j, Hm, ivs);
+  scrShowArrow(M, j, rangeM);
+}
+
+function scrUpdateRadialInfo(M, st, j, Hm, ivs) {
+  const el = document.getElementById("scr-rad-info");
+  const covered = ivs.length
+    ? ivs.map(([a, b]) => `${fmtUnitDist(a, measureUnit)} – ${fmtUnitDist(b, measureUnit)}`).join("; ")
+    : tr("sin cobertura");
+  el.textContent = tr("Azimut {az}° · {fl} ({alt}) · cubierto: {covered}",
+    { az: (j * M.step).toFixed(2).replace(/\.?0+$/, ""), fl: scrFlLabel(st.fl), alt: fmtHeight(Hm, altitudeUnit), covered });
+}
+
+/* The azimuth drawn on the map (an arrow-less line from the radar to the
+   range), added to the map and not to the tree: it is not a layer of the user */
+function scrShowArrow(M, j, rangeM) {
+  const az = j * M.step, end = scrDirect(M.lat, M.lon, az, rangeM);
+  const pts = [[M.lat, M.lon], end];
+  if (scrArrow) scrArrow.setLatLngs(pts);
+  else scrArrow = L.polyline(pts, { color: "#d50000", weight: 2, dashArray: "6 4", interactive: false }).addTo(map);
+}
+function scrHideArrow() {
+  if (scrArrow) { scrArrow.remove(); scrArrow = null; }
+}
+
+/* ---------- The two dialogs ---------- */
+let scrAzPanel = null, scrRadPanel = null;
+function scrPanels() {
+  if (scrAzPanel) return;
+  scrAzPanel = scrMakePanel({ dialog: "scr-az-dialog", chart: "scr-az-chart", close: "scr-az-close", title: "scr-az-title",
+    what: () => tr("Horizonte por azimut") }, scrDrawAzimuth);
+  scrRadPanel = scrMakePanel({ dialog: "scr-rad-dialog", chart: "scr-rad-chart", close: "scr-rad-close", title: "scr-rad-title",
+    what: () => tr("Línea de vista") }, scrDrawRadial);
+  scrRadPanel.onClose = scrHideArrow;
+  scrWireSliders();
+}
+
+/* The slider of the azimuth panel is the distance; the one of the radial
+   panel is the azimuth. Each one writes the state of the node (it is saved)
+   and redraws the other panel as well: the azimuth marks the first and the
+   distance has no effect on the second.                                     */
+function scrWireSliders() {
+  const dist = document.getElementById("scr-az-dist"), distOut = document.getElementById("scr-az-dist-val");
+  const azs = document.getElementById("scr-rad-az"), azOut = document.getElementById("scr-rad-az-val");
+  dist.addEventListener("input", () => {
+    const st = scrPanelLi && scrPanelLi._screening;
+    if (!st) return;
+    st.dist = Number(dist.value);
+    distOut.textContent = fmtUnitDist(st.dist, measureUnit);
+    scrAzPanel.redraw();
+    scheduleSave();
+  });
+  azs.addEventListener("input", () => {
+    const st = scrPanelLi && scrPanelLi._screening;
+    if (!st) return;
+    st.az = Number(azs.value);
+    azOut.textContent = `${st.az.toFixed(2).replace(/\.?0+$/, "")}°`;
+    scrRadPanel.redraw();
+    scrAzPanel.redraw();
+    scheduleSave();
+  });
+}
+
+/* The sliders' ranges depend on the model: distance up to the farthest node,
+   azimuth over the 360 degrees in steps of the file's.                      */
+function scrSyncSliders(M, st) {
+  const dist = document.getElementById("scr-az-dist"), azs = document.getElementById("scr-rad-az");
+  const dmax = Math.max(1, Math.round(scrFarthest(M)));
+  dist.min = "0"; dist.max = String(dmax); dist.step = String(Math.max(1, Math.round(dmax / 1000)));
+  dist.value = String(Math.min(st.dist, dmax));
+  azs.min = "0"; azs.max = String(360 - M.step); azs.step = String(M.step);
+  azs.value = String(st.az);
+  document.getElementById("scr-az-dist-val").textContent = fmtUnitDist(Number(dist.value), measureUnit);
+  document.getElementById("scr-rad-az-val").textContent = `${st.az.toFixed(2).replace(/\.?0+$/, "")}°`;
+}
+
+/* The ground distance of the farthest node of any azimuth */
+function scrFarthest(M) {
+  let far = 0;
+  for (let j = 0; j < M.count; j++) far = Math.max(far, M.c[M.pOff[j + 1] - 1] * M.R[j]);
+  return far;
+}
+
+function openScreeningAzimuth(li) {
+  scrPanels();
+  scrAzPanel.onModel = (M, st) => scrSyncSliders(M, st);
+  scrAzPanel.open(li);
+}
+function openScreeningRadial(li) {
+  scrPanels();
+  scrRadPanel.onModel = (M, st) => scrSyncSliders(M, st);
+  scrRadPanel.open(li);
+}
+
+/* Called by a layer when it has just been redrawn: the panels showing it
+   follow the level and the cone.                                           */
+function scrAfterRefresh(layer, M) {
+  if (!scrAzPanel) return;
+  if (scrPanelLi && scrPanelLi._screening === layer._st) { scrAzPanel.redraw(); scrRadPanel.redraw(); }
+}
+
+/* A unit changed in Propiedades: the open panels redraw */
+function refreshScreeningPanels() {
+  if (!scrAzPanel) return;
+  if (!scrAzPanel.dlg.hidden && scrPanelLi && scrPanelLi._screening && scrAzPanel.M) {
+    document.getElementById("scr-az-dist-val").textContent = fmtUnitDist(scrPanelLi._screening.dist, measureUnit);
+  }
+  scrAzPanel.redraw();
+  scrRadPanel.redraw();
+}
+
+/* Closes the panels (a deleted node, Escape) */
+function closeScreeningPanels() {
+  if (scrAzPanel) scrAzPanel.close();
+  if (scrRadPanel) scrRadPanel.close();
+}
+const isScreeningPanelOpen = () => !!(scrAzPanel && !scrAzPanel.dlg.hidden) || !!(scrRadPanel && !scrRadPanel.dlg.hidden);
+
+/* ===== end of PREDICT screening runtime ===== */
 /* ================= Arranque: restaurar el árbol guardado ================= */
 (async () => {
   /* El tema antes que nada: con «Automático» el CSS ya acertó sin JS,

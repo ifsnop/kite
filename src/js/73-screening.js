@@ -506,4 +506,53 @@ function scrRingsLatLng(rings, M, maxEdgeM = 10 * SCR_NM) {
   }
   return out;
 }
+/* ---------- What the two panels draw ---------- */
+
+/* Elevation angle (degrees above the radar's local horizontal) of the lowest
+   visible point of azimuth j at ground distance d: the horizon the radar
+   sees there. It is the GEOMETRIC angle in the k-sphere plane (no extra
+   refraction: the k factor is already in the radii), and negative when the
+   lowest visible point is below the antenna. null beyond the wall.        */
+function scrElevationAngle(M, j, d) {
+  const alt = scrMinAltitude(M, j, d);
+  if (alt === null) return null;
+  const R = M.R[j], c = d / R, r = R + alt;
+  return Math.atan2(r * Math.cos(c) - (R + M.hA), r * Math.sin(c)) * 180 / Math.PI;
+}
+
+/* The horizon at ground distance d for every azimuth: Float64Array of
+   elevation angles, NaN where there is no profile (beyond the wall).      */
+function scrHorizon(M, d) {
+  const out = new Float64Array(M.count);
+  for (let j = 0; j < M.count; j++) {
+    const e = scrElevationAngle(M, j, d);
+    out[j] = e === null ? NaN : e;
+  }
+  return out;
+}
+
+/* The profile of azimuth j as a curve of ground distance and altitude (both
+   metres): the straight chords between its nodes in the Cartesian plane,
+   each cut into pieces of at most `maxPieceM` of ground distance so that
+   the bend a sight line has in (d, h) shows. Starts at the antenna.       */
+function scrRadialProfile(M, j, maxPieceM = 2000) {
+  const R = M.R[j], p0 = M.pOff[j], p1 = M.pOff[j + 1], d = [], h = [];
+  const put = (x, y) => { d.push(R * Math.atan2(x, y)); h.push(Math.hypot(x, y) - R); };
+  put(M.x[p0], M.y[p0]);
+  for (let p = p0; p + 1 < p1; p++) {
+    const n = Math.max(1, Math.min(200, Math.ceil(R * (M.c[p + 1] - M.c[p]) / maxPieceM)));
+    for (let s = 1; s <= n; s++) {
+      const t = s / n;
+      put(M.x[p] + (M.x[p + 1] - M.x[p]) * t, M.y[p] + (M.y[p + 1] - M.y[p]) * t);
+    }
+  }
+  return { d, h };
+}
+
+/* Azimuth index of an angle in degrees (nearest block, wrapping) */
+function scrAzimuthIndex(M, azDeg) {
+  const j = Math.round(((azDeg % 360) + 360) % 360 / M.step);
+  return j % M.count;
+}
+
 /* ===== end of PREDICT screening files ===== */

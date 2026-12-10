@@ -1002,6 +1002,8 @@ function styleDialogShows(li) {
    los dos sentidos: marcar el control cuando los nodos no coinciden y
    anotar lo que el usuario toca. `pg-mode` vale por DOS propiedades
    (stroke y fill), así que viaja con nombre propio.                   */
+/* What the properties of a coverage edit (the draft, the mixed marks and what is applied) */
+const SCREENING_PROPS = ["fl", "cone", "range", "color", "strokeOpacity", "fillColor", "fillOpacity"];
 const CONTROL_PROP = {
   "mk-color": "color", "mk-size": "size", "mk-text-size": "textSize",
   "mk-text-color": "textColor", "mk-text-always": "textAlways",
@@ -1010,7 +1012,9 @@ const CONTROL_PROP = {
   "pg-text-always": "textAlways",
   "ms-weight": "weight", "ms-color": "color", "ms-fill-color": "fillColor",
   "ms-fill-opacity": "fillOpacity", "ms-show-labels": "showLabels",
-  "io-opacity": "opacity"
+  "io-opacity": "opacity",
+  "ss-fl": "fl", "ss-fl-range": "fl", "ss-cone": "cone", "ss-range": "range", "ss-color": "color", "ss-stroke-opacity": "strokeOpacity",
+  "ss-fill-color": "fillColor", "ss-fill-opacity": "fillOpacity"
 };
 
 const dlgRowOf = el => el.closest(".dlg-row");
@@ -1154,7 +1158,7 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
      que hay algo debajo: se cierra antes de mostrar el de edición.    */
   hideLayerInfo();
   const kind = styleKind(li);
-  if (kind !== "marker" && kind !== "polygon" && kind !== "measure" && !RASTER_KINDS.has(kind)) {
+  if (kind !== "marker" && kind !== "polygon" && kind !== "measure" && kind !== "screening" && !RASTER_KINDS.has(kind)) {
     navMessage(tr("Esta capa no tiene estilos editables."));
     return;
   }
@@ -1180,6 +1184,7 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
   $id("style-marker").hidden = kind !== "marker";
   $id("style-polygon").hidden = kind !== "polygon";
   $id("style-measure").hidden = kind !== "measure";
+  $id("style-screening").hidden = kind !== "screening";
   /* A KMZ orthophoto, a COG, an ArcGIS service and a KML legend only have opacity: same section */
   $id("style-imageoverlay").hidden = !RASTER_KINDS.has(kind);
   const single = styleTargets.length === 1;
@@ -1334,6 +1339,26 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
         ? tr("Mostrar el perfil ya descargado de esta ruta")
         : tr("Descargar las alturas MDT y MDS a lo largo de la ruta y dibujar su perfil"));
     }
+  } else if (kind === "screening") {
+    const sts = styleTargets.map(t => ({ fl: t._screening.fl, cone: t._screening.cone, range: t._screening.range,
+      color: t._screening.color, strokeOpacity: t._screening.strokeOpacity,
+      fillColor: t._screening.fillColor, fillOpacity: t._screening.fillOpacity }));
+    styleDraft = { ...sts[0] };
+    styleMixed = mixedProps(sts, SCREENING_PROPS);
+    setNumberControl($id("ss-fl"), styleDraft.fl, styleMixed.has("fl"));
+    setValueControl($id("ss-fl-range"), Math.min(styleDraft.fl, SCR_FL_SLIDER_MAX), styleMixed.has("fl"));
+    setNumberControl($id("ss-cone"), styleDraft.cone, styleMixed.has("cone"));
+    /* The range is shown in the distance unit of Propiedades; empty is the file's own */
+    $id("ss-range-label").textContent = tr("Alcance ({unit})", { unit: POLY_UNIT_LABEL[measureUnit] });
+    setNumberControl($id("ss-range"), styleDraft.range > 0 ? +(styleDraft.range / POLY_UNIT_FACTOR[measureUnit]).toFixed(3) : "",
+      styleMixed.has("range"));
+    setColorControl($id("ss-color"), styleDraft.color, styleMixed.has("color"));
+    setValueControl($id("ss-stroke-opacity"), styleDraft.strokeOpacity, styleMixed.has("strokeOpacity"));
+    setColorControl($id("ss-fill-color"), styleDraft.fillColor, styleMixed.has("fillColor"));
+    setValueControl($id("ss-fill-opacity"), styleDraft.fillOpacity, styleMixed.has("fillOpacity"));
+    /* The panels belong to ONE coverage */
+    $id("ss-panels-row").hidden = !single;
+    describeScreening(single ? styleTargets[0] : null);
   } else {
     const ops = styleTargets.map(t => ({ opacity: rasterState(t).opacity }));
     styleDraft = { ...ops[0] };
@@ -1342,7 +1367,8 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
   }
   styleSnapshot = new Map(styleTargets.map(t => [t, {
     mstyle: t._mstyle, style: t._style,
-    opacity: rasterState(t) ? rasterState(t).opacity : undefined
+    opacity: rasterState(t) ? rasterState(t).opacity : undefined,
+    screening: t._screening ? { ...t._screening } : undefined
   }]));
   styleLivePreview = new Set();
   stylePreviewed = false;
@@ -1604,6 +1630,7 @@ function readStyleControls() {
   if (styleKindOpen === "marker") readMarkerControls();
   else if (styleKindOpen === "polygon") readPolygonControls();
   else if (styleKindOpen === "measure") readMeasureControls();
+  else if (styleKindOpen === "screening") readScreeningControls();
   else readImageOverlayControls();
 }
 for (const id of ["mk-size", "mk-text-size", "mk-text-always"]) { /* colours: openColorPicker */
@@ -1701,6 +1728,7 @@ function setMeasureUnit(unit) {
   renderMeasureValues();
   refreshMeasureLabels();
   refreshProfileChart(); /* eje de distancias del perfil, si está abierto */
+  refreshScreeningPanels();
 }
 
 /* Igual que setMeasureUnit, para las altitudes: previsualización en vivo
@@ -1709,6 +1737,7 @@ function setAltitudeUnit(unit) {
   altitudeUnit = unit;
   refreshElevCells();
   refreshProfileChart();
+  refreshScreeningPanels();
 }
 
 /* ---------- Medidas de una medición (solo lectura) ---------- */
@@ -1770,6 +1799,39 @@ function renderMeasureValues() {
     });
   }
 }
+/* A flight level or a cone angle that is not a number is not a value: the
+   field falls back to what the draft has (numOr).                         */
+function readScreeningControls() {
+  /* not numOr: it reads a 0 as empty, and a cone of 0° (none) is a value */
+  const read = (el, fallback) => (el.value !== "" && Number.isFinite(Number(el.value)) ? Number(el.value) : fallback);
+  styleDraft.fl = Math.min(SCR_FL_MAX, Math.max(0, Math.round(read($id("ss-fl"), styleDraft.fl))));
+  styleDraft.cone = Math.min(SCR_CONE_MAX, Math.max(0, read($id("ss-cone"), styleDraft.cone)));
+  const r = $id("ss-range").value;
+  styleDraft.range = r !== "" && Number(r) > 0 && Number.isFinite(Number(r))
+    ? Math.min(SCR_RANGE_MAX, Number(r) * POLY_UNIT_FACTOR[measureUnit]) : 0;
+  styleDraft.color = colorOf($id("ss-color"));
+  styleDraft.strokeOpacity = Number($id("ss-stroke-opacity").value);
+  styleDraft.fillColor = colorOf($id("ss-fill-color"));
+  styleDraft.fillOpacity = Number($id("ss-fill-opacity").value);
+}
+$id("ss-fl").addEventListener("input", () => {
+  if (!styleDraft) return;
+  readScreeningControls();
+  $id("ss-fl-range").value = Math.min(styleDraft.fl, SCR_FL_SLIDER_MAX);
+  schedulePreview();
+});
+$id("ss-fl-range").addEventListener("input", () => {
+  if (!styleDraft) return;
+  $id("ss-fl").value = $id("ss-fl-range").value;
+  readScreeningControls();
+  schedulePreview();
+});
+for (const id of ["ss-cone", "ss-range", "ss-stroke-opacity", "ss-fill-opacity"]) {
+  $id(id).addEventListener("input", () => { if (styleDraft) { readScreeningControls(); schedulePreview(); } });
+}
+/* The two panels open on the (single) coverage of the dialog; the dialog stays */
+$id("ss-open-az").addEventListener("click", () => { if (styleTargets.length === 1) openScreeningAzimuth(styleTargets[0]); });
+$id("ss-open-rad").addEventListener("click", () => { if (styleTargets.length === 1) openScreeningRadial(styleTargets[0]); });
 function readImageOverlayControls() {
   styleDraft.opacity = Number($id("io-opacity").value);
 }
@@ -1852,6 +1914,12 @@ function applyDraftToTargets() {
       t._measure.style = t._style; /* el registro pendiente lo serializa desde aquí */
       setMeasureLabelsVisible(t._measure, t._style.showLabels);
     }
+  } else if (styleKindOpen === "screening") {
+    const pick = draftProps(SCREENING_PROPS);
+    for (const t of styleTargets) {
+      Object.assign(t._screening, styleSnapshot.get(t).screening, pick);
+      nodeLayer(t).update();
+    }
   } else {
     const pick = draftProps(["opacity"]);
     for (const t of styleTargets) {
@@ -1890,6 +1958,9 @@ function restoreStyleSnapshot() {
       applyPolygonStyle(t);
       t._measure.style = t._style;
       setMeasureLabelsVisible(t._measure, normalizePathStyle(t._style).showLabels !== false);
+    } else if (styleKindOpen === "screening") {
+      Object.assign(t._screening, snap.screening);
+      nodeLayer(t).update();
     } else {
       rasterState(t).opacity = snap.opacity;
       const layer = nodeLayer(t);

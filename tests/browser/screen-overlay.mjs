@@ -15,7 +15,7 @@
       comes back after a reload, also from a folder that was never opened;
    5. what cannot be drawn warns and leaves nothing: no image in the KMZ, an
       address instead of a file, a format that is not an image;
-   6. a foreign record is validated, a v9 tree is read as it is (TREE_SCHEMA 10),
+   6. a foreign record is validated, a v9 tree is read as it is (TREE_SCHEMA 11),
       a KML export names it as left out and a .kite.json carries it.
    The pure part is in tests/groundoverlaytest.js.                           */
 import fs from "node:fs";
@@ -140,7 +140,7 @@ const guardado = await page.evaluate(() => new Promise((res, rej) => {
     };
   };
 }));
-ok(guardado.v === 10, "the tree is saved as v10: " + guardado.v);
+ok(guardado.v === 11, "the tree is saved as v11: " + guardado.v);
 ok(guardado.n.length === 1 && !guardado.n[0].hasData && guardado.n[0].p, "the image is in the segments, not in the skeleton: " + JSON.stringify(guardado.n));
 ok(guardado.n[0].opacity === 0.4 && guardado.n[0].screen.s.x === 10 && guardado.n[0].screen.s.yu === "pixels", "its opacity and its points are saved: " + JSON.stringify(guardado.n[0]));
 await page.reload();
@@ -223,7 +223,7 @@ await page.evaluate(`${casilla("Leyenda")}.click()`);
 ok((await geo()) && (await geo()).count === 1, "ticking it draws it");
 await page.evaluate(() => { while (rootUl && rootUl.firstChild) deleteNode(rootUl.firstChild); });
 
-/* ---------- 7. Foreign records, TREE_SCHEMA 10, export ---------- */
+/* ---------- 7. Foreign records, TREE_SCHEMA 11, export ---------- */
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
 const rec = (over = {}) => ({ t: "screenOverlay", name: "Ajena", checked: true, dataUrl: PNG, opacity: 1,
   screen: { o: { x: 0, y: 0, xu: "fraction", yu: "fraction" }, s: { x: 5, y: 5, xu: "pixels", yu: "pixels" }, z: { x: 50, y: 50, xu: "pixels", yu: "pixels" } }, ...over });
@@ -241,12 +241,12 @@ await soltar("exp.kmz", kmlOf(REAL + PM));
 const exp = await page.evaluate(`(() => { const li = ${liSel("Leyenda")};
   const doc = treeExportDoc(serializeNode(li));
   return { schema: doc.schema, types: doc.nodes.map(n => n.t), data: typeof doc.nodes[0].dataUrl, s: doc.nodes[0].screen && doc.nodes[0].screen.s }; })()`);
-ok(exp.schema === 10 && exp.types.join() === "screenOverlay" && exp.data === "string" && exp.s.x === 10,
-  "the .kite.json carries the legend, in schema 10: " + JSON.stringify(exp));
+ok(exp.schema === 11 && exp.types.join() === "screenOverlay" && exp.data === "string" && exp.s.x === 10,
+  "the .kite.json carries the legend, in schema 11: " + JSON.stringify(exp));
 const kmlOut = await page.evaluate(`(() => { const out = recordsToKml(serializeNode(${liSel("Leyenda")})); return { n: out.count, skipped: out.skipped.map(s => s.name) }; })()`);
 ok(kmlOut.n === 0 && kmlOut.skipped.join() === "Leyenda", "a KML export names it as left out: " + JSON.stringify(kmlOut));
 await page.evaluate(() => { while (rootUl && rootUl.firstChild) deleteNode(rootUl.firstChild); });
-for (const schema of [9, 8, 7]) {
+for (const schema of [10, 9, 8, 7]) {
   const r = await page.evaluate(async s => {
     const doc = { app: EXPORT_KIND, format: EXPORT_FORMAT, db: DB_VERSION, schema: s, nodes: [{ t: "folder", name: "V" + s, checked: true, collapsed: true, children: [] }] };
     try { await importTreeExport(doc, "v.kite.json"); return { names: [...document.querySelectorAll("#tree li")].map(x => x._name) }; }
@@ -254,11 +254,11 @@ for (const schema of [9, 8, 7]) {
   }, schema);
   ok(r.names && r.names.includes("V" + schema), `a v${schema} tree is read as it is: ` + JSON.stringify(r));
 }
-const r11 = await page.evaluate(async () => {
-  const doc = { app: EXPORT_KIND, format: EXPORT_FORMAT, db: DB_VERSION, schema: 11, nodes: [{ t: "folder", name: "V11", checked: true, children: [] }] };
+const r12 = await page.evaluate(async () => {
+  const doc = { app: EXPORT_KIND, format: EXPORT_FORMAT, db: DB_VERSION, schema: 12, nodes: [{ t: "folder", name: "V12", checked: true, children: [] }] };
   try { await importTreeExport(doc, "v.kite.json"); return "accepted"; } catch (e) { return e.message; }
 });
-ok(/incompatible/.test(r11), "a tree from a NEWER version is refused: " + r11);
+ok(/incompatible/.test(r12), "a tree from a NEWER version is refused: " + r12);
 /* Saved in the database itself: a v9 root is read at start-up */
 await page.evaluate(() => { while (rootUl && rootUl.firstChild) deleteNode(rootUl.firstChild); });
 await page.evaluate(() => saveTree());

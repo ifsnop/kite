@@ -16,7 +16,7 @@ const src = between("/* ===== PREDICT screening files", "/* ===== end of PREDICT
 const S = new Function("METERS_PER_FOOT", src + `
 return { SCR_MAX_BYTES, SCR_MAX_AZIMUTHS, SCR_MAX_NODES, parseScreening, scrPrepare, scrRadius, scrMaxAngle,
   scrCross, scrIntervals, scrConeRadius, scrCoverage, scrMinAltitude, scrLevelMetres, scrDirect, scrInverse,
-  scrMergeIntervals, scrRings, scrRingsLatLng };`)(0.3048);
+  scrMergeIntervals, scrRings, scrRingsLatLng, scrElevationAngle, scrHorizon, scrRadialProfile, scrAzimuthIndex };`)(0.3048);
 
 const golden = require("../docs/screening-predict/sesolles-golden.json");
 const text = zlib.gunzipSync(fs.readFileSync(path.join(__dirname, "fixtures", "sesolles_EGM96_k.scr.gz"))).toString("latin1");
@@ -207,6 +207,56 @@ for (const fl of [50, 150, 250]) {
   /* a long radial edge is subdivided: no two consecutive vertices of a ring more than 10 NM apart along it */
   const wide = S.scrRingsLatLng(S.scrRings([[[0, 100000]], [], [], [], [], [], [], []]), mkM);
   ok(wide[0].length > 6, `a 100 km radial edge gets intermediate vertices (${wide[0].length})`);
+}
+
+/* ---------- 6b. The two panels: horizon, radial profile, azimuth index ---------- */
+{
+  const dMax = 150 * 1852;
+  /* the elevation of the lowest visible point, checked with the law of cosines in the triangle
+     centre of the Earth – antenna – point (an independent route to the same number) */
+  for (const [j, d] of [[0, 20000], [90, 60000], [301, 120000], [520, 30000], [719, 100000]]) {
+    const alt = S.scrMinAltitude(M, j, d), e = S.scrElevationAngle(M, j, d);
+    if (alt === null) { ok(e === null, `azimuth ${j}, ${d} m: no altitude, no elevation`); continue; }
+    const R = M.R[j], c = d / R, r = R + alt, A = R + M.hA;
+    const slant = Math.hypot(r * Math.sin(c), r * Math.cos(c) - A);
+    const back = Math.sqrt(A * A + slant * slant + 2 * A * slant * Math.sin(e * Math.PI / 180)) - R;
+    near(back, alt, 1e-3, `azimuth ${j}, ${d} m: the elevation gives back the altitude`);
+  }
+  ok(S.scrElevationAngle(M, 0, 1e9) === null && S.scrElevationAngle(M, 0, -1) === null, "no elevation beyond the profile or behind the radar");
+  const hz = S.scrHorizon(M, 100000);
+  ok(hz instanceof Float64Array && hz.length === M.count, `the horizon has one angle per azimuth (${hz.length})`);
+  let same = true, finite = 0;
+  for (let j = 0; j < M.count; j++) {
+    const e = S.scrElevationAngle(M, j, 100000);
+    if (e === null ? !Number.isNaN(hz[j]) : hz[j] !== e) same = false;
+    if (Number.isFinite(hz[j])) finite++;
+  }
+  ok(same && finite > 0, `scrHorizon is scrElevationAngle for each azimuth, NaN where there is none (${finite} finite)`);
+  ok(S.scrHorizon(M, 1e9).every(Number.isNaN), "beyond every profile, the whole horizon is NaN");
+  /* the nearby ground rises above the antenna's horizon only by a few degrees */
+  ok([...hz].filter(Number.isFinite).every(e => e > -5 && e < 5), "at 100 km the horizon is within ±5° of the antenna's horizontal");
+
+  for (const j of [0, 180, 400]) {
+    const P = S.scrRadialProfile(M, j);
+    ok(P.d.length === P.h.length && P.d.length > 10, `azimuth ${j}: a curve with ${P.d.length} points`);
+    near(P.d[0], 0, 1e-6, `azimuth ${j}: starts at the antenna`);
+    near(P.h[0], M.hA, 1e-3, `azimuth ${j}: at the antenna's altitude`);
+    let sorted = true, maxStep = 0;
+    for (let i = 1; i < P.d.length; i++) { if (P.d[i] < P.d[i - 1] - 1e-6) sorted = false; maxStep = Math.max(maxStep, P.d[i] - P.d[i - 1]); }
+    ok(sorted, `azimuth ${j}: the distance never decreases`);
+    ok(maxStep <= 2000 * 1.01, `azimuth ${j}: pieces of at most 2 km (${maxStep.toFixed(0)} m)`);
+    for (const i of [1, Math.floor(P.d.length / 3), Math.floor(P.d.length / 2)]) {
+      const a = S.scrMinAltitude(M, j, P.d[i]);
+      if (a !== null) near(a, P.h[i], 0.5, `azimuth ${j}: point ${i} lies on the minimum visible altitude`);
+    }
+  }
+  const coarse = S.scrRadialProfile(M, 0, 1e9), fine = S.scrRadialProfile(M, 0, 500);
+  ok(fine.d.length > coarse.d.length, `a smaller piece size gives more points (${coarse.d.length} → ${fine.d.length})`);
+
+  ok(S.scrAzimuthIndex(M, 0) === 0 && S.scrAzimuthIndex(M, 360) === 0 && S.scrAzimuthIndex(M, 359.9) === 0, "azimuth 0, 360 and 359.9 are the first block");
+  ok(S.scrAzimuthIndex(M, -0.1) === 0 && S.scrAzimuthIndex(M, 720.2) === 0, "negative and past-one-turn angles wrap");
+  ok(S.scrAzimuthIndex(M, 90) === M.count / 4 && S.scrAzimuthIndex(M, 180) === M.count / 2, "90° and 180° are a quarter and half of the blocks");
+  ok(S.scrAzimuthIndex(M, 0.6) === 1, "0.6° is the nearest block (0.5°)");
 }
 
 /* ---------- 7. Speed ---------- */

@@ -125,6 +125,16 @@ The 3D view (manual 7.19, `.claude/rules/view3d.md`) is read-only and draws geom
 - **No test of the path without WebGL 2.**
 - **Later phases**: coverage volumes (floor and ceiling in the rings and sectors dialog, and how to export a floor to KML), the profile's line of sight and Fresnel ellipsoid in 3D, buildings, and the glTF models of a KMZ.
 
+### 1.18 Radar coverage (`.scr`): what the first version leaves out
+
+The coverage of a PREDICT screening file (manual 7.20, `.claude/rules/screening.md`) is one radar at one flight level.
+
+- **Only by drag and drop**: a `.scr` is not added from an address (🔗), and it is not drawn in the 3D view nor exported with a folder or the system clipboard (like a COG).
+- **One radar, one level**: no combination of several radars (maximum coverage, multiple coverage) and no list of levels at once.
+- **The panels are not exported**: no PNG or CSV of the horizon or of the line of sight (`toCsv` could serve both).
+- **No comparison with a GeoTIFF**: the plan's test of the outline against `tests/fixtures/sesolles_1000ft.tif` (IoU ≥ 0.995) is not automated; the pure core is checked against BERTA's intervals instead.
+- **The style dialog and the two panels can overlap** on a small window: all three move and can be closed.
+
 ---
 
 ## 2. Hecho a medias

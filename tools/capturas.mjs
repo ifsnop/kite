@@ -1339,6 +1339,35 @@ scenario("vista-3d.png", "7.19", async out => {
   await ctx.close();
 });
 
+/* ===== 7.20 Radar coverage (PREDICT .scr) ===== */
+/* The real file of the reference case (Sesolles); the properties dialog and the two panels over its coverage at FL125 */
+scenario("cobertura-radar.png", "7.20", async out => {
+  const { ctx, page } = await openApp({ viewport: { width: 1800, height: 1000 } });
+  const b64 = fs.readFileSync(path.join(ROOT, "tests", "fixtures", "sesolles_EGM96_k.scr.gz")).toString("base64");
+  await page.evaluate(async b => {
+    const bytes = Uint8Array.from(atob(b), c => c.charCodeAt(0));
+    const blob = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).blob();
+    await handleDroppedFiles([new File([blob], "sesolles_EGM96_k.scr")]);
+  }, b64);
+  await page.click(".nav-msg-ok").catch(() => {});
+  await page.waitForFunction(() => { const li = [...document.querySelectorAll("#tree li")].find(x => /^Cobertura/.test(x._name)); return li && nodeLayer(li).getLatLngs().length > 0; });
+  await page.evaluate(() => {
+    const li = [...document.querySelectorAll("#tree li")].find(x => /^Cobertura/.test(x._name));
+    map.fitBounds(nodeLayer(li).getBounds(), { animate: false, padding: [30, 30] });
+    openStyleDialog(li);
+    openScreeningAzimuth(li);
+    openScreeningRadial(li);
+    const rad = document.getElementById("scr-rad-dialog");
+    rad.style.right = "auto"; rad.style.left = "430px"; rad.style.bottom = "20px";
+    const az = document.getElementById("scr-az-dialog");
+    az.style.bottom = "20px"; az.style.right = "20px";
+  });
+  await page.waitForFunction(() => document.querySelector("#scr-az-chart svg") && document.querySelector("#scr-rad-chart svg"));
+  await settle(page);
+  await fullShot(page, out);
+  await ctx.close();
+});
+
 /* ===== Lanzador ===== */
 const wanted = SCENARIOS.filter(s => !ONLY.length || ONLY.includes(s.file.replace(/\.png$/, "")));
 if (args.includes("--lista")) {

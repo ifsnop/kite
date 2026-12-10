@@ -114,7 +114,7 @@ Justo debajo aparecen los avisos de la sesión (en el color normal del texto si 
 
 ### 2.2 Zona para soltar archivos
 
-Debajo del árbol hay una franja que indica qué se puede soltar ahí: archivos KML y KMZ (incluidas las ortofotos que traiga incrustadas), GPX, JSON, GeoJSON y TopoJSON, shapefiles (el .shp con sus piezas, o el .zip que las contiene), ortofotos en COG (.tif), o una carpeta previamente exportada por la propia aplicación (extensión «.kite.json»). Arrastrar cualquiera de esos archivos desde el escritorio y soltarlo sobre el panel —o sobre una carpeta concreta del árbol, para importar dentro de ella— es la vía más directa de cargar información.
+Debajo del árbol hay una franja que indica qué se puede soltar ahí: archivos KML y KMZ (incluidas las ortofotos que traiga incrustadas), GPX, JSON, GeoJSON y TopoJSON, shapefiles (el .shp con sus piezas, o el .zip que las contiene), ortofotos en COG (.tif), coberturas de radar de PREDICT (.scr, apartado 7.20), o una carpeta previamente exportada por la propia aplicación (extensión «.kite.json»). Arrastrar cualquiera de esos archivos desde el escritorio y soltarlo sobre el panel —o sobre una carpeta concreta del árbol, para importar dentro de ella— es la vía más directa de cargar información.
 
 ### 2.3 Buscador del árbol
 
@@ -426,7 +426,7 @@ Un marcador, una forma o una medición **sin atributos propios** (un pin creado 
 
 ### 7.1 Importar un archivo con un polígono (o cualquier otro formato admitido)
 
-La vía más directa es arrastrar el archivo desde el escritorio y soltarlo sobre el panel de navegación (o sobre una carpeta concreta, para que entre dentro de ella). KITE Local reconoce KML, KMZ, GPX, GeoJSON, TopoJSON, shapefiles, ortofotos COG (apartado 7.10) y su propio formato de carpetas exportadas, mirando el contenido del archivo, no su extensión. Si el archivo contiene algún elemento con datos incorrectos, ese elemento se descarta de forma aislada y el resto se carga con normalidad; al terminar aparece siempre un resumen de lo cargado y lo omitido, con la causa. Con un archivo muy grande (más de 100 MB una vez descomprimido) la aplicación avisa antes de empezar de que cargarlo puede tardar y necesita mucha memoria: un KML de 300 MB con decenas de miles de capas tarda unos 15 segundos. Las capas que el archivo trae apagadas no se dibujan hasta que se encienden, así que cargarlas y volver a abrir la aplicación es mucho más ligero que mostrarlas todas a la vez.
+La vía más directa es arrastrar el archivo desde el escritorio y soltarlo sobre el panel de navegación (o sobre una carpeta concreta, para que entre dentro de ella). KITE Local reconoce KML, KMZ, GPX, GeoJSON, TopoJSON, shapefiles, ortofotos COG (apartado 7.10), coberturas de radar de PREDICT (apartado 7.20) y su propio formato de carpetas exportadas, mirando el contenido del archivo, no su extensión (el `.scr` y el `.tif` son la excepción: se reconocen por ella). Si el archivo contiene algún elemento con datos incorrectos, ese elemento se descarta de forma aislada y el resto se carga con normalidad; al terminar aparece siempre un resumen de lo cargado y lo omitido, con la causa. Con un archivo muy grande (más de 100 MB una vez descomprimido) la aplicación avisa antes de empezar de que cargarlo puede tardar y necesita mucha memoria: un KML de 300 MB con decenas de miles de capas tarda unos 15 segundos. Las capas que el archivo trae apagadas no se dibujan hasta que se encienden, así que cargarlas y volver a abrir la aplicación es mucho más ligero que mostrarlas todas a la vez.
 
 **Nombre de los elementos de un GeoJSON.** Un GeoJSON no dice cómo se llama cada elemento: solo trae propiedades. Por eso, al abrir uno cuyas propiedades no se hayan visto antes, aparece el diálogo «Elegir nombre», sin asumir que ninguna propiedad (ni siquiera «name») sea el nombre. Se marcan una o varias propiedades; **el orden en que se marcan es el orden en que se unen, separadas por « / »** (cada casilla muestra su número, y debajo se ve el nombre que saldría para el primer elemento). Si a un elemento le falta una de las propiedades elegidas, o la tiene vacía, simplemente se omite; si le faltan todas, se llama «Elemento N». Aceptar exige marcar al menos una. **Cancelar el diálogo cancela la carga de ese archivo**: no entra nada en el árbol y el aviso lo dice.
 
@@ -783,6 +783,22 @@ La **vista 3D** enseña lo que hay activado en el árbol a su **altitud**, sobre
 - Hace falta un navegador con **WebGL 2**; si no lo hay, el botón se desactiva y lo explica.
 - **Privacidad.** El servidor del relieve (`s3.amazonaws.com`) y los de los mapas base reciben la posición de las zonas que se miran, y ven la dirección IP; nada de los archivos cargados.
 
+### 7.20 Ver la cobertura de un radar (archivo `.scr` de PREDICT)
+
+Un archivo **`.scr` (PREDICT, «screening» versión 2)** describe, para cada azimut de un radar, la **altitud mínima a la que se ve un blanco** (el perfil de visibilidad que deja el terreno). KITE Local lo dibuja como la **cobertura de ese radar a un nivel de vuelo**. Se añade **arrastrando el archivo** al panel, como una ortofoto COG: se lee y se comprueba primero, y solo entonces se **copia al almacenamiento del navegador**, así que vuelve al abrir la aplicación sin soltarlo otra vez. El aviso dice qué ha entrado: el radar, cuántos azimuts, el alcance, la altitud de la antena y el nivel que se muestra.
+
+![La cobertura de un radar a FL125 sobre el mapa, con sus propiedades y los dos paneles de lectura](img/cobertura-radar.png)
+*Figura 70. La cobertura del radar de Sesolles a FL125 (el borde verde, con los huecos que deja el terreno), el diálogo de propiedades con el nivel de vuelo y los dos paneles: «Línea de vista» (a la izquierda) y «Horizonte por azimut» (a la derecha). La línea roja discontinua del mapa es el azimut que enseña el panel de la izquierda.*
+
+- **Qué se dibuja.** El contorno de lo que el radar ve **a ese nivel de vuelo** (un único polígono, con sus huecos), dentro de su alcance. Un nivel sin cobertura no dibuja nada. **Nace a FL125.**
+- **Propiedades (🎨).** El campo **«Nivel de vuelo (FL)»** (y su deslizador, de 0 a 450; el campo admite más) cambia la cobertura del mapa **al momento**; Cancelar la deja como estaba. El **«Cono de silencio (°)»** es el semiángulo, medido desde la vertical de la antena, de la zona justo encima de ella que no ve; **0 es sin cono**, que es lo que trae de partida. El **«Alcance»**, en la unidad de distancia de Propiedades, acorta la cobertura (medido en línea recta desde la antena): vacío es el alcance del archivo, y uno mayor se queda en el del archivo, porque no hay perfil más allá. El **color y la opacidad del contorno** y el **color y la opacidad del relleno** son independientes. Con varias coberturas seleccionadas, nivel, cono, alcance y estilo se cambian a la vez.
+- **«Horizonte por azimut».** Abre un panel con la **elevación en grados** (eje vertical) frente al **azimut en grados** (eje horizontal): el ángulo, sobre el horizonte local de la antena, del punto más bajo que se ve a una distancia dada. Esa distancia es la del **deslizador** de debajo («Distancia al horizonte»), en la unidad de distancia de Propiedades. Un hueco en la curva es un azimut cuyo perfil acaba antes de esa distancia.
+- **«Línea de vista».** Abre un panel con la **altitud** (eje vertical, en la unidad de altitud de Propiedades) frente a la **distancia** (eje horizontal, en la de distancia) a lo largo de **un azimut**, que se elige con el **deslizador** de debajo. Dibuja la altitud mínima visible, el nivel de vuelo (línea discontinua), **lo cubierto** en ese nivel (el trazo verde grueso), los límites del alcance (el del archivo o el que se haya escrito) y del cono (líneas de puntos) y la antena. Sobre el mapa se dibuja ese azimut, en rojo, desde el radar hasta el alcance. Los dos paneles se pueden tener abiertos a la vez, se mueven y se redimensionan, y se cierran con su × o con Escape. Si cambia una unidad en Propiedades, se redibujan.
+- **Cómo se calcula.** Cada azimut se trata con la Tierra de radio efectivo `k·R` que trae el archivo y las posiciones sobre el elipsoide WGS84; el alcance es oblicuo (el que mide el radar). Las altitudes son sobre el nivel del mar (EGM96). Los nodos del archivo son el perfil de visibilidad, no el terreno.
+- **Un archivo que no se puede leer** se rechaza entero, con el **número de línea** y su contenido: nunca se salta un azimut, porque la cobertura saldría con huecos que parecerían ciertos.
+- **Se guardan** con el nodo el archivo, el nivel, el cono, el alcance, el azimut y la distancia de los paneles y el estilo.
+- **Lo que no viaja.** Como una ortofoto COG, una cobertura **no se incluye** al exportar una carpeta (💾) ni al copiar al portapapeles del sistema (el aviso la nombra); copiar y pegar dentro de la misma pestaña sí funciona. Tampoco se añade desde una dirección (🔗) ni se ve en la vista 3D.
+
 ## 8. Atajos de teclado
 
 La misma información está disponible en cualquier momento con la tecla `?` o el botón de ayuda de la cabecera, organizada en pestañas («Navegación», «Actuar», «Visor», «Dibujar y editar») para no tener que scrollear una única tabla larga. Se cierra con la **×** de arriba a la derecha, con Escape o con la misma tecla `?`.
@@ -790,7 +806,7 @@ La misma información está disponible en cualquier momento con la tecla `?` o e
 Esa × es la norma de **todas** las ventanas de la aplicación: arriba a la derecha de la barra del título, siempre en el mismo sitio y con el mismo aspecto, y **equivale al botón «Cancelar»** de la ventana o, si no tiene, a «Cerrar» (con «Escape» pasa lo mismo). En las ventanas cuyo único botón sería «Cerrar» (la chuleta, los cálculos geodésicos y el perfil de una ruta) es además lo único: en vez de un pie con un solo botón, la × en la barra del título, que se ve siempre, y ese espacio para el contenido. Las demás conservan su pie con «Cancelar», «Aceptar», etc.
 
 ![Chuleta de atajos de teclado completa](img/atajos.png)
-*Figura 70. Chuleta de atajos de teclado (tecla `?`), pestaña «Navegación». Las otras tres son «Actuar», «Visor» y «Dibujar y editar».*
+*Figura 71. Chuleta de atajos de teclado (tecla `?`), pestaña «Navegación». Las otras tres son «Actuar», «Visor» y «Dibujar y editar».*
 
 **Moverse por el árbol**
 
@@ -886,7 +902,7 @@ Las **unidades de distancia y de altitud**, el **formato de latitud/longitud** y
 
 La **copia de la aplicación para el uso sin conexión** (apartado 7.11) se guarda también en el navegador, aparte de los datos: solo contiene la propia aplicación y las librerías con versión fija que ya usa; nunca mapas, resultados de búsquedas ni nada de lo que descarga de servidores ajenos.
 
-Las **ortofotos COG** (apartado 7.10) se guardan aparte, en un almacén propio del navegador: el árbol solo apunta a ellas. Es lo único del árbol que puede ocupar mucho espacio en el navegador. Una ortofoto borrada del árbol libera su espacio al volver a abrir la aplicación.
+Las **ortofotos COG** (apartado 7.10) se guardan aparte, en un almacén propio del navegador: el árbol solo apunta a ellas. Es lo único del árbol que puede ocupar mucho espacio en el navegador. Una ortofoto borrada del árbol libera su espacio al volver a abrir la aplicación. Lo mismo vale para el archivo `.scr` de una cobertura de radar (apartado 7.20), que se guarda con ella.
 
 Todo lo anterior se puede borrar de una vez desde 🏷️ Propiedades › «Restaurar» (apartado 2.1), que vacía la base de datos de la aplicación en el navegador, tras una segunda confirmación, y recarga la página; el idioma de la interfaz no se borra.
 

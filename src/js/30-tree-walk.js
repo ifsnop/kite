@@ -100,7 +100,8 @@ function toggleOne(li) {
    fuera de una selección                                              */
 const KIND_LABEL = { marker: tr("marcadores"), polygon: tr("pol\u00EDgonos"), measure: tr("mediciones"),
   elevGrid: tr("cuadr\u00EDculas de elevaci\u00F3n"), imageOverlay: tr("ortofotos"), screenOverlay: tr("leyendas"), cog: tr("ortofotos COG"),
-  arcgis: tr("servicios ArcGIS"), arcgisLayer: tr("capas de servicios ArcGIS") };
+  arcgis: tr("servicios ArcGIS"), arcgisLayer: tr("capas de servicios ArcGIS"),
+  screening: tr("coberturas de radar") };
 
 /* Selecciona de una vez todas las capas de la rama que cuelga de un
    contenedor. Como solo pueden convivir capas del mismo tipo en la
@@ -507,7 +508,7 @@ function focusOnNode(li) {
   const b = subtreeBounds(li);
   if (!b.isValid()) { navMessage(tr("Esta capa no tiene geometr\u00EDa que enfocar.")); return; }
   const kind = styleKind(li);
-  if (kind === "polygon" || kind === "measure" || kind === "elevGrid" || kind === "cog" || kind === "arcgis") fitBoundsFramed(b);
+  if (kind === "polygon" || kind === "measure" || kind === "elevGrid" || kind === "cog" || kind === "arcgis" || kind === "screening") fitBoundsFramed(b);
   else map.setView(b.getCenter(), CFG.FOCUS_ZOOM);
 }
 
