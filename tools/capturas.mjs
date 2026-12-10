@@ -1355,11 +1355,12 @@ scenario("cobertura-radar.png", "7.20", async out => {
     const li = [...document.querySelectorAll("#tree li")].find(x => /^Cobertura/.test(x._name));
     map.fitBounds(nodeLayer(li).getBounds(), { animate: false, padding: [30, 30] });
     /* the steps mode: nested coverages from FL100 to FL250 every 50 */
-    Object.assign(li._screening, { flSteps: true, fl: 100, flEnd: 250, flStep: 50, dist: 150 * 1852, az: 45 });
+    Object.assign(li._screening, { flSteps: true, fl: 25, flEnd: 100, flStep: 25, dist: 150 * 1852, az: 45 });
     nodeLayer(li).update();
     openStyleDialog(li);
     openScreeningAzimuth(li);
     openScreeningRadial(li);
+    showStyleTab("screening");
     const rad = document.getElementById("scr-rad-dialog");
     rad.style.right = "auto"; rad.style.left = "430px"; rad.style.bottom = "20px";
     const az = document.getElementById("scr-az-dialog");
@@ -1368,12 +1369,20 @@ scenario("cobertura-radar.png", "7.20", async out => {
   await page.waitForFunction(() => document.querySelector("#scr-az-chart svg") && document.querySelector("#scr-rad-chart svg"));
   await settle(page);
   await fullShot(page, out);
+  /* the Styles tab, with «Solo contorno»: the fill controls go grey */
+  await page.evaluate(() => {
+    document.getElementById("scr-az-close").click(); document.getElementById("scr-rad-close").click();
+    showStyleTab("styles");
+    const m = document.getElementById("ss-mode"); m.value = "stroke"; m.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await settle(page);
+  await dialog(page, path.join(IMG, "cobertura-radar-estilo.png"), "style-dialog");
   /* the sensor as a table in the attributes tab */
-  await page.evaluate(() => { document.getElementById("scr-az-close").click(); document.getElementById("scr-rad-close").click(); document.getElementById("style-tab-btn-attrs").click(); });
+  await page.evaluate(() => { document.getElementById("style-tab-btn-attrs").click(); });
   await page.waitForFunction(() => document.querySelectorAll("#style-attrs-body table.props tr").length >= 8);
   await dialog(page, path.join(IMG, "cobertura-radar-atributos.png"), "style-dialog");
   await ctx.close();
-}, ["cobertura-radar-atributos.png"]);
+}, ["cobertura-radar-estilo.png", "cobertura-radar-atributos.png"]);
 
 /* ===== Lanzador ===== */
 const wanted = SCENARIOS.filter(s => !ONLY.length || ONLY.includes(s.file.replace(/\.png$/, "")));

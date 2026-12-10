@@ -188,6 +188,7 @@
          «Mostrar atributos»). El nombre queda encima: vale para las dos. -->
     <div class="dlg-tabs" role="tablist">
       <button type="button" class="dlg-tab active" id="style-tab-btn-styles" role="tab" aria-selected="true" aria-controls="style-tab-styles">Estilos</button>
+      <button type="button" class="dlg-tab" id="style-tab-btn-screening" role="tab" aria-selected="false" aria-controls="style-tab-screening" hidden>Coberturas</button>
       <button type="button" class="dlg-tab" id="style-tab-btn-attrs" role="tab" aria-selected="false" aria-controls="style-tab-attrs">Atributos</button>
     </div>
     <div id="style-tab-styles" class="dlg-tabpanel" role="tabpanel">
@@ -263,6 +264,19 @@
          nivel de vuelo manda sobre lo que se pinta en el mapa; los dos
          botones sacan los paneles del horizonte y de la línea de vista. -->
     <div id="style-screening" hidden>
+      <div class="dlg-row"><span>Estilo</span><select id="ss-mode">
+        <option value="both">Contorno y relleno</option>
+        <option value="stroke">Solo contorno</option>
+        <option value="fill">Solo relleno</option>
+        <option value="none">Ninguno</option>
+      </select></div>
+      <div class="dlg-row"><span>Color del contorno</span><button type="button" class="color-btn" id="ss-color"></button></div>
+      <div class="dlg-row"><span>Opacidad del contorno</span><input type="range" id="ss-stroke-opacity" min="0" max="1" step="0.05"></div>
+      <div class="dlg-row"><span>Color del relleno</span><button type="button" class="color-btn" id="ss-fill-color"></button></div>
+      <div class="dlg-row"><span>Opacidad del relleno</span><input type="range" id="ss-fill-opacity" min="0" max="1" step="0.05"></div>
+    </div>
+    </div>
+    <div id="style-tab-screening" class="dlg-tabpanel" role="tabpanel" hidden>
       <div class="dlg-row"><label for="ss-steps" title="Con la casilla marcada se dibujan varios niveles, del inicial al final y de paso en paso. Sin marcar, uno solo">Modo pasos</label>
         <input type="checkbox" id="ss-steps"></div>
       <div class="dlg-row"><label for="ss-fl">Nivel de vuelo inicial (FL)</label>
@@ -275,16 +289,11 @@
         <input type="number" id="ss-cone" min="0" max="89" step="any"></div>
       <div class="dlg-row"><label for="ss-range" id="ss-range-label" title="Alcance de la cobertura, medido en línea recta desde la antena. Siempre mayor que 0 y como mucho 250 NM (o el del archivo, si es menor)">Alcance</label>
         <input type="number" id="ss-range" step="any"></div>
-      <div class="dlg-row"><span>Color del contorno</span><button type="button" class="color-btn" id="ss-color"></button></div>
-      <div class="dlg-row"><span>Opacidad del contorno</span><input type="range" id="ss-stroke-opacity" min="0" max="1" step="0.05"></div>
-      <div class="dlg-row"><span>Color del relleno</span><button type="button" class="color-btn" id="ss-fill-color"></button></div>
-      <div class="dlg-row"><span>Opacidad del relleno</span><input type="range" id="ss-fill-opacity" min="0" max="1" step="0.05"></div>
       <div class="dlg-row" id="ss-panels-row"><span>Paneles</span>
         <span class="ss-pair">
           <button type="button" class="btn" id="ss-open-az" title="Elevación del horizonte frente al azimut, a la distancia que se elija">Horizonte por azimut</button>
           <button type="button" class="btn" id="ss-open-rad" title="Altitud frente a distancia a lo largo de un azimut, con el nivel y lo cubierto">Línea de vista</button>
         </span></div>
-    </div>
     </div>
     <div id="style-tab-attrs" class="dlg-tabpanel" role="tabpanel" hidden>
       <p class="dlg-hint" id="style-attrs-empty" hidden></p>

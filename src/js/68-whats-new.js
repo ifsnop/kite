@@ -19,6 +19,9 @@
 const WHATS_NEW = [
   { version: "next", items: [
     N_("Se puede arrastrar un archivo .scr de PREDICT para ver la cobertura de un radar a un nivel de vuelo (FL125 por defecto), con dos paneles: el horizonte por azimut y la línea de vista."),
+    N_("La cobertura de un radar admite el estilo de un polígono (contorno, relleno, los dos o ninguno) y tiene su propia pestaña «Coberturas»."),
+    N_("El estilo de un polígono o de una cobertura deja en gris los controles de lo que no se dibuja."),
+    N_("El panel de línea de vista de una cobertura se acerca a lo que cubre."),
     N_("En la lista de puntos de un polígono se puede poner la misma altitud a todos los vértices de una vez."),
     N_("Un polígono se puede extruir hasta el suelo desde su lista de puntos, para que la vista 3D lo pinte como un cubo."),
     N_("Vista 3D (botón «3D» del visor o Mayús+3): las capas activas a su altitud sobre el relieve del terreno, para mirar, sin editar.")

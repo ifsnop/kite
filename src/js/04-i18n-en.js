@@ -843,6 +843,9 @@ registerLang("en", "English", {
   "No se pudo obtener el resumen de {n} artículo(s) ({reason}): solo llevan el enlace.": "Could not get the summary of {n} article(s) ({reason}): they only carry the link.",
   /* 68-whats-new.js */
   "Se puede arrastrar un archivo .scr de PREDICT para ver la cobertura de un radar a un nivel de vuelo (FL125 por defecto), con dos paneles: el horizonte por azimut y la línea de vista.": "You can drop a PREDICT .scr file to see a radar's coverage at a flight level (FL125 by default), with two panels: the horizon by azimuth and the line of sight.",
+  "La cobertura de un radar admite el estilo de un polígono (contorno, relleno, los dos o ninguno) y tiene su propia pestaña «Coberturas».": "A radar coverage accepts the style of a polygon (outline, fill, both or none) and has its own «Coverage» tab.",
+  "El estilo de un polígono o de una cobertura deja en gris los controles de lo que no se dibuja.": "The style of a polygon or of a coverage greys out the controls for what is not drawn.",
+  "El panel de línea de vista de una cobertura se acerca a lo que cubre.": "The line-of-sight panel of a coverage zooms in on what it covers.",
   "En la lista de puntos de un polígono se puede poner la misma altitud a todos los vértices de una vez.": "In the list of points of a polygon you can set the same altitude on every vertex at once.",
   "Un polígono se puede extruir hasta el suelo desde su lista de puntos, para que la vista 3D lo pinte como un cubo.": "A polygon can be extruded down to the ground from its list of points, so the 3D view draws it as a cube.",
   "Vista 3D (botón «3D» del visor o Mayús+3): las capas activas a su altitud sobre el relieve del terreno, para mirar, sin editar.": "3D view («3D» button on the map, or Shift+3): the layers that are on, at their altitude over the terrain relief, for looking at, not editing.",
@@ -1046,6 +1049,7 @@ registerLang("en", "English", {
   "Vista 3D: solo lectura": "3D view: read only",
   "Propiedades": "Properties",
   "Estilos": "Styles",
+  "Coberturas": "Coverage",
   "Atributos": "Attributes",
   "Color del marcador": "Marker color",
   "Tamaño del marcador": "Marker size",

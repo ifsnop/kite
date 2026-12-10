@@ -21,7 +21,8 @@ const SCR_QUOTA_MARGIN = 0.95;
 const SCR_RANGE_MAX = 250 * SCR_NM; /* the largest range a coverage takes (and the default) */
 const SCR_LEVELS_MAX = 40;          /* levels drawn at once in steps mode        */
 const SCR_STEP_DEFAULT = 25;
-const SCR_STYLE_DEFAULT = { color: "#2e7d32", fillColor: "#2e7d32", weight: 2, strokeOpacity: 1, fillOpacity: 0.25 };
+const SCR_MODES = ["both", "stroke", "fill", "none"];
+const SCR_STYLE_DEFAULT = { mode: "both", color: "#2e7d32", fillColor: "#2e7d32", weight: 2, strokeOpacity: 1, fillOpacity: 0.25 };
 
 /* The editable state of a coverage, from what was saved or dropped. It is
    foreign input (IndexedDB, a pasted tree): a bad id drops the node, a bad
@@ -42,6 +43,7 @@ function scrValidState(n) {
     range: Number.isFinite(n.range) && n.range > 0 && n.range <= SCR_RANGE_MAX ? n.range : SCR_RANGE_MAX,
     az: num(n.az, 0, 360, 0) % 360,
     dist: num(n.dist, 0, SCR_DIST_MAX, SCR_DIST_DEFAULT),
+    mode: SCR_MODES.includes(n.mode) ? n.mode : SCR_STYLE_DEFAULT.mode,
     color: SCR_HEX_RE.test(n.color) ? n.color : SCR_STYLE_DEFAULT.color,
     fillColor: SCR_HEX_RE.test(n.fillColor) ? n.fillColor : SCR_STYLE_DEFAULT.fillColor,
     strokeOpacity: num(n.strokeOpacity, 0, 1, SCR_STYLE_DEFAULT.strokeOpacity),
@@ -50,10 +52,12 @@ function scrValidState(n) {
   };
 }
 
-/* Leaflet path options of a coverage: `color`/`strokeOpacity` are the outline */
+/* Leaflet path options of a coverage: `color`/`strokeOpacity` are the outline,
+   `mode` is the «Estilo» of a polygon (outline and fill, only one, none).  */
 const scrPathOptions = st => ({
-  color: st.color, weight: st.weight, opacity: st.strokeOpacity, fill: true, fillColor: st.fillColor,
-  fillOpacity: st.fillOpacity
+  color: st.color, weight: st.weight, opacity: st.strokeOpacity, fillColor: st.fillColor,
+  fillOpacity: st.fillOpacity, stroke: st.mode === "both" || st.mode === "stroke",
+  fill: st.mode === "both" || st.mode === "fill"
 });
 
 /* The range a coverage uses (slant metres): the one the user set, never
@@ -178,7 +182,7 @@ function buildScreeningRecord(n) {
 
 /* The serialized form of a node or of a pending record */
 const scrSerialize = st => ({ rasterId: st.rasterId, fl: st.fl, flEnd: st.flEnd, flStep: st.flStep, flSteps: st.flSteps,
-  cone: st.cone, range: st.range, az: st.az, dist: st.dist,
+  cone: st.cone, range: st.range, az: st.az, dist: st.dist, mode: st.mode,
   color: st.color, fillColor: st.fillColor, strokeOpacity: st.strokeOpacity, weight: st.weight, fillOpacity: st.fillOpacity });
 
 /* A .scr dropped on the panel: it is parsed BEFORE copying anything (a file
@@ -405,6 +409,7 @@ function scrDrawAzimuth(svg, W, H, M, st, panel) {
    the flight level are drawn on its line, with the limits of range and of the
    cone of silence.                                                          */
 let scrArrow = null;
+const SCR_RADIAL_MARGIN = 0.1;   /* the axis goes 10% past the end of the covered line */
 function scrDrawRadial(svg, W, H, M, st, panel) {
   const j = scrAzimuthIndex(M, st.az);
   const prof = scrRadialProfile(M, j);
@@ -412,10 +417,19 @@ function scrDrawRadial(svg, W, H, M, st, panel) {
   const levels = scrLevels(st), Hs = levels.map(scrLevelMetres);
   const Hlo = Hs[0], Hhi = Hs[Hs.length - 1];
   const fx = POLY_UNIT_FACTOR[measureUnit], fy = POLY_UNIT_FACTOR[altitudeUnit];
-  /* The x axis stops at the range; the y axis fits what is inside it and
-     leaves out the wall PREDICT closes a short profile with (it would
-     squash everything else). The curve itself is clipped by the frame.     */
-  const dMax = Math.max(Math.min(prof.d[prof.d.length - 1], rangeM), 1);
+  /* The covered stretches of every level, before the axes: they say how far
+     the axis has to go. */
+  const cones = Hs.map(Hm => scrConeRadius(M.hA, Hm, st.cone));
+  const ivsAll = Hs.map((Hm, i) => scrIntervals(M, j, Hm, rangeM, cones[i], []));
+  /* The x axis reaches the end of the green line (the farthest covered point
+     of any level) plus SCR_RADIAL_MARGIN, so a short sight line is zoomed in
+     on; with nothing covered it keeps the whole profile, up to the range. The
+     y axis fits what is inside and leaves out the wall PREDICT closes a short
+     profile with (it would squash everything else). The curve itself is
+     clipped by the frame.                                                    */
+  const full = Math.max(Math.min(prof.d[prof.d.length - 1], rangeM), 1);
+  const covEnd = Math.max(0, ...ivsAll.flat().map(iv => iv[1]));
+  const dMax = covEnd > 0 ? Math.min(full, Math.max(1, covEnd * (1 + SCR_RADIAL_MARGIN))) : full;
   const inside = prof.h.filter((h, i) => prof.d[i] <= dMax && h < SCR_WALL_LIMIT);
   let lo = Math.min(...inside, M.hA, Hlo), hi = Math.max(...inside, M.hA, Hhi);
   const pad = Math.max(10, (hi - lo) * 0.08);
@@ -439,8 +453,7 @@ function scrDrawRadial(svg, W, H, M, st, panel) {
   Hs.forEach((Hm, i) => {
     const y = f.sy(Hm);
     g.appendChild(scrSvg("line", { x1: f.left, y1: y, x2: f.left + f.pw, y2: y, class: "scr-level" }));
-    const cone = scrConeRadius(M.hA, Hm, st.cone);
-    const ivs = scrIntervals(M, j, Hm, rangeM, cone, []);
+    const cone = cones[i], ivs = ivsAll[i];
     if (i === 0) firstIvs = ivs;
     for (const [a, b] of ivs) g.appendChild(scrSvg("line", { x1: f.sx(a), y1: y, x2: f.sx(b), y2: y, class: "scr-covered" }));
     /* the limits of the first and of the last level: range along it and the cone of silence */
@@ -453,7 +466,9 @@ function scrDrawRadial(svg, W, H, M, st, panel) {
   /* the antenna */
   svg.appendChild(scrSvg("circle", { cx: f.sx(0), cy: f.sy(M.hA), r: 4, class: "scr-antenna" }));
   scrUpdateRadialInfo(M, st, j, Hlo, firstIvs);
-  scrShowArrow(M, j, rangeM);
+  /* the line on the map goes to the limit of the coverage, not to the range;
+     with nothing covered, as far as the chart goes */
+  scrShowArrow(M, j, covEnd > 0 ? covEnd : full);
 }
 
 function scrUpdateRadialInfo(M, st, j, Hm, ivs) {
@@ -470,7 +485,7 @@ function scrUpdateRadialInfo(M, st, j, Hm, ivs) {
 }
 
 /* The azimuth drawn on the map (an arrow-less line from the radar to the
-   range), added to the map and not to the tree: it is not a layer of the user */
+   limit of the coverage along it), added to the map and not to the tree: it is not a layer of the user */
 function scrShowArrow(M, j, rangeM) {
   const az = j * M.step, end = scrDirect(M.lat, M.lon, az, rangeM);
   const pts = [[M.lat, M.lon], end];

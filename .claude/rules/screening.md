@@ -74,7 +74,7 @@ level 9 ms (1 ring, 1,478 vertices). `tests/screening.js` asserts a level under
   the node. A bad file leaves no node and no blob. `ScreeningLayer` (`L.Polygon`) rebuilds its rings through
   `scrCoverage` → `scrRings` → `scrRingsLatLng` when the level or the cone change (`update()`), with the model cached
   per `rasterId` (`scrModelFor`).
-- **Properties** (🎨, `#style-screening`): «Modo pasos» checkbox and the start, end and step of the flight levels
+- **Properties** (🎨): three tabs, Estilos (`#style-screening`: «Estilo», colours and opacities), **Coberturas** (`#style-tab-screening`, only shown for a coverage: levels, cone, range and the two panel buttons) and Atributos; the style select greys what it does not draw (`syncModeControls`, see `style-dialogs-ui.md`). The coverage fields (`#style-tab-screening`): «Modo pasos» checkbox and the start, end and step of the flight levels
   (integer fields, no slider, up to `SCR_FL_MAX`; single mode: end and step disabled and the end copies the start;
   steps mode: `scrLevels` = start, start+step… ≤ end, at most `SCR_LEVELS_MAX` = 40, a step that would draw more is
   widened; end below start is raised to it), cone field (0–89°), range (in the distance unit of Propiedades; never
@@ -94,6 +94,8 @@ level 9 ms (1 ring, 1,478 vertices). `tests/screening.js` asserts a level under
   height reference) is NOT in the styles tab but in the «Atributos» tab, through `baseInfoHtml` → `scrInfoProps`
   (sync, from `scrModelsReady`; `describeScreening` loads the model when the dialog opens and re-renders the tab),
   in the units of Propiedades (`refreshScreeningDialogUnits` on a unit change).
+- **Line-of-sight panel**: the distance axis ends at the farthest covered point of any level plus `SCR_RADIAL_MARGIN` (10%), capped at the profile/range (nothing covered: the whole profile), and the red azimuth on the map stops at that same limit of the coverage, not at the range. The y axis fits what is inside the zoomed x range.
+- **«Estilo»** (`ss-mode`, `st.mode`: `both|stroke|fill|none`, read through `SCR_MODES`) is the polygon's «Estilo» select: it only sets Leaflet's `stroke`/`fill` in `scrPathOptions`.
 - **Horizon panel**: the distance slider goes up to the range of the coverage and draws a circle on the map
   (`scrShowCircle`). A profile ends where the SLANT range is reached, 0.1–0.6 NM short of that ground distance, so
   `scrElevationAngle` reads the end of the profile up to `SCR_END_SLACK` (1 NM) past it and never past the range:

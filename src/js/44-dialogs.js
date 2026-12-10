@@ -1003,7 +1003,7 @@ function styleDialogShows(li) {
    anotar lo que el usuario toca. `pg-mode` vale por DOS propiedades
    (stroke y fill), así que viaja con nombre propio.                   */
 /* What the properties of a coverage edit (the draft, the mixed marks and what is applied) */
-const SCREENING_PROPS = ["flSteps", "fl", "flEnd", "flStep", "cone", "range", "color", "strokeOpacity", "fillColor", "fillOpacity"];
+const SCREENING_PROPS = ["flSteps", "fl", "flEnd", "flStep", "cone", "range", "mode", "color", "strokeOpacity", "fillColor", "fillOpacity"];
 const CONTROL_PROP = {
   "mk-color": "color", "mk-size": "size", "mk-text-size": "textSize",
   "mk-text-color": "textColor", "mk-text-always": "textAlways",
@@ -1013,11 +1013,28 @@ const CONTROL_PROP = {
   "ms-weight": "weight", "ms-color": "color", "ms-fill-color": "fillColor",
   "ms-fill-opacity": "fillOpacity", "ms-show-labels": "showLabels",
   "io-opacity": "opacity",
-  "ss-steps": "flSteps", "ss-fl": "fl", "ss-fl-end": "flEnd", "ss-fl-step": "flStep", "ss-cone": "cone", "ss-range": "range", "ss-color": "color", "ss-stroke-opacity": "strokeOpacity",
+  "ss-steps": "flSteps", "ss-fl": "fl", "ss-fl-end": "flEnd", "ss-fl-step": "flStep", "ss-cone": "cone", "ss-range": "range", "ss-mode": "mode", "ss-color": "color", "ss-stroke-opacity": "strokeOpacity",
   "ss-fill-color": "fillColor", "ss-fill-opacity": "fillOpacity"
 };
 
 const dlgRowOf = el => el.closest(".dlg-row");
+/* The «Estilo» select (outline and fill, one of them, none) switches off what
+   it does not draw: with «Solo contorno» the fill controls are grey and the
+   other way round; «Ninguno» switches off both. A mixed selection (the nodes
+   disagree and the select was not touched) leaves everything on, as nobody
+   knows yet what will be drawn. Used by every dialog with such a select. */
+function syncModeControls(modeId, outlineIds, fillIds, mixed = dlgRowOf($id(modeId)).classList.contains("mixed")) {
+  const mode = $id(modeId).value;
+  const set = (ids, on) => {
+    for (const id of ids) {
+      const el = $id(id);
+      el.disabled = !on;
+      dlgRowOf(el).classList.toggle("dim", !on);
+    }
+  };
+  set(outlineIds, mixed || mode === "both" || mode === "stroke");
+  set(fillIds, mixed || mode === "both" || mode === "fill");
+}
 function markMixedRow(el, mixed) {
   const row = dlgRowOf(el);
   if (row) row.classList.toggle("mixed", mixed);
@@ -1108,6 +1125,7 @@ function joinNames(names, max = NAMES_PREVIEW_MAX) {
    (`shTabs`, 43-points-editor.js): un mapa en vez de booleanos sueltos. */
 const styleTabs = {
   styles: [$id("style-tab-btn-styles"), $id("style-tab-styles")],
+  screening: [$id("style-tab-btn-screening"), $id("style-tab-screening")],
   attrs: [$id("style-tab-btn-attrs"), $id("style-tab-attrs")]
 };
 function showStyleTab(tab) {
@@ -1185,6 +1203,7 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
   $id("style-polygon").hidden = kind !== "polygon";
   $id("style-measure").hidden = kind !== "measure";
   $id("style-screening").hidden = kind !== "screening";
+  $id("style-tab-btn-screening").hidden = kind !== "screening";
   /* A KMZ orthophoto, a COG, an ArcGIS service and a KML legend only have opacity: same section */
   $id("style-imageoverlay").hidden = !RASTER_KINDS.has(kind);
   const single = styleTargets.length === 1;
@@ -1259,6 +1278,7 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
     $id("pg-fill-opacity-row").classList.toggle("dim", openOnly);
     setValueControl($id("pg-mode"), openOnly ? "stroke" : polygonModeOf(styleDraft),
       !openOnly && styleMixed.has("mode"));
+    syncModeControls("pg-mode", ["pg-weight", "pg-color", "pg-opacity"], ["pg-fill-color", "pg-fill-opacity"]);
     setNumberControl($id("pg-weight"), styleDraft.weight, styleMixed.has("weight"));
     setColorControl($id("pg-color"), styleDraft.color, styleMixed.has("color"));
     setValueControl($id("pg-opacity"), styleDraft.opacity, styleMixed.has("opacity"));
@@ -1341,7 +1361,7 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
     }
   } else if (kind === "screening") {
     const sts = styleTargets.map(t => ({ flSteps: t._screening.flSteps, fl: t._screening.fl, flEnd: t._screening.flEnd,
-      flStep: t._screening.flStep, cone: t._screening.cone, range: t._screening.range,
+      flStep: t._screening.flStep, cone: t._screening.cone, range: t._screening.range, mode: t._screening.mode,
       color: t._screening.color, strokeOpacity: t._screening.strokeOpacity,
       fillColor: t._screening.fillColor, fillOpacity: t._screening.fillOpacity }));
     styleDraft = { ...sts[0] };
@@ -1357,6 +1377,8 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
     $id("ss-range").max = +(screeningRangeMax / POLY_UNIT_FACTOR[measureUnit]).toFixed(3);
     $id("ss-range-label").textContent = tr("Alcance ({unit})", { unit: POLY_UNIT_LABEL[measureUnit] });
     setNumberControl($id("ss-range"), +(styleDraft.range / POLY_UNIT_FACTOR[measureUnit]).toFixed(3), styleMixed.has("range"));
+    setValueControl($id("ss-mode"), styleDraft.mode, styleMixed.has("mode"));
+    syncModeControls("ss-mode", ["ss-color", "ss-stroke-opacity"], ["ss-fill-color", "ss-fill-opacity"]);
     setColorControl($id("ss-color"), styleDraft.color, styleMixed.has("color"));
     setValueControl($id("ss-stroke-opacity"), styleDraft.strokeOpacity, styleMixed.has("strokeOpacity"));
     setColorControl($id("ss-fill-color"), styleDraft.fillColor, styleMixed.has("fillColor"));
@@ -1647,7 +1669,12 @@ for (const id of ["pg-weight", "pg-opacity", "pg-fill-opacity"]) { /* colours: o
 for (const id of ["ms-weight", "ms-fill-opacity"]) { /* colours: openColorPicker */
   $id(id).addEventListener("input", () => { if (styleDraft) { readMeasureControls(); schedulePreview(); } });
 }
-$id("pg-mode").addEventListener("change", () => { if (styleDraft) { readPolygonControls(); schedulePreview(); } });
+$id("pg-mode").addEventListener("change", () => {
+  if (!styleDraft) return;
+  readPolygonControls();
+  syncModeControls("pg-mode", ["pg-weight", "pg-color", "pg-opacity"], ["pg-fill-color", "pg-fill-opacity"], false);
+  schedulePreview();
+});
 $id("pg-text-always").addEventListener("input", () => { if (styleDraft) { readPolygonControls(); schedulePreview(); } });
 $id("ms-show-labels").addEventListener("input", () => { if (styleDraft) { readMeasureControls(); schedulePreview(); } });
 
@@ -1859,6 +1886,7 @@ function readScreeningControls() {
   /* the range is never 0: an empty or zero field keeps the one the draft has */
   const typed = read($id("ss-range"), 0) * POLY_UNIT_FACTOR[measureUnit];
   if (typed > 0) styleDraft.range = Math.min(screeningRangeMax, typed);
+  if (SCR_MODES.includes($id("ss-mode").value)) styleDraft.mode = $id("ss-mode").value;
   styleDraft.color = colorOf($id("ss-color"));
   styleDraft.strokeOpacity = Number($id("ss-stroke-opacity").value);
   styleDraft.fillColor = colorOf($id("ss-fill-color"));
@@ -1875,6 +1903,12 @@ for (const id of ["ss-fl", "ss-fl-end", "ss-fl-step", "ss-cone", "ss-range", "ss
   /* leaving a field shows what was kept of it */
   $id(id).addEventListener("change", () => { if (styleDraft) { readScreeningControls(); showScreeningFields(); } });
 }
+$id("ss-mode").addEventListener("change", () => {
+  if (!styleDraft) return;
+  readScreeningControls();
+  syncModeControls("ss-mode", ["ss-color", "ss-stroke-opacity"], ["ss-fill-color", "ss-fill-opacity"], false);
+  schedulePreview();
+});
 $id("ss-steps").addEventListener("change", () => {
   if (!styleDraft) return;
   $id("ss-steps").indeterminate = false;

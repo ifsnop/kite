@@ -81,16 +81,22 @@
       "build": "202612012237"
     },
     "cobertura-radar-atributos.png": {
-      "sha256": "bfc72697e84ce0055aeae5e1cd4f04eeb679a400b9a65b18654b6c6c85c6a703",
+      "sha256": "fd4f0bc0191788fc814d9185336deae93bdac940a0b0dd0962e8c8ceda8540de",
       "section": "7.20",
       "version": "2.10.0",
-      "build": "202612100010"
+      "build": "202612101204"
+    },
+    "cobertura-radar-estilo.png": {
+      "sha256": "1a0ba2766306c3c35cf2f50caa6b1b4499ab67fff5346b0f3bceb0bcd3e39bcc",
+      "section": "7.20",
+      "version": "2.10.0",
+      "build": "202612101204"
     },
     "cobertura-radar.png": {
-      "sha256": "076c475049b0c0f2a93699f1c26c3801931f9a4a8d118dedb6963398688b43c5",
+      "sha256": "b497ec1a0ef8ea539edb1bc06204ed26d09384b78f4ada889c3c619ce448267d",
       "section": "7.20",
       "version": "2.10.0",
-      "build": "202612100010"
+      "build": "202612101204"
     },
     "consulta-elevacion.png": {
       "sha256": "b4c786d439931aab927b90972dfa3719194da3e705d7cf2046ef3e2f545054d9",
