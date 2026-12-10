@@ -17,8 +17,8 @@
      the new version (tests/whatsnew.js fails if package.json's version
      has no entry).                                                     */
 const WHATS_NEW = [
-  { version: "next", items: [
-    N_("Se puede arrastrar un archivo .scr de PREDICT para ver la cobertura de un radar a un nivel de vuelo (FL125 por defecto), con dos paneles: el horizonte por azimut y la línea de vista."),
+  { version: "3.0.0", items: [
+    N_("Se puede arrastrar un archivo .scr de PREDICT para ver la cobertura de un radar a uno o varios niveles de vuelo, con dos paneles: el horizonte por azimut y la línea de vista."),
     N_("La cobertura de un radar admite el estilo de un polígono (contorno, relleno, los dos o ninguno) y tiene su propia pestaña «Coberturas»."),
     N_("El estilo de un polígono o de una cobertura deja en gris los controles de lo que no se dibuja."),
     N_("El panel de línea de vista de una cobertura se acerca a lo que cubre."),
