@@ -1003,7 +1003,7 @@ function styleDialogShows(li) {
    anotar lo que el usuario toca. `pg-mode` vale por DOS propiedades
    (stroke y fill), así que viaja con nombre propio.                   */
 /* What the properties of a coverage edit (the draft, the mixed marks and what is applied) */
-const SCREENING_PROPS = ["fl", "cone", "range", "color", "strokeOpacity", "fillColor", "fillOpacity"];
+const SCREENING_PROPS = ["flSteps", "fl", "flEnd", "flStep", "cone", "range", "color", "strokeOpacity", "fillColor", "fillOpacity"];
 const CONTROL_PROP = {
   "mk-color": "color", "mk-size": "size", "mk-text-size": "textSize",
   "mk-text-color": "textColor", "mk-text-always": "textAlways",
@@ -1013,7 +1013,7 @@ const CONTROL_PROP = {
   "ms-weight": "weight", "ms-color": "color", "ms-fill-color": "fillColor",
   "ms-fill-opacity": "fillOpacity", "ms-show-labels": "showLabels",
   "io-opacity": "opacity",
-  "ss-fl": "fl", "ss-fl-range": "fl", "ss-cone": "cone", "ss-range": "range", "ss-color": "color", "ss-stroke-opacity": "strokeOpacity",
+  "ss-steps": "flSteps", "ss-fl": "fl", "ss-fl-end": "flEnd", "ss-fl-step": "flStep", "ss-cone": "cone", "ss-range": "range", "ss-color": "color", "ss-stroke-opacity": "strokeOpacity",
   "ss-fill-color": "fillColor", "ss-fill-opacity": "fillOpacity"
 };
 
@@ -1340,18 +1340,23 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
         : tr("Descargar las alturas MDT y MDS a lo largo de la ruta y dibujar su perfil"));
     }
   } else if (kind === "screening") {
-    const sts = styleTargets.map(t => ({ fl: t._screening.fl, cone: t._screening.cone, range: t._screening.range,
+    const sts = styleTargets.map(t => ({ flSteps: t._screening.flSteps, fl: t._screening.fl, flEnd: t._screening.flEnd,
+      flStep: t._screening.flStep, cone: t._screening.cone, range: t._screening.range,
       color: t._screening.color, strokeOpacity: t._screening.strokeOpacity,
       fillColor: t._screening.fillColor, fillOpacity: t._screening.fillOpacity }));
     styleDraft = { ...sts[0] };
     styleMixed = mixedProps(sts, SCREENING_PROPS);
+    setCheckControl($id("ss-steps"), styleDraft.flSteps, styleMixed.has("flSteps"));
     setNumberControl($id("ss-fl"), styleDraft.fl, styleMixed.has("fl"));
-    setValueControl($id("ss-fl-range"), Math.min(styleDraft.fl, SCR_FL_SLIDER_MAX), styleMixed.has("fl"));
+    setNumberControl($id("ss-fl-end"), styleDraft.flEnd, styleMixed.has("flEnd"));
+    setNumberControl($id("ss-fl-step"), styleDraft.flStep, styleMixed.has("flStep"));
+    applyScreeningLevelMode();
     setNumberControl($id("ss-cone"), styleDraft.cone, styleMixed.has("cone"));
-    /* The range is shown in the distance unit of Propiedades; empty is the file's own */
+    /* The range is shown in the distance unit of Propiedades, and is never empty or 0 */
+    screeningRangeMax = SCR_RANGE_MAX;
+    $id("ss-range").max = +(screeningRangeMax / POLY_UNIT_FACTOR[measureUnit]).toFixed(3);
     $id("ss-range-label").textContent = tr("Alcance ({unit})", { unit: POLY_UNIT_LABEL[measureUnit] });
-    setNumberControl($id("ss-range"), styleDraft.range > 0 ? +(styleDraft.range / POLY_UNIT_FACTOR[measureUnit]).toFixed(3) : "",
-      styleMixed.has("range"));
+    setNumberControl($id("ss-range"), +(styleDraft.range / POLY_UNIT_FACTOR[measureUnit]).toFixed(3), styleMixed.has("range"));
     setColorControl($id("ss-color"), styleDraft.color, styleMixed.has("color"));
     setValueControl($id("ss-stroke-opacity"), styleDraft.strokeOpacity, styleMixed.has("strokeOpacity"));
     setColorControl($id("ss-fill-color"), styleDraft.fillColor, styleMixed.has("fillColor"));
@@ -1799,36 +1804,86 @@ function renderMeasureValues() {
     });
   }
 }
-/* A flight level or a cone angle that is not a number is not a value: the
-   field falls back to what the draft has (numOr).                         */
+/* The largest range the dialog takes: 250 NM, or the file's if it has less
+   (known once its model is read).                                          */
+let screeningRangeMax = 0; /* set when the dialog opens: 74-screening-layer.js loads after this file */
+function screeningRangeBound(M) {
+  screeningRangeMax = Math.min(SCR_RANGE_MAX, M.rangeM);
+  $id("ss-range").max = +(screeningRangeMax / POLY_UNIT_FACTOR[measureUnit]).toFixed(3);
+  if (styleDraft && styleDraft.range > screeningRangeMax) {
+    styleDraft.range = screeningRangeMax;
+    if (!styleMixed.has("range")) $id("ss-range").value = +(screeningRangeMax / POLY_UNIT_FACTOR[measureUnit]).toFixed(3);
+  }
+}
+
+/* Single mode: the end and the step are grey, and the end copies the start */
+function applyScreeningLevelMode() {
+  const steps = $id("ss-steps").checked && !$id("ss-steps").indeterminate;
+  $id("ss-fl-end").disabled = $id("ss-fl-step").disabled = !steps;
+  if (!steps && !styleMixed.has("flEnd")) $id("ss-fl-end").value = $id("ss-fl").value;
+}
+/* What the fields say once the draft has been cleaned (an end below the start,
+   a step that would draw more than SCR_LEVELS_MAX levels, a range out of its bounds) */
+function showScreeningFields() {
+  $id("ss-fl").value = styleDraft.fl;
+  $id("ss-fl-end").value = styleDraft.flSteps ? styleDraft.flEnd : styleDraft.fl;
+  $id("ss-fl-step").value = styleDraft.flStep;
+  $id("ss-range").value = +(styleDraft.range / POLY_UNIT_FACTOR[measureUnit]).toFixed(3);
+}
+/* A unit changed in Propiedades with the dialog open: the range field and the table follow */
+function refreshScreeningDialogUnits() {
+  if (styleDialog.hidden || styleKindOpen !== "screening" || !styleDraft) return;
+  $id("ss-range-label").textContent = tr("Alcance ({unit})", { unit: POLY_UNIT_LABEL[measureUnit] });
+  $id("ss-range").max = +(screeningRangeMax / POLY_UNIT_FACTOR[measureUnit]).toFixed(3);
+  if (!styleMixed.has("range")) $id("ss-range").value = +(styleDraft.range / POLY_UNIT_FACTOR[measureUnit]).toFixed(3);
+  renderStyleAttrs();
+}
+
+/* A level, a step or a range that is not a number is not a value: the field
+   falls back to what the draft has (numOr).                                */
 function readScreeningControls() {
   /* not numOr: it reads a 0 as empty, and a cone of 0° (none) is a value */
   const read = (el, fallback) => (el.value !== "" && Number.isFinite(Number(el.value)) ? Number(el.value) : fallback);
-  styleDraft.fl = Math.min(SCR_FL_MAX, Math.max(0, Math.round(read($id("ss-fl"), styleDraft.fl))));
+  const level = (el, fallback) => Math.min(SCR_FL_MAX, Math.max(0, Math.round(read(el, fallback))));
+  styleDraft.flSteps = $id("ss-steps").checked;
+  styleDraft.fl = level($id("ss-fl"), styleDraft.fl);
+  if (styleDraft.flSteps) {
+    styleDraft.flEnd = Math.max(styleDraft.fl, level($id("ss-fl-end"), styleDraft.flEnd));
+    styleDraft.flStep = Math.min(SCR_FL_MAX, Math.max(1, Math.round(read($id("ss-fl-step"), styleDraft.flStep))));
+    const span = styleDraft.flEnd - styleDraft.fl;
+    if (span / styleDraft.flStep + 1 > SCR_LEVELS_MAX) styleDraft.flStep = Math.ceil(span / (SCR_LEVELS_MAX - 1));
+  } else {
+    styleDraft.flEnd = styleDraft.fl;
+  }
   styleDraft.cone = Math.min(SCR_CONE_MAX, Math.max(0, read($id("ss-cone"), styleDraft.cone)));
-  const r = $id("ss-range").value;
-  styleDraft.range = r !== "" && Number(r) > 0 && Number.isFinite(Number(r))
-    ? Math.min(SCR_RANGE_MAX, Number(r) * POLY_UNIT_FACTOR[measureUnit]) : 0;
+  /* the range is never 0: an empty or zero field keeps the one the draft has */
+  const typed = read($id("ss-range"), 0) * POLY_UNIT_FACTOR[measureUnit];
+  if (typed > 0) styleDraft.range = Math.min(screeningRangeMax, typed);
   styleDraft.color = colorOf($id("ss-color"));
   styleDraft.strokeOpacity = Number($id("ss-stroke-opacity").value);
   styleDraft.fillColor = colorOf($id("ss-fill-color"));
   styleDraft.fillOpacity = Number($id("ss-fill-opacity").value);
 }
-$id("ss-fl").addEventListener("input", () => {
-  if (!styleDraft) return;
-  readScreeningControls();
-  $id("ss-fl-range").value = Math.min(styleDraft.fl, SCR_FL_SLIDER_MAX);
-  schedulePreview();
-});
-$id("ss-fl-range").addEventListener("input", () => {
-  if (!styleDraft) return;
-  $id("ss-fl").value = $id("ss-fl-range").value;
-  readScreeningControls();
-  schedulePreview();
-});
-for (const id of ["ss-cone", "ss-range", "ss-stroke-opacity", "ss-fill-opacity"]) {
-  $id(id).addEventListener("input", () => { if (styleDraft) { readScreeningControls(); schedulePreview(); } });
+for (const id of ["ss-fl", "ss-fl-end", "ss-fl-step", "ss-cone", "ss-range", "ss-stroke-opacity", "ss-fill-opacity"]) {
+  $id(id).addEventListener("input", () => {
+    if (!styleDraft) return;
+    if (id === "ss-fl") applyScreeningLevelMode(); /* in single mode the end follows the start */
+    readScreeningControls();
+    if (id === "ss-fl" && !styleDraft.flSteps) styleTouched.add("flEnd");
+    schedulePreview();
+  });
+  /* leaving a field shows what was kept of it */
+  $id(id).addEventListener("change", () => { if (styleDraft) { readScreeningControls(); showScreeningFields(); } });
 }
+$id("ss-steps").addEventListener("change", () => {
+  if (!styleDraft) return;
+  $id("ss-steps").indeterminate = false;
+  styleTouched.add("flEnd"); styleTouched.add("flStep");
+  applyScreeningLevelMode();
+  readScreeningControls();
+  showScreeningFields();
+  schedulePreview();
+});
 /* The two panels open on the (single) coverage of the dialog; the dialog stays */
 $id("ss-open-az").addEventListener("click", () => { if (styleTargets.length === 1) openScreeningAzimuth(styleTargets[0]); });
 $id("ss-open-rad").addEventListener("click", () => { if (styleTargets.length === 1) openScreeningRadial(styleTargets[0]); });

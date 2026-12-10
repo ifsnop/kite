@@ -246,6 +246,8 @@ function baseInfoHtml(li) {
   /* Un servicio ArcGIS: su dirección y lo que trae, SOLO para consultar
      (para cambiarla se borra el servicio y se añade otro) */
   if (li._arcgis) return propertiesTableHtml(arcgisInfoProps(li));
+  /* A radar coverage: what its file says about the radar (the model is read when its dialog opens) */
+  if (li._screening) return propertiesTableHtml(scrInfoProps(li));
   const props = layerProperties(nodeLayer(li));
   return props ? propertiesTableHtml(props) : null;
 }

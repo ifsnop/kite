@@ -1342,7 +1342,7 @@ scenario("vista-3d.png", "7.19", async out => {
 /* ===== 7.20 Radar coverage (PREDICT .scr) ===== */
 /* The real file of the reference case (Sesolles); the properties dialog and the two panels over its coverage at FL125 */
 scenario("cobertura-radar.png", "7.20", async out => {
-  const { ctx, page } = await openApp({ viewport: { width: 1800, height: 1000 } });
+  const { ctx, page } = await openApp({ viewport: { width: 1800, height: 1100 } });
   const b64 = fs.readFileSync(path.join(ROOT, "tests", "fixtures", "sesolles_EGM96_k.scr.gz")).toString("base64");
   await page.evaluate(async b => {
     const bytes = Uint8Array.from(atob(b), c => c.charCodeAt(0));
@@ -1350,10 +1350,13 @@ scenario("cobertura-radar.png", "7.20", async out => {
     await handleDroppedFiles([new File([blob], "sesolles_EGM96_k.scr")]);
   }, b64);
   await page.click(".nav-msg-ok").catch(() => {});
-  await page.waitForFunction(() => { const li = [...document.querySelectorAll("#tree li")].find(x => /^Cobertura/.test(x._name)); return li && nodeLayer(li).getLatLngs().length > 0; });
+  await page.waitForFunction(() => { const li = [...document.querySelectorAll("#tree li")].find(x => /^Cobertura/.test(x._name)); return li && nodeLayer(li).getLayers().length > 0; });
   await page.evaluate(() => {
     const li = [...document.querySelectorAll("#tree li")].find(x => /^Cobertura/.test(x._name));
     map.fitBounds(nodeLayer(li).getBounds(), { animate: false, padding: [30, 30] });
+    /* the steps mode: nested coverages from FL100 to FL250 every 50 */
+    Object.assign(li._screening, { flSteps: true, fl: 100, flEnd: 250, flStep: 50, dist: 150 * 1852, az: 45 });
+    nodeLayer(li).update();
     openStyleDialog(li);
     openScreeningAzimuth(li);
     openScreeningRadial(li);
@@ -1365,8 +1368,12 @@ scenario("cobertura-radar.png", "7.20", async out => {
   await page.waitForFunction(() => document.querySelector("#scr-az-chart svg") && document.querySelector("#scr-rad-chart svg"));
   await settle(page);
   await fullShot(page, out);
+  /* the sensor as a table in the attributes tab */
+  await page.evaluate(() => { document.getElementById("scr-az-close").click(); document.getElementById("scr-rad-close").click(); document.getElementById("style-tab-btn-attrs").click(); });
+  await page.waitForFunction(() => document.querySelectorAll("#style-attrs-body table.props tr").length >= 8);
+  await dialog(page, path.join(IMG, "cobertura-radar-atributos.png"), "style-dialog");
   await ctx.close();
-});
+}, ["cobertura-radar-atributos.png"]);
 
 /* ===== Lanzador ===== */
 const wanted = SCENARIOS.filter(s => !ONLY.length || ONLY.includes(s.file.replace(/\.png$/, "")));

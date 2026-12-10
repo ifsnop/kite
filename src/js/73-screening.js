@@ -199,7 +199,7 @@ function scrPrepare(s) {
     min2[p - 1] = r2[p - 1];
   }
   pOff[N] = p;
-  return { site: s.site, lat: s.lat, lon: s.lon, k: s.k, hA, rangeM: s.rangeNM * SCR_NM,
+  return { site: s.site, lat: s.lat, lon: s.lon, k: s.k, hA, tower: s.tower, terrain: s.terrain, rangeM: s.rangeNM * SCR_NM,
     count: N, step, R, pOff, x, y, c, r2, min2, warnings: s.warnings };
 }
 
@@ -512,9 +512,20 @@ function scrRingsLatLng(rings, M, maxEdgeM = 10 * SCR_NM) {
    visible point of azimuth j at ground distance d: the horizon the radar
    sees there. It is the GEOMETRIC angle in the k-sphere plane (no extra
    refraction: the k factor is already in the radii), and negative when the
-   lowest visible point is below the antenna. null beyond the wall.        */
+   lowest visible point is below the antenna. null beyond the wall.
+
+   A profile ends where the SLANT range reaches the radar's range, which is a
+   little short of that GROUND distance (0.1–0.6 NM in the real file). A
+   distance within SCR_END_SLACK past that end, and not past the range, reads
+   the end of the profile: otherwise a horizon asked at exactly the range would
+   lose most azimuths for a few hundred metres.                              */
+const SCR_END_SLACK = 1852;
 function scrElevationAngle(M, j, d) {
-  const alt = scrMinAltitude(M, j, d);
+  let alt = scrMinAltitude(M, j, d);
+  if (alt === null && d <= M.rangeM) {
+    const end = M.R[j] * M.c[M.pOff[j + 1] - 1];
+    if (d > end && d - end <= SCR_END_SLACK) alt = scrMinAltitude(M, j, end - 0.01);
+  }
   if (alt === null) return null;
   const R = M.R[j], c = d / R, r = R + alt;
   return Math.atan2(r * Math.cos(c) - (R + M.hA), r * Math.sin(c)) * 180 / Math.PI;

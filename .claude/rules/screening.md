@@ -74,9 +74,12 @@ level 9 ms (1 ring, 1,478 vertices). `tests/screening.js` asserts a level under
   the node. A bad file leaves no node and no blob. `ScreeningLayer` (`L.Polygon`) rebuilds its rings through
   `scrCoverage` → `scrRings` → `scrRingsLatLng` when the level or the cone change (`update()`), with the model cached
   per `rasterId` (`scrModelFor`).
-- **Properties** (🎨, `#style-screening`): FL field and slider (0–450; the field accepts up to `SCR_FL_MAX`), cone
-  field (0–89°), range (in the distance unit of Propiedades; empty = the file's, never beyond it: `st.range` in slant
-  metres, 0 = the file's, `scrRangeOf`), outline colour/opacity and fill colour/opacity (`color`, `strokeOpacity`,
+- **Properties** (🎨, `#style-screening`): «Modo pasos» checkbox and the start, end and step of the flight levels
+  (integer fields, no slider, up to `SCR_FL_MAX`; single mode: end and step disabled and the end copies the start;
+  steps mode: `scrLevels` = start, start+step… ≤ end, at most `SCR_LEVELS_MAX` = 40, a step that would draw more is
+  widened; end below start is raised to it), cone field (0–89°), range (in the distance unit of Propiedades; never
+  0, at most 250 NM or the file's if smaller: `st.range` in slant metres, `scrRangeOf`, field bound by
+  `screeningRangeBound`), outline colour/opacity and fill colour/opacity (`color`, `strokeOpacity`,
   `fillColor`, `fillOpacity`), two buttons for the panels. Same draft, live preview and Cancel snapshot
   as the other styles; several selected coverages edit together.
 - **Panels** (`#scr-az-dialog`, `#scr-rad-dialog`, floating, × and Escape): «Horizonte por azimut» (elevation in
@@ -85,9 +88,19 @@ level 9 ms (1 ring, 1,478 vertices). `tests/screening.js` asserts a level under
   line on the map). Units follow `measureUnit`/`altitudeUnit` (`refreshScreeningPanels` from `setMeasureUnit` /
   `setAltitudeUnit`). The pure helpers are in `73`: `scrElevationAngle`, `scrHorizon`, `scrRadialProfile`,
   `scrAzimuthIndex`.
+- **The layer is a `L.FeatureGroup`** with one polygon per level (highest first, so the lower ones sit on top and the
+  contours read nested); `_key` (levels, cone, range) lets a change of colour or opacity only restyle.
+- **The sensor table**: the file's data (site, position, azimuths, file range, antenna, tower and terrain heights, k,
+  height reference) is NOT in the styles tab but in the «Atributos» tab, through `baseInfoHtml` → `scrInfoProps`
+  (sync, from `scrModelsReady`; `describeScreening` loads the model when the dialog opens and re-renders the tab),
+  in the units of Propiedades (`refreshScreeningDialogUnits` on a unit change).
+- **Horizon panel**: the distance slider goes up to the range of the coverage and draws a circle on the map
+  (`scrShowCircle`). A profile ends where the SLANT range is reached, 0.1–0.6 NM short of that ground distance, so
+  `scrElevationAngle` reads the end of the profile up to `SCR_END_SLACK` (1 NM) past it and never past the range:
+  without it, asking exactly 250 NM lost 143 of the 720 azimuths of Sesolles (they stopped at 297°).
 - **Not exported**: like a COG, `withoutCogNodes` leaves it out of `.kite.json` and the system clipboard; same
   tab copy/paste works.
-- **Traps**: the PREDICT «wall» (a nearly vertical last chord, `SCR_WALL_LIMIT`) must stay out of the Y range of
+- **Traps**: `44-dialogs.js` loads BEFORE `74`, so nothing there can read `SCR_*` at load time (a `let x = SCR_…` at the top level is a TDZ error that `node --check` and `tests/statics.js` do not see); the PREDICT «wall» (a nearly vertical last chord, `SCR_WALL_LIMIT`) must stay out of the Y range of
   the line-of-sight chart or the curve is squashed; `numOr` treats 0 as empty, so the cone field has its own reader
   (0° is a value); an `async refresh()` method shorthand trips the static «undeclared call» check, hence
   `refresh: async function () {}`.

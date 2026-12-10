@@ -263,14 +263,18 @@
          nivel de vuelo manda sobre lo que se pinta en el mapa; los dos
          botones sacan los paneles del horizonte y de la línea de vista. -->
     <div id="style-screening" hidden>
-      <p class="dlg-hint" id="ss-info"></p>
-      <div class="dlg-row"><label for="ss-fl">Nivel de vuelo (FL)</label>
-        <span class="ss-pair"><input type="number" id="ss-fl" min="0" max="1000" step="1">
-        <input type="range" id="ss-fl-range" min="0" max="450" step="1" aria-label="Nivel de vuelo"></span></div>
+      <div class="dlg-row"><label for="ss-steps" title="Con la casilla marcada se dibujan varios niveles, del inicial al final y de paso en paso. Sin marcar, uno solo">Modo pasos</label>
+        <input type="checkbox" id="ss-steps"></div>
+      <div class="dlg-row"><label for="ss-fl">Nivel de vuelo inicial (FL)</label>
+        <input type="number" id="ss-fl" min="0" max="1000" step="1"></div>
+      <div class="dlg-row"><label for="ss-fl-end">Nivel de vuelo final (FL)</label>
+        <input type="number" id="ss-fl-end" min="0" max="1000" step="1"></div>
+      <div class="dlg-row"><label for="ss-fl-step" title="Diferencia entre un nivel y el siguiente">Paso (FL)</label>
+        <input type="number" id="ss-fl-step" min="1" max="1000" step="1"></div>
       <div class="dlg-row"><label for="ss-cone" title="Semiángulo del cono de silencio, medido desde la vertical de la antena. 0 = sin cono">Cono de silencio (°)</label>
         <input type="number" id="ss-cone" min="0" max="89" step="any"></div>
-      <div class="dlg-row"><label for="ss-range" id="ss-range-label" title="Alcance de la cobertura, medido en línea recta desde la antena. Vacío = el del archivo; nunca pasa de él">Alcance</label>
-        <input type="number" id="ss-range" min="0" step="any"></div>
+      <div class="dlg-row"><label for="ss-range" id="ss-range-label" title="Alcance de la cobertura, medido en línea recta desde la antena. Siempre mayor que 0 y como mucho 250 NM (o el del archivo, si es menor)">Alcance</label>
+        <input type="number" id="ss-range" step="any"></div>
       <div class="dlg-row"><span>Color del contorno</span><button type="button" class="color-btn" id="ss-color"></button></div>
       <div class="dlg-row"><span>Opacidad del contorno</span><input type="range" id="ss-stroke-opacity" min="0" max="1" step="0.05"></div>
       <div class="dlg-row"><span>Color del relleno</span><button type="button" class="color-btn" id="ss-fill-color"></button></div>

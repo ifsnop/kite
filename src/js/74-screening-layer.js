@@ -11,7 +11,6 @@
    declared twice).                                                          */
 
 const SCR_FL_DEFAULT = 125;       /* what a new coverage shows (requested)      */
-const SCR_FL_SLIDER_MAX = 450;    /* the slider stops here; the field does not  */
 const SCR_FL_MAX = 1000;          /* ... but even the field has a bound         */
 const SCR_CONE_MAX = 89;          /* half-angle from the vertical               */
 const SCR_DIST_DEFAULT = 100 * SCR_NM;
@@ -19,7 +18,9 @@ const SCR_DIST_MAX = 2000 * SCR_NM;
 const SCR_ID_RE = /^[0-9a-f]{32}$/;
 const SCR_HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const SCR_QUOTA_MARGIN = 0.95;
-const SCR_RANGE_MAX = 2000 * SCR_NM;
+const SCR_RANGE_MAX = 250 * SCR_NM; /* the largest range a coverage takes (and the default) */
+const SCR_LEVELS_MAX = 40;          /* levels drawn at once in steps mode        */
+const SCR_STEP_DEFAULT = 25;
 const SCR_STYLE_DEFAULT = { color: "#2e7d32", fillColor: "#2e7d32", weight: 2, strokeOpacity: 1, fillOpacity: 0.25 };
 
 /* The editable state of a coverage, from what was saved or dropped. It is
@@ -28,11 +29,17 @@ const SCR_STYLE_DEFAULT = { color: "#2e7d32", fillColor: "#2e7d32", weight: 2, s
 function scrValidState(n) {
   if (!n || typeof n.rasterId !== "string" || !SCR_ID_RE.test(n.rasterId)) return null;
   const num = (v, lo, hi, dflt) => (Number.isFinite(v) && v >= lo && v <= hi ? v : dflt);
+  const lvl = v => Number.isInteger(v) && v >= 0 && v <= SCR_FL_MAX;
+  const fl = lvl(n.fl) ? n.fl : SCR_FL_DEFAULT;
+  const flSteps = n.flSteps === true;
+  const flEnd = lvl(n.flEnd) && n.flEnd >= fl ? n.flEnd : fl;
   return {
     rasterId: n.rasterId,
-    fl: Number.isInteger(n.fl) && n.fl >= 0 && n.fl <= SCR_FL_MAX ? n.fl : SCR_FL_DEFAULT,
+    fl, flSteps, flEnd: flSteps ? flEnd : fl,
+    flStep: Number.isInteger(n.flStep) && n.flStep >= 1 && n.flStep <= SCR_FL_MAX ? n.flStep : SCR_STEP_DEFAULT,
     cone: num(n.cone, 0, SCR_CONE_MAX, 0),
-    range: num(n.range, 0, SCR_RANGE_MAX, 0),            /* slant metres; 0 = the file's own range */
+    /* slant metres, never 0: the most the field takes unless the file has less */
+    range: Number.isFinite(n.range) && n.range > 0 && n.range <= SCR_RANGE_MAX ? n.range : SCR_RANGE_MAX,
     az: num(n.az, 0, 360, 0) % 360,
     dist: num(n.dist, 0, SCR_DIST_MAX, SCR_DIST_DEFAULT),
     color: SCR_HEX_RE.test(n.color) ? n.color : SCR_STYLE_DEFAULT.color,
@@ -49,22 +56,34 @@ const scrPathOptions = st => ({
   fillOpacity: st.fillOpacity
 });
 
-/* The range a coverage uses (slant metres): the one the user typed, never
-   beyond what the file has profiles for, or the file's own.                */
-const scrRangeOf = (st, M) => (st.range > 0 ? Math.min(st.range, M.rangeM) : M.rangeM);
+/* The range a coverage uses (slant metres): the one the user set, never
+   beyond what the file has profiles for.                                    */
+const scrRangeOf = (st, M) => Math.min(st.range, M.rangeM);
 
-/* A flight level as the user reads it: «FL125 (12 500 ft)» */
-const scrFlLabel = fl => `FL${fl}`;
+/* The flight levels a coverage shows: one, or from the first to the last
+   by the step (at most SCR_LEVELS_MAX). PURE.                              */
+function scrLevels(st) {
+  if (!st.flSteps) return [st.fl];
+  const out = [];
+  for (let fl = st.fl; fl <= st.flEnd && out.length < SCR_LEVELS_MAX; fl += st.flStep) out.push(fl);
+  return out;
+}
+/* «FL125» or «FL100–FL250» */
+const scrLevelsLabel = st => (st.flSteps && st.flEnd > st.fl ? `FL${st.fl}–FL${st.flEnd}` : `FL${st.fl}`);
 
 /* ---------- The model of a file, once per session and id ---------- */
 const scrModels = new Map();
+/* The same models once read, for the code that cannot wait (the attributes tab) */
+const scrModelsReady = new Map();
 function scrModelFor(id) {
   let p = scrModels.get(id);
   if (!p) {
     p = (async () => {
       const rec = await dbGetRaster(id);
       if (!rec || !rec.blob) throw new Error(tr("el archivo ya no está en el almacenamiento del navegador"));
-      return scrPrepare(parseScreening(await rec.blob.text()));
+      const M = scrPrepare(parseScreening(await rec.blob.text()));
+      scrModelsReady.set(id, M);
+      return M;
     })();
     p.catch(() => scrModels.delete(id));
     scrModels.set(id, p);
@@ -73,26 +92,30 @@ function scrModelFor(id) {
 }
 
 /* ---------- The layer ----------
-   One polygon with all the rings of the level (the canvas fills with the
-   even-odd rule, so the holes come out right). It starts EMPTY: the model is
+   A group with one polygon per flight level (each holding all the rings of
+   its level: the canvas fills with the even-odd rule, so the holes come out
+   right). The highest level goes first, so the lower ones are drawn over it
+   and the nested coverages read like contours. It starts EMPTY: the model is
    read from the store when the layer reaches the map, and again whenever the
-   level or the cone change. `_st` is shared with the tree row (`li._screening`),
-   so the dialog edits one object.                                           */
-const ScreeningLayer = L.Polygon.extend({
+   levels, the cone or the range change; a change of colours or opacities only
+   restyles (`_key` is what the rings depend on). `_st` is shared with the tree
+   row (`li._screening`), so the dialog edits one object.                    */
+const ScreeningLayer = L.FeatureGroup.extend({
   initialize(st) {
-    L.Polygon.prototype.initialize.call(this, [], scrPathOptions(st));
+    L.FeatureGroup.prototype.initialize.call(this, []);
     this._st = st;
     this._seq = 0;
     this._box = null;
+    this._key = null;
   },
   onAdd(map) {
-    L.Polygon.prototype.onAdd.call(this, map);
+    L.FeatureGroup.prototype.onAdd.call(this, map);
     this.refresh();
   },
   /* An empty level has no polygon: the box of its range still lets the
      magnifier and «Ir al nodo» find the radar.                          */
   getBounds() {
-    const b = L.Polygon.prototype.getBounds.call(this);
+    const b = L.FeatureGroup.prototype.getBounds.call(this);
     return b.isValid() || !this._box ? b : this._box;
   },
   refresh: async function () {
@@ -110,10 +133,23 @@ const ScreeningLayer = L.Polygon.extend({
       return;
     }
     if (seq !== this._seq || !this._map) return;
-    const H = scrLevelMetres(st.fl);
-    const rings = scrRingsLatLng(scrRings(scrCoverage(M, H, { coneDeg: st.cone, rangeM: scrRangeOf(st, M) })), M);
+    const levels = scrLevels(st), rangeM = scrRangeOf(st, M);
+    const key = `${levels.join(",")}|${st.cone}|${rangeM}`;
     this._box = scrRangeBox(M);
-    this.setLatLngs(rings);
+    if (key !== this._key) {
+      const polys = [];
+      for (let i = levels.length - 1; i >= 0; i--) {
+        const rings = scrRingsLatLng(scrRings(scrCoverage(M, scrLevelMetres(levels[i]), { coneDeg: st.cone, rangeM })), M);
+        if (rings.length) polys.push(L.polygon(rings, scrPathOptions(st)));
+        if (levels.length > 1) {
+          await new Promise(r => setTimeout(r));  /* let a typed value or a slider move on */
+          if (seq !== this._seq || !this._map) return;
+        }
+      }
+      this.clearLayers();
+      for (const poly of polys) this.addLayer(poly);
+      this._key = key;
+    }
     this.setStyle(scrPathOptions(st));
     scrAfterRefresh(this, M);
   },
@@ -141,7 +177,8 @@ function buildScreeningRecord(n) {
 }
 
 /* The serialized form of a node or of a pending record */
-const scrSerialize = st => ({ rasterId: st.rasterId, fl: st.fl, cone: st.cone, range: st.range, az: st.az, dist: st.dist,
+const scrSerialize = st => ({ rasterId: st.rasterId, fl: st.fl, flEnd: st.flEnd, flStep: st.flStep, flSteps: st.flSteps,
+  cone: st.cone, range: st.range, az: st.az, dist: st.dist,
   color: st.color, fillColor: st.fillColor, strokeOpacity: st.strokeOpacity, weight: st.weight, fillOpacity: st.fillOpacity });
 
 /* A .scr dropped on the panel: it is parsed BEFORE copying anything (a file
@@ -179,6 +216,7 @@ async function addScreeningNodeSteps(file, insertBefore, dropTargetUl) {
       : tr("no se pudo guardar en el navegador ({reason})", { reason: err && err.message || err }));
   }
   scrModels.set(id, Promise.resolve(M));
+  scrModelsReady.set(id, M);
 
   pushUndo(tr("añadir cobertura de radar"));
   const ul = dropTargetUl || ensureRootUl();
@@ -192,28 +230,44 @@ async function addScreeningNodeSteps(file, insertBefore, dropTargetUl) {
 
   const txt = tr("«{name}»: radar {site}, {az} azimuts, alcance {range}, antena a {alt}; se muestra {fl}. Guardada en el navegador ({size}).",
     { name: file.name, site: M.site || "?", az: M.count, range: fmtUnitDist(M.rangeM, measureUnit),
-      alt: fmtHeight(M.hA, altitudeUnit), fl: scrFlLabel(rec.st.fl), size: fmtBytes(file.size) });
+      alt: fmtHeight(M.hA, altitudeUnit), fl: scrLevelsLabel(rec.st), size: fmtBytes(file.size) });
   if (M.warnings.length) navMessage(tr("{txt} Atención: {notes}.", { txt, notes: M.warnings.join("; ") }), { sticky: true });
   else navMessage(txt, { tone: "info" });
   return li;
 }
 
-/* The line under the level in the dialog: what the file says about the radar.
-   The model is read from the store if it is not in memory yet.            */
+/* What the file says about the radar, as the rows of the «Atributos» tab
+   (the same table as any layer's card), in the units of Propiedades. The model
+   is read from the store if it is not in memory yet: until then, a note.    */
+function scrInfoProps(li) {
+  const M = scrModelsReady.get(li._screening.rasterId);
+  if (!M) return { [tr("Nombre")]: li._name, [tr("Estado")]: tr("leyendo el archivo…") };
+  return {
+    [tr("Nombre")]: li._name,
+    [tr("Radar")]: M.site || "?",
+    [tr("Latitud")]: formatCoord(M.lat, true, coordFormat),
+    [tr("Longitud")]: formatCoord(M.lon, false, coordFormat),
+    [tr("Azimuts")]: tr("{n} (cada {step}°)", { n: M.count, step: String(+M.step.toFixed(4)) }),
+    [tr("Alcance del archivo")]: fmtUnitDist(M.rangeM, measureUnit),
+    [tr("Altura de la antena")]: fmtHeight(M.hA, altitudeUnit),
+    [tr("Altura de la torre")]: fmtHeight(M.tower, altitudeUnit),
+    [tr("Altura del terreno")]: fmtHeight(M.terrain, altitudeUnit),
+    [tr("Factor k")]: String(+M.k.toFixed(4)),
+    [tr("Referencia de altura")]: "EGM96"
+  };
+}
+
+/* Loads the model for the dialog of `li`: fills the table of the attributes tab,
+   and the field of the range gets its largest value (the file's, or 250 NM).  */
 async function describeScreening(li) {
-  const el = document.getElementById("ss-info");
-  el.textContent = "";
   if (!li) return;
   try {
     const M = await scrModelFor(li._screening.rasterId);
-    if (styleTargets[0] !== li) return; /* the dialog moved on */
-    /* the file's own range as the placeholder: an empty field means it */
-    if (!styleMixed.has("range")) $id("ss-range").placeholder = String(+(M.rangeM / POLY_UNIT_FACTOR[measureUnit]).toFixed(3));
-    el.textContent = tr("Radar {site}: {az} azimuts, alcance {range}, antena a {alt}, k = {k}.",
-      { site: M.site || "?", az: M.count, range: fmtUnitDist(M.rangeM, measureUnit),
-        alt: fmtHeight(M.hA, altitudeUnit), k: String(+M.k.toFixed(4)) });
+    if (styleTargets[0] !== li || styleKindOpen !== "screening") return; /* the dialog moved on */
+    screeningRangeBound(M);
+    renderStyleAttrs();
   } catch (err) {
-    el.textContent = tr("No se pudo leer el archivo: {message}", { message: err.message });
+    navMessage(tr("No se pudo leer el archivo: {message}", { message: err.message }));
   }
 }
 
@@ -339,6 +393,7 @@ function scrDrawAzimuth(svg, W, H, M, st, panel) {
     scrAxisTicks(lo, hi, Math.max(3, (H - 52) / 36), 1), tr("Azimut (°)"), tr("Elevación (°)"));
   svg.appendChild(scrSvg("line", { x1: f.left, y1: f.sy(0), x2: f.left + f.pw, y2: f.sy(0), class: "scr-zero" }));
   scrDrawRuns(svg, az, hz, f.sx, f.sy, "scr-line");
+  scrShowCircle(M, st.dist);
   /* the azimuth chosen in the other panel */
   const x = f.sx(st.az);
   svg.appendChild(scrSvg("line", { x1: x, y1: f.top, x2: x, y2: f.top + f.ph, class: "scr-cursor" }));
@@ -354,14 +409,15 @@ function scrDrawRadial(svg, W, H, M, st, panel) {
   const j = scrAzimuthIndex(M, st.az);
   const prof = scrRadialProfile(M, j);
   const rangeM = scrRangeOf(st, M);
-  const Hm = scrLevelMetres(st.fl);
+  const levels = scrLevels(st), Hs = levels.map(scrLevelMetres);
+  const Hlo = Hs[0], Hhi = Hs[Hs.length - 1];
   const fx = POLY_UNIT_FACTOR[measureUnit], fy = POLY_UNIT_FACTOR[altitudeUnit];
-  /* The x axis stops at the radar's range; the y axis fits what is inside it
-     and leaves out the wall PREDICT closes a short profile with (it would
+  /* The x axis stops at the range; the y axis fits what is inside it and
+     leaves out the wall PREDICT closes a short profile with (it would
      squash everything else). The curve itself is clipped by the frame.     */
   const dMax = Math.max(Math.min(prof.d[prof.d.length - 1], rangeM), 1);
   const inside = prof.h.filter((h, i) => prof.d[i] <= dMax && h < SCR_WALL_LIMIT);
-  let lo = Math.min(...inside, M.hA, Hm), hi = Math.max(...inside, M.hA, Hm);
+  let lo = Math.min(...inside, M.hA, Hlo), hi = Math.max(...inside, M.hA, Hhi);
   const pad = Math.max(10, (hi - lo) * 0.08);
   lo -= pad; hi += pad;
   const xr = [0, dMax];
@@ -378,19 +434,25 @@ function scrDrawRadial(svg, W, H, M, st, panel) {
   g.appendChild(scrSvg("polygon", { points: [[f.left, f.top + f.ph], ...pts, [pts[pts.length - 1][0], f.top + f.ph]]
     .map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "), class: "scr-fill" }));
   g.appendChild(scrPolyline(pts, "scr-line"));
-  /* the level, with what is covered on it */
-  const y = f.sy(Hm);
-  g.appendChild(scrSvg("line", { x1: f.left, y1: y, x2: f.left + f.pw, y2: y, class: "scr-level" }));
-  const cone = scrConeRadius(M.hA, Hm, st.cone);
-  const ivs = scrIntervals(M, j, Hm, rangeM, cone, []);
-  for (const [a, b] of ivs) g.appendChild(scrSvg("line", { x1: f.sx(a), y1: y, x2: f.sx(b), y2: y, class: "scr-covered" }));
-  /* the limits: range along the level and the cone of silence */
-  const maxC = scrMaxAngle(M.R[j], M.hA, Hm, rangeM) * M.R[j];
-  if (maxC > 0) g.appendChild(scrSvg("line", { x1: f.sx(maxC), y1: f.top, x2: f.sx(maxC), y2: f.top + f.ph, class: "scr-limit" }));
-  if (cone > 0) g.appendChild(scrSvg("line", { x1: f.sx(cone), y1: f.top, x2: f.sx(cone), y2: f.top + f.ph, class: "scr-limit" }));
+  /* each level, with what is covered on it */
+  let firstIvs = [];
+  Hs.forEach((Hm, i) => {
+    const y = f.sy(Hm);
+    g.appendChild(scrSvg("line", { x1: f.left, y1: y, x2: f.left + f.pw, y2: y, class: "scr-level" }));
+    const cone = scrConeRadius(M.hA, Hm, st.cone);
+    const ivs = scrIntervals(M, j, Hm, rangeM, cone, []);
+    if (i === 0) firstIvs = ivs;
+    for (const [a, b] of ivs) g.appendChild(scrSvg("line", { x1: f.sx(a), y1: y, x2: f.sx(b), y2: y, class: "scr-covered" }));
+    /* the limits of the first and of the last level: range along it and the cone of silence */
+    if (i === 0 || i === Hs.length - 1) {
+      const maxC = scrMaxAngle(M.R[j], M.hA, Hm, rangeM) * M.R[j];
+      if (maxC > 0) g.appendChild(scrSvg("line", { x1: f.sx(maxC), y1: f.top, x2: f.sx(maxC), y2: f.top + f.ph, class: "scr-limit" }));
+      if (cone > 0) g.appendChild(scrSvg("line", { x1: f.sx(cone), y1: f.top, x2: f.sx(cone), y2: f.top + f.ph, class: "scr-limit" }));
+    }
+  });
   /* the antenna */
   svg.appendChild(scrSvg("circle", { cx: f.sx(0), cy: f.sy(M.hA), r: 4, class: "scr-antenna" }));
-  scrUpdateRadialInfo(M, st, j, Hm, ivs);
+  scrUpdateRadialInfo(M, st, j, Hlo, firstIvs);
   scrShowArrow(M, j, rangeM);
 }
 
@@ -399,8 +461,12 @@ function scrUpdateRadialInfo(M, st, j, Hm, ivs) {
   const covered = ivs.length
     ? ivs.map(([a, b]) => `${fmtUnitDist(a, measureUnit)} – ${fmtUnitDist(b, measureUnit)}`).join("; ")
     : tr("sin cobertura");
-  el.textContent = tr("Azimut {az}° · {fl} ({alt}) · cubierto: {covered}",
-    { az: (j * M.step).toFixed(2).replace(/\.?0+$/, ""), fl: scrFlLabel(st.fl), alt: fmtHeight(Hm, altitudeUnit), covered });
+  const az = (j * M.step).toFixed(2).replace(/\.?0+$/, "");
+  el.textContent = st.flSteps && st.flEnd > st.fl
+    ? tr("Azimut {az}° · {levels}, cada {step} · cubierto en FL{fl}: {covered}",
+      { az, levels: scrLevelsLabel(st), step: `FL${st.flStep}`, fl: st.fl, covered })
+    : tr("Azimut {az}° · {fl} ({alt}) · cubierto: {covered}",
+      { az, fl: scrLevelsLabel(st), alt: fmtHeight(Hm, altitudeUnit), covered });
 }
 
 /* The azimuth drawn on the map (an arrow-less line from the radar to the
@@ -411,6 +477,19 @@ function scrShowArrow(M, j, rangeM) {
   if (scrArrow) scrArrow.setLatLngs(pts);
   else scrArrow = L.polyline(pts, { color: "#d50000", weight: 2, dashArray: "6 4", interactive: false }).addTo(map);
 }
+/* The circle of the distance of the horizon, drawn on the map around the radar
+   (like the azimuth of the other panel: on the map, not in the tree) */
+let scrCircle = null;
+function scrShowCircle(M, d) {
+  const pts = [];
+  for (let a = 0; a <= 360; a += 1) pts.push(scrDirect(M.lat, M.lon, a, d));
+  if (scrCircle) scrCircle.setLatLngs(pts);
+  else scrCircle = L.polyline(pts, { color: "#e65100", weight: 2, dashArray: "6 4", interactive: false }).addTo(map);
+}
+function scrHideCircle() {
+  if (scrCircle) { scrCircle.remove(); scrCircle = null; }
+}
+
 function scrHideArrow() {
   if (scrArrow) { scrArrow.remove(); scrArrow = null; }
 }
@@ -424,6 +503,7 @@ function scrPanels() {
   scrRadPanel = scrMakePanel({ dialog: "scr-rad-dialog", chart: "scr-rad-chart", close: "scr-rad-close", title: "scr-rad-title",
     what: () => tr("Línea de vista") }, scrDrawRadial);
   scrRadPanel.onClose = scrHideArrow;
+  scrAzPanel.onClose = scrHideCircle;
   scrWireSliders();
 }
 
@@ -453,24 +533,19 @@ function scrWireSliders() {
   });
 }
 
-/* The sliders' ranges depend on the model: distance up to the farthest node,
-   azimuth over the 360 degrees in steps of the file's.                      */
+/* The sliders' ranges depend on the model: distance up to the range of the
+   coverage (so the range itself can be asked), azimuth over the 360 degrees
+   in steps of the file's.                                                   */
 function scrSyncSliders(M, st) {
   const dist = document.getElementById("scr-az-dist"), azs = document.getElementById("scr-rad-az");
-  const dmax = Math.max(1, Math.round(scrFarthest(M)));
+  const dmax = Math.max(1, Math.round(scrRangeOf(st, M)));
   dist.min = "0"; dist.max = String(dmax); dist.step = String(Math.max(1, Math.round(dmax / 1000)));
-  dist.value = String(Math.min(st.dist, dmax));
+  if (st.dist > dmax) st.dist = dmax;
+  dist.value = String(st.dist);
   azs.min = "0"; azs.max = String(360 - M.step); azs.step = String(M.step);
   azs.value = String(st.az);
   document.getElementById("scr-az-dist-val").textContent = fmtUnitDist(Number(dist.value), measureUnit);
   document.getElementById("scr-rad-az-val").textContent = `${st.az.toFixed(2).replace(/\.?0+$/, "")}°`;
-}
-
-/* The ground distance of the farthest node of any azimuth */
-function scrFarthest(M) {
-  let far = 0;
-  for (let j = 0; j < M.count; j++) far = Math.max(far, M.c[M.pOff[j + 1] - 1] * M.R[j]);
-  return far;
 }
 
 function openScreeningAzimuth(li) {
@@ -488,11 +563,15 @@ function openScreeningRadial(li) {
    follow the level and the cone.                                           */
 function scrAfterRefresh(layer, M) {
   if (!scrAzPanel) return;
-  if (scrPanelLi && scrPanelLi._screening === layer._st) { scrAzPanel.redraw(); scrRadPanel.redraw(); }
+  if (scrPanelLi && scrPanelLi._screening === layer._st) {
+    if (scrAzPanel.M) scrSyncSliders(scrAzPanel.M, layer._st); /* the range may have changed */
+    scrAzPanel.redraw(); scrRadPanel.redraw();
+  }
 }
 
 /* A unit changed in Propiedades: the open panels redraw */
 function refreshScreeningPanels() {
+  refreshScreeningDialogUnits(); /* the properties dialog, if it is open on a coverage */
   if (!scrAzPanel) return;
   if (!scrAzPanel.dlg.hidden && scrPanelLi && scrPanelLi._screening && scrAzPanel.M) {
     document.getElementById("scr-az-dist-val").textContent = fmtUnitDist(scrPanelLi._screening.dist, measureUnit);

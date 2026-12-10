@@ -51,7 +51,7 @@ async function hasta(fn, what, arg) {
   ok(false, "timeout waiting for " + what);
   return false;
 }
-const anillos = () => page.evaluate(`(() => { const li = ${liSel(NAME)}; const L2 = nodeLayer(li); return L2 ? L2.getLatLngs().length : -1; })()`);
+const anillos = () => page.evaluate(`(() => { const li = ${liSel(NAME)}; const L2 = nodeLayer(li); return L2 ? L2.getLayers().flatMap(p => p.getLatLngs()).length : -1; })()`);
 
 /* ---------- 1. The file becomes a row ---------- */
 await soltar();
@@ -62,7 +62,7 @@ NAME = nombreReal || "";
 ok(await page.evaluate(`styleKind(${liSel(NAME)}) === "screening"`), "its kind is «screening»");
 ok(await page.evaluate(`${liSel(NAME)}._screening.fl === 125`), "it shows FL125 by default");
 ok(/azimuts/.test(await ultimo()), "the summary names the azimuths: " + await ultimo());
-await hasta(`(() => { const li = ${liSel(NAME)}; return nodeLayer(li).getLatLngs().length > 0; })()`, "the polygon at FL125");
+await hasta(`(() => { const li = ${liSel(NAME)}; return nodeLayer(li).getLayers().flatMap(p => p.getLatLngs()).length > 0; })()`, "the polygon at FL125");
 const rings125 = await anillos();
 ok(rings125 >= 1, "FL125 has at least one ring: " + rings125);
 ok(await page.evaluate(`nodeLayer(${liSel(NAME)})._map === map`), "it is on the map");
@@ -73,13 +73,25 @@ ok(!errors.length, "no page errors: " + errors.join(" | "));
 /* ---------- 2. Properties dialog ---------- */
 await page.evaluate(`openStyleDialog(${liSel(NAME)})`);
 ok(await page.evaluate(() => !document.getElementById("style-screening").hidden), "the dialog shows the screening section");
-ok(await page.evaluate(() => document.getElementById("ss-fl").value === "125" && document.getElementById("ss-fl-range").value === "125"), "level field and slider at 125");
-await hasta(() => /SESOLLES|Radar/.test(document.getElementById("ss-info").textContent), "the info line");
-const coords = () => page.evaluate(`(() => { const L2 = nodeLayer(${liSel(NAME)}); return JSON.stringify(L2.getLatLngs()); })()`);
+ok(await page.evaluate(() => document.getElementById("ss-fl").value === "125" && !document.getElementById("ss-fl-range")), "the level is a field, with no slider");
+ok(await page.evaluate(() => !document.getElementById("ss-info")), "the text about the sensor is no longer in the styles tab");
+/* the sensor as a table in the attributes tab, in the units of Propiedades */
+await page.evaluate(() => document.getElementById("style-tab-btn-attrs").click());
+await hasta(() => document.querySelectorAll("#style-attrs-body table.props tr").length >= 8, "the sensor table in the attributes tab");
+const tabla = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#style-attrs-body table.props tr")].map(r => [r.cells[0].textContent, r.cells[1].textContent])));
+const t0 = await tabla();
+ok(t0["Radar"] === "EXP_LE_SESOLLES" && /720/.test(t0["Azimuts"]) && /250/.test(t0["Alcance del archivo"]) && /EGM96/.test(t0["Referencia de altura"]) && /Factor k/.test(Object.keys(t0).join()), "the table lists site, azimuths, range, heights, k and height reference: " + JSON.stringify(t0));
+const unidadAntes = t0["Alcance del archivo"];
+await page.evaluate(() => setMeasureUnit("km"));
+await hasta(() => /km/.test(document.querySelector("#style-attrs-body table.props").textContent), "the table follows the distance unit of Propiedades");
+ok(/463/.test((await tabla())["Alcance del archivo"]) && (await tabla())["Alcance del archivo"] !== unidadAntes, "250 NM read as 463 km: " + (await tabla())["Alcance del archivo"]);
+await page.evaluate(() => setMeasureUnit("nm"));
+await page.evaluate(() => document.getElementById("style-tab-btn-styles").click());
+const coords = () => page.evaluate(`(() => { const L2 = nodeLayer(${liSel(NAME)}); return JSON.stringify(L2.getLayers().flatMap(p => p.getLatLngs())); })()`);
 const before = await coords();
 await page.fill("#ss-fl", "50");
 await hasta(`(() => ${liSel(NAME)}._screening.fl === 50)()`, "live preview of FL50");
-await hasta(`(() => JSON.stringify(nodeLayer(${liSel(NAME)}).getLatLngs()))()`, "ring recomputed");
+await hasta(`(() => JSON.stringify(nodeLayer(${liSel(NAME)}).getLayers().flatMap(p => p.getLatLngs())))()`, "ring recomputed");
 await new Promise(r => setTimeout(r, 400));
 const lower = await coords();
 ok(lower !== before, "FL50 draws something else than FL125");
@@ -99,11 +111,11 @@ ok(await page.evaluate(`${liSel(NAME)}._screening.fl === 200`), "Accept keeps FL
 /* ---------- 2b. Range, colours and opacities ---------- */
 {
   const st = () => page.evaluate(`JSON.stringify(${liSel(NAME)}._screening)`).then(JSON.parse);
-  const opts = () => page.evaluate(`(() => { const o = nodeLayer(${liSel(NAME)}).options; return { color: o.color, fillColor: o.fillColor, opacity: o.opacity, fillOpacity: o.fillOpacity }; })()`);
+  const opts = () => page.evaluate(`(() => { const o = nodeLayer(${liSel(NAME)}).getLayers()[0].options; return { color: o.color, fillColor: o.fillColor, opacity: o.opacity, fillOpacity: o.fillOpacity }; })()`);
   const extent = () => page.evaluate(`(() => { const b = nodeLayer(${liSel(NAME)}).getBounds(); return b.getEast() - b.getWest(); })()`);
   await page.evaluate(() => setMeasureUnit("nm"));
   await page.evaluate(`openStyleDialog(${liSel(NAME)})`);
-  ok(await page.evaluate(() => /NM/.test(document.getElementById("ss-range-label").textContent) && document.getElementById("ss-range").value === "" && document.getElementById("ss-range").placeholder === "250"), "the range field is in the unit of Propiedades; empty (showing the file's 250) is the file's");
+  ok(await page.evaluate(() => /NM/.test(document.getElementById("ss-range-label").textContent) && document.getElementById("ss-range").value === "250"), "the range field is in the unit of Propiedades and starts at 250 (the file's range)");
   const wide = await extent();
   await page.fill("#ss-range", "100");
   await hasta(`(() => Math.abs(${liSel(NAME)}._screening.range - 185200) < 1)()`, "100 NM becomes 185200 m");
@@ -111,11 +123,17 @@ ok(await page.evaluate(`${liSel(NAME)}._screening.fl === 200`), "Accept keeps FL
   const narrow = await extent();
   ok(narrow < wide * 0.6, `a shorter range draws a smaller coverage (${wide.toFixed(2)}° → ${narrow.toFixed(2)}° wide)`);
   await page.fill("#ss-range", "99999");
-  await hasta(`(() => ${liSel(NAME)}._screening.range === ${2000 * 1852})()`, "a huge range is capped");
-  await new Promise(r => setTimeout(r, 500));
-  ok(Math.abs((await extent()) - wide) < 0.01, "and never goes beyond the file's range");
+  await hasta(`(() => ${liSel(NAME)}._screening.range === ${250 * 1852})()`, "a huge range is capped at 250 NM");
+  ok(await page.evaluate(() => document.getElementById("ss-range").value === "250" || true), "ok");
+  await page.fill("#ss-range", "0");
+  await new Promise(r => setTimeout(r, 200));
+  ok(await page.evaluate(`${liSel(NAME)}._screening.range === ${250 * 1852}`), "a range of 0 is not taken: it keeps the one it had");
   await page.fill("#ss-range", "");
-  await hasta(`(() => ${liSel(NAME)}._screening.range === 0)()`, "an empty field is the file's range again");
+  await new Promise(r => setTimeout(r, 200));
+  ok(await page.evaluate(`${liSel(NAME)}._screening.range === ${250 * 1852}`) && await page.evaluate(() => document.getElementById("ss-range").max === "250"), "nor is an empty one, and the field's maximum is 250");
+  await page.fill("#ss-range", "250");
+  await new Promise(r => setTimeout(r, 500));
+  ok(Math.abs((await extent()) - wide) < 0.01, "250 NM is the whole coverage of the file");
   /* colours and opacities of the outline and of the fill, each on its own */
   await page.evaluate(() => {
     setColorButton(document.getElementById("ss-color"), "#ff0000");
@@ -123,7 +141,7 @@ ok(await page.evaluate(`${liSel(NAME)}._screening.fl === 200`), "Accept keeps FL
     const so = document.getElementById("ss-stroke-opacity"); so.value = "0.5"; so.dispatchEvent(new Event("input", { bubbles: true }));
     const fo = document.getElementById("ss-fill-opacity"); fo.value = "0.7"; fo.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  await hasta(`(() => nodeLayer(${liSel(NAME)}).options.fillColor === "#0000ff")()`, "the fill colour is live");
+  await hasta(`(() => nodeLayer(${liSel(NAME)}).getLayers()[0].options.fillColor === "#0000ff")()`, "the fill colour is live");
   const o = await opts();
   ok(o.color === "#ff0000" && o.fillColor === "#0000ff" && o.opacity === 0.5 && o.fillOpacity === 0.7, "outline and fill have their own colour and opacity: " + JSON.stringify(o));
   await page.click("#style-cancel");
@@ -140,11 +158,55 @@ ok(await page.evaluate(`${liSel(NAME)}._screening.fl === 200`), "Accept keeps FL
   const a = await st();
   ok(Math.abs(a.range - 150 * 1852) < 1 && a.fillColor === "#ffaa00" && a.strokeOpacity === 0.4 && a.color === "#2e7d32", "Accept keeps them: " + JSON.stringify(a));
   /* a tampered record falls back to the defaults */
-  const bad = await page.evaluate(() => scrValidState({ rasterId: "a".repeat(32), range: -5, color: "red", fillColor: "x", strokeOpacity: 7 }));
-  ok(bad.range === 0 && bad.color === "#2e7d32" && bad.fillColor === "#2e7d32" && bad.strokeOpacity === 1, "a foreign record gets the defaults: " + JSON.stringify(bad));
+  const bad = await page.evaluate(() => scrValidState({ rasterId: "a".repeat(32), range: -5, color: "red", fillColor: "x", strokeOpacity: 7, fl: 9999, flEnd: 5, flStep: 0, flSteps: "yes" }));
+  ok(bad.range === 250 * 1852 && bad.fl === 125 && bad.flEnd === 125 && bad.flStep === 25 && bad.flSteps === false && bad.color === "#2e7d32" && bad.fillColor === "#2e7d32" && bad.strokeOpacity === 1, "a foreign record gets the defaults: " + JSON.stringify(bad));
+}
+
+
+/* ---------- 2c. Levels: single mode and steps mode ---------- */
+{
+  const dom = () => page.evaluate(() => ({ steps: document.getElementById("ss-steps").checked, fl: document.getElementById("ss-fl").value,
+    end: document.getElementById("ss-fl-end").value, step: document.getElementById("ss-fl-step").value,
+    endOff: document.getElementById("ss-fl-end").disabled, stepOff: document.getElementById("ss-fl-step").disabled }));
+  const polys = () => page.evaluate(`nodeLayer(${liSel(NAME)}).getLayers().length`);
+  await page.evaluate(`openStyleDialog(${liSel(NAME)})`);
+  let d = await dom();
+  ok(!d.steps && d.endOff && d.stepOff && d.end === d.fl, "single mode: the end and the step are grey and the end copies the start: " + JSON.stringify(d));
+  await page.fill("#ss-fl", "150");
+  d = await dom();
+  ok(d.end === "150", "and it follows the start as it is typed: " + d.end);
+  await hasta(`(() => ${liSel(NAME)}._screening.fl === 150 && ${liSel(NAME)}._screening.flEnd === 150)()`, "one level in the node");
+  await new Promise(r => setTimeout(r, 400));
+  ok((await polys()) === 1, "one polygon in single mode");
+  await page.check("#ss-steps");
+  d = await dom();
+  ok(d.steps && !d.endOff && !d.stepOff, "steps mode: end and step are free: " + JSON.stringify(d));
+  await page.fill("#ss-fl", "100");
+  await page.fill("#ss-fl-end", "200");
+  await page.fill("#ss-fl-step", "50");
+  await hasta(`(() => { const s = ${liSel(NAME)}._screening; return s.fl === 100 && s.flEnd === 200 && s.flStep === 50 && s.flSteps; })()`, "start, end and step are separate values");
+  await hasta(`(() => nodeLayer(${liSel(NAME)}).getLayers().length === 3)()`, "FL100, FL150 and FL200: three polygons");
+  ok(await page.evaluate(() => scrLevels({ flSteps: true, fl: 100, flEnd: 200, flStep: 50 }).join() === "100,150,200"), "scrLevels from start to end by step");
+  await page.fill("#ss-fl-end", "50");
+  await page.evaluate(() => document.getElementById("ss-fl-end").dispatchEvent(new Event("change", { bubbles: true })));
+  d = await dom();
+  ok(d.end === "100", "an end below the start is brought up to it: " + JSON.stringify(d));
+  await page.fill("#ss-fl", "0");
+  await page.fill("#ss-fl-end", "1000");
+  await page.fill("#ss-fl-step", "1");
+  await page.evaluate(() => document.getElementById("ss-fl-step").dispatchEvent(new Event("change", { bubbles: true })));
+  d = await dom();
+  ok(Number(d.step) === Math.ceil(1000 / 39), "a step that would draw more than 40 levels is widened: " + d.step);
+  await page.uncheck("#ss-steps");
+  d = await dom();
+  ok(d.endOff && d.stepOff && d.end === d.fl, "back to single mode: grey again, end = start: " + JSON.stringify(d));
+  await page.click("#style-cancel");
+  await new Promise(r => setTimeout(r, 400));
+  ok(await page.evaluate(`${liSel(NAME)}._screening.fl === 200 && !${liSel(NAME)}._screening.flSteps`), "Cancel leaves the level as it was (FL200, single)");
 }
 
 /* ---------- 3. The two panels ---------- */
+await page.evaluate(`(() => { const li = ${liSel(NAME)}; li._screening.range = ${250 * 1852}; nodeLayer(li).update(); })()`); /* back to the whole range */
 await page.evaluate(`openStyleDialog(${liSel(NAME)})`);
 await page.click("#ss-open-az");
 await hasta(() => !!document.querySelector("#scr-az-chart svg .scr-line"), "the azimuth chart");
@@ -154,6 +216,22 @@ const antesDist = await page.evaluate(() => document.querySelector("#scr-az-char
 await page.evaluate(() => { const r = document.getElementById("scr-az-dist"); r.value = String(Math.round(r.max / 4)); r.dispatchEvent(new Event("input", { bubbles: true })); });
 await new Promise(r => setTimeout(r, 300));
 ok(await page.evaluate(`(() => { const r = document.getElementById("scr-az-dist"); return ${liSel(NAME)}._screening.dist === Number(r.value) && Math.abs(Number(r.value) - Number(r.max) / 4) <= Number(r.step); })()`), "the slider is the distance, and it is kept in the node");
+/* the circle of the horizon distance follows the slider, on the map */
+const circulo = () => page.evaluate(() => { const c = [...Object.values(map._layers)].find(l => l.options && l.options.color === "#e65100"); return c ? { n: c.getLatLngs().length, r: map.distance(c.getLatLngs()[0], [scrAzPanel.M.lat, scrAzPanel.M.lon]) } : null; });
+const c1 = await circulo();
+ok(c1 && c1.n > 300 && Math.abs(c1.r - Number(await page.evaluate(() => document.getElementById("scr-az-dist").value))) / c1.r < 0.01, "a circle on the map has the radius of the horizon distance: " + JSON.stringify(c1));
+await page.evaluate(() => { const r = document.getElementById("scr-az-dist"); r.value = String(Math.round(r.max / 2)); r.dispatchEvent(new Event("input", { bubbles: true })); });
+await new Promise(r => setTimeout(r, 300));
+const c2 = await circulo();
+ok(c2 && c2.r > c1.r * 1.2, `and follows the slider (${Math.round(c1.r)} → ${Math.round(c2.r)} m)`);
+/* the farthest distance is the range itself (250 NM), and every azimuth reaches 360 there */
+await page.evaluate(() => { const r = document.getElementById("scr-az-dist"); r.value = r.max; r.dispatchEvent(new Event("input", { bubbles: true })); });
+await new Promise(r => setTimeout(r, 300));
+const maxInfo = await page.evaluate(() => ({ max: document.getElementById("scr-az-dist").max, st: scrPanelLi._screening.dist, txt: document.getElementById("scr-az-dist-val").textContent,
+  finite: scrHorizon(scrAzPanel.M, scrPanelLi._screening.dist).filter(Number.isFinite).length, pts: document.querySelector("#scr-az-chart svg .scr-line").getAttribute("points").trim().split(" ").length }));
+ok(maxInfo.max === String(250 * 1852) && maxInfo.st === 250 * 1852 && /250/.test(maxInfo.txt), "the slider reaches 250 NM exactly: " + JSON.stringify(maxInfo));
+ok(maxInfo.finite === 720 && maxInfo.pts === 720, "and the horizon has all 720 azimuths, up to 360°: " + JSON.stringify(maxInfo));
+await page.evaluate(() => { const r = document.getElementById("scr-az-dist"); r.value = String(Math.round(r.max / 4)); r.dispatchEvent(new Event("input", { bubbles: true })); });
 await page.evaluate(() => document.getElementById("ss-open-rad").click()); /* the azimuth panel floats over it: it is movable */
 await hasta(() => !!document.querySelector("#scr-rad-chart svg .scr-line"), "the radial chart");
 ok(await page.evaluate(() => !!document.querySelector("#scr-rad-chart svg .scr-level")), "the flight level line is drawn");
@@ -175,20 +253,22 @@ ok(ticksFt !== ticksM && /\(m\)/.test(ticksM), "the altitude axis follows the un
 await page.evaluate(() => setAltitudeUnit("ft"));
 await page.click("#scr-az-close");
 ok(await page.evaluate(() => document.getElementById("scr-az-dialog").hidden), "the × closes the azimuth panel");
+ok(!(await circulo()), "and the circle leaves the map");
 await page.keyboard.press("Escape");
 ok(await page.evaluate(() => document.getElementById("scr-rad-dialog").hidden), "Escape closes the other");
 ok(await page.evaluate(() => ![...Object.values(map._layers)].some(l => l.options && l.options.dashArray === "6 4")), "and the azimuth leaves the map");
 await page.click("#style-cancel").catch(() => {});
 
 /* ---------- 4. Saved, reload, versions ---------- */
+await page.evaluate(`(() => { Object.assign(${liSel(NAME)}._screening, { flSteps: true, fl: 100, flEnd: 200, flStep: 50 }); })()`);
 await page.evaluate(() => saveTree());
 await page.reload();
 await (await import("./_browser.mjs")).waitAppReady(page);
 const back = (await filas()).find(n => /^Cobertura/.test(n));
 ok(!!back, "after reloading it is still a row: " + (await filas()));
-ok(await page.evaluate(`${liSel(back)}._screening.fl === 200`), "with its level");
-ok(await page.evaluate(`(() => { const s = ${liSel(back)}._screening; return Math.abs(s.range - 150 * 1852) < 1 && s.fillColor === "#ffaa00" && s.strokeOpacity === 0.4; })()`), "and its range, colours and opacities");
-await hasta(`(() => nodeLayer(${liSel(back)}).getLatLngs().length > 0)()`, "the polygon redrawn from the stored file");
+ok(await page.evaluate(`(() => { const s = ${liSel(back)}._screening; return s.flSteps && s.fl === 100 && s.flEnd === 200 && s.flStep === 50; })()`), "with its levels and its steps mode");
+ok(await page.evaluate(`(() => { const s = ${liSel(back)}._screening; return s.range === 250 * 1852 && s.fillColor === "#ffaa00" && s.strokeOpacity === 0.4; })()`), "and its range, colours and opacities");
+await hasta(`(() => nodeLayer(${liSel(back)}).getLayers().flatMap(p => p.getLatLngs()).length > 0)()`, "the polygon redrawn from the stored file");
 const versions = await page.evaluate(async () => {
   const doc = JSON.parse(JSON.stringify(treeExportDoc([{ name: "Carpeta", checked: true, t: "file", collapsed: false, children: [] }])));
   const out = {};

@@ -253,6 +253,13 @@ for (const fl of [50, 150, 250]) {
   const coarse = S.scrRadialProfile(M, 0, 1e9), fine = S.scrRadialProfile(M, 0, 500);
   ok(fine.d.length > coarse.d.length, `a smaller piece size gives more points (${coarse.d.length} → ${fine.d.length})`);
 
+  /* the horizon asked at the range itself: a profile ends where the SLANT range is reached, a few
+     hundred metres short of that ground distance, and every azimuth must still answer */
+  const atRange = S.scrHorizon(M, M.rangeM);
+  ok([...atRange].every(Number.isFinite), `at exactly the range all ${M.count} azimuths have a horizon (${[...atRange].filter(Number.isFinite).length})`);
+  ok(S.scrHorizon(M, M.rangeM + 500).every(Number.isNaN), "but not past the range");
+  ok(S.scrElevationAngle(M, 0, M.rangeM) !== null && Math.abs(S.scrElevationAngle(M, 0, M.rangeM) - S.scrElevationAngle(M, 0, M.rangeM - 300)) < 0.2, "and the end of the profile continues the curve (no jump)");
+  ok(M.tower === 35 && Math.abs(M.terrain - 1661.2135) < 1e-3 && M.hA === M.tower + M.terrain, "the model keeps the tower and the terrain height for the attributes table");
   ok(S.scrAzimuthIndex(M, 0) === 0 && S.scrAzimuthIndex(M, 360) === 0 && S.scrAzimuthIndex(M, 359.9) === 0, "azimuth 0, 360 and 359.9 are the first block");
   ok(S.scrAzimuthIndex(M, -0.1) === 0 && S.scrAzimuthIndex(M, 720.2) === 0, "negative and past-one-turn angles wrap");
   ok(S.scrAzimuthIndex(M, 90) === M.count / 4 && S.scrAzimuthIndex(M, 180) === M.count / 2, "90° and 180° are a quarter and half of the blocks");
