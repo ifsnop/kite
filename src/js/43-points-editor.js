@@ -2230,6 +2230,8 @@ const pointsError = document.getElementById("points-error");
 const pointsAltRow = document.getElementById("points-altmode-row");
 const pointsAltSel = document.getElementById("points-altmode");
 const pointsAltNote = document.getElementById("points-altmode-note");
+const pointsExtrudeRow = document.getElementById("points-extrude-row");
+const pointsExtrude = document.getElementById("points-extrude");
 let pointsTarget = null;  /* { li, path, nested, altMode } (polígono) o { li, measure } mientras está abierto */
 
 function closePointsDialog() {
@@ -2277,8 +2279,13 @@ function pointsTextHasAltitude() {
 function syncPointsAltNote() {
   const show = !pointsAltRow.hidden && !pointsTextHasAltitude();
   pointsAltNote.hidden = !show;
-  pointsAltNote.textContent = show ? tr("Ningún punto tiene una altitud distinta de 0: no puede ser un obstáculo en un perfil.") : "";
+  /* With the walls asked for, the same fact has a second consequence in the 3D view */
+  pointsAltNote.textContent = !show ? ""
+    : pointsExtrude.checked
+      ? tr("Ningún punto tiene una altitud distinta de 0: no puede ser un obstáculo en un perfil, y sin altura la vista 3D no tiene paredes que pintar.")
+      : tr("Ningún punto tiene una altitud distinta de 0: no puede ser un obstáculo en un perfil.");
 }
+pointsExtrude.addEventListener("change", syncPointsAltNote);
 /* Con espera: leer el texto entero por tecla costaría ~24 ms por cada mil
    puntos (medido al aplicar) en un polígono grande.                   */
 let pointsAltTimer = 0;
@@ -2296,7 +2303,8 @@ function openPointsDialogForPath(li) {
      hace con una Z sin modo. `altMode` guarda lo que había, para que
      aceptar sin tocar nada no convierta «sin modo» en `abs`.          */
   const altMode = featureAltMode(path.feature);
-  pointsTarget = { li, path, nested, altMode };
+  const extrude = !!(path.feature && path.feature.kiteExt === true);
+  pointsTarget = { li, path, nested, altMode, extrude };
   /* Las dos formas de editar la misma geometría no pueden convivir: si
      ya había manejadores interactivos para este nodo, se retiran aquí
      (mismo motivo que el comentario en syncVertexOwnerForDialog).
@@ -2307,8 +2315,9 @@ function openPointsDialogForPath(li) {
   openPointsDialogCommon(li, rings, { showRingsHint: true });
   /* Solo un polígono: una línea o una ruta no encierran nada que pueda
      tapar la visual. Va tras el común, que ya muestra el diálogo.     */
-  pointsAltRow.hidden = !(path instanceof L.Polygon);
+  pointsAltRow.hidden = pointsExtrudeRow.hidden = !(path instanceof L.Polygon);
   pointsAltSel.value = altMode || "abs";
+  pointsExtrude.checked = extrude;
   syncPointsAltNote();
 }
 
@@ -2323,7 +2332,7 @@ function openPointsDialogForMeasure(li) {
      vertexOwner, así que aquí no hay nada que retirar en ese caso).    */
   if (vertexOwner && vertexOwner.li === li) teardownVertexOwner();
   openPointsDialogCommon(li, rings, { showRingsHint: false });
-  pointsAltRow.hidden = true;
+  pointsAltRow.hidden = pointsExtrudeRow.hidden = true;
   syncPointsAltNote();
 }
 
@@ -2423,8 +2432,12 @@ $id("points-accept").addEventListener("click", () => {
   /* Un Feature NUEVO, nunca el mismo con otra clave: la ficha de la capa se
      conoce por identidad (ver persistence-indexeddb.md). Solo si el usuario
      lo cambió: abrir y aceptar no escribe un modo que el archivo no tenía. */
-  if (closed && pointsAltSel.value !== (pointsTarget.altMode || "abs") && ALT_MODES.includes(pointsAltSel.value)) {
-    path.feature = { ...(path.feature || { type: "Feature", properties: {} }), kiteAlt: pointsAltSel.value };
+  const modeChanged = closed && pointsAltSel.value !== (pointsTarget.altMode || "abs") && ALT_MODES.includes(pointsAltSel.value);
+  const extrudeChanged = closed && pointsExtrude.checked !== pointsTarget.extrude;
+  if (modeChanged || extrudeChanged) {
+    const { kiteExt, ...rest } = path.feature || { type: "Feature", properties: {} };
+    path.feature = { ...rest, ...(modeChanged ? { kiteAlt: pointsAltSel.value } : {}),
+      ...(closed && pointsExtrude.checked ? { kiteExt: true } : {}) };
   }
   invalidateGeo(li);   /* la geometría cambió: la caché serializada ya no vale */
   scheduleSave();

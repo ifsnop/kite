@@ -343,6 +343,45 @@ ok(gjDlg.row && gjDlg.value === "abs" && !gjDlg.note, "un GeoJSON con altitud se
 await page.click("#points-cancel");
 await page.evaluate(() => document.getElementById("style-cancel").click());
 
+/* «Extruir hasta el suelo»: la opción del polígono para que la vista 3D pinte paredes (un cubo) */
+/* how many polygons of the saved tree carry kiteExt (the fixtures' own KMLs may bring some) */
+const extrudeCount = () => page.evaluate(() => (JSON.stringify(serializeTree()).match(/"kiteExt":true/g) || []).length);
+const solids3d = () => page.evaluate(() => view3dScene(serializeTree()).solids.length);
+const openAlto = () => page.evaluate(async () => {
+  let target = null;
+  rootGroup.eachLayer(l => { if (l.getBounds && Math.abs(l.getBounds().getCenter().lat - 40.505) < 0.002 && Math.abs(l.getBounds().getCenter().lng + 3.695) < 0.002) target = l; });
+  const li = await resolveLayerLi(target);
+  openStyleDialog(li);
+  document.getElementById("pg-points").click();
+  return { row: !document.getElementById("points-extrude-row").hidden, on: document.getElementById("points-extrude").checked };
+});
+let ex = await openAlto();
+ok(ex.row && !ex.on, "un polígono sin <extrude> enseña la opción sin marcar: " + JSON.stringify(ex));
+const solidsBefore = await solids3d(), ext0 = await extrudeCount();
+await page.check("#points-extrude");
+await page.click("#points-cancel");
+ok((await extrudeCount()) === ext0 && (await solids3d()) === solidsBefore, "Cancelar no extruye");
+await page.evaluate(() => document.getElementById("style-cancel").click());
+await openAlto();
+await page.check("#points-extrude");
+await page.click("#points-accept");
+ok((await extrudeCount()) === ext0 + 1, "Aceptar guarda kiteExt en el Feature");
+const solidsAfter = await solids3d();
+ok(solidsAfter >= solidsBefore + 4, `la vista 3D pinta las cuatro paredes (${solidsBefore} → ${solidsAfter} sólidos)`);
+await page.evaluate(() => document.getElementById("style-cancel").click());
+ex = await openAlto();
+ok(ex.on, "al volver a abrir sigue marcada");
+await page.uncheck("#points-extrude");
+await page.click("#points-accept");
+ok((await extrudeCount()) === ext0 && (await solids3d()) === solidsBefore, "desmarcarla quita las paredes");
+await page.evaluate(() => document.getElementById("style-cancel").click());
+/* un polígono sin altitud con la opción marcada: la nota dice que no habrá paredes */
+pd = await pointsDialogFor("Sin altitud");
+await page.check("#points-extrude");
+ok(/paredes/.test(await page.evaluate(() => document.getElementById("points-altmode-note").textContent)), "sin altitud y con la opción, la nota avisa de que no hay paredes que pintar");
+await page.click("#points-cancel");
+await page.evaluate(() => document.getElementById("style-cancel").click());
+
 /* En una ruta (una línea) no hay selector */
 const lineRow = await page.evaluate(sel => {
   const li = eval(sel);

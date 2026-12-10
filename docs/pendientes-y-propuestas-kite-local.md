@@ -118,6 +118,7 @@ The 3D view (manual 7.19, `.claude/rules/view3d.md`) is read-only and draws geom
 
 - **Not drawn**: orthophotos (COG and KMZ ground overlays), ArcGIS services, elevation cells, KML legends (all counted in a notice), the graticule, day/night, marker icons (circles instead) and labels.
 - **Data with real Z that was sampled on the ground** (a GPX track) is read as above sea level and can dip under the terrain model in places, which hides it. A «clamp to ground» switch in the view would cover it.
+- **Extrude is editable only on polygons** (a checkbox in their points list, also for one drawn in KITE); a line or a route keeps what its KML said and cannot be given walls from the interface.
 - **Lines and points imported before the view existed** have no altitude mode stored: re-import the file. The points editor only lets the user change the mode of a polygon.
 - **Base maps are chosen in 2D**; a server without CORS cannot be used in 3D.
 - **No Earth curvature**, and the terrain (Terrain Tiles) is not the model used by the elevation query or the route profile.

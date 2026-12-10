@@ -3015,6 +3015,8 @@
       <option value="ground">Pegado al suelo</option>
       <option value="sea">Sobre el fondo marino (no admitido en perfiles)</option>
     </select></div>
+    <div class="dlg-row" id="points-extrude-row" hidden><label for="points-extrude" title="En la vista 3D, el polígono se dibuja con paredes desde su altitud hasta el suelo (o el nivel del mar), como un cubo">Extruir hasta el suelo</label>
+      <input type="checkbox" id="points-extrude"></div>
     <p class="dlg-hint" id="points-altmode-note" hidden></p>
     <textarea id="points-text" spellcheck="false" wrap="off"
               aria-label="Lista de puntos de la capa"></textarea>
@@ -3883,6 +3885,7 @@ registerLang("en", "English", {
   "Puntos de «{name}»": "Points of “{name}”",
   "{n} puntos": { one: "{n} point", other: "{n} points" },
   "Esta capa tiene {n} trazos (contorno exterior primero, luego los agujeros). Van separados por una línea en blanco; mantén esa separación.": "This layer has {n} paths (outer outline first, then the holes). They are separated by a blank line; keep that separation.",
+  "Ningún punto tiene una altitud distinta de 0: no puede ser un obstáculo en un perfil, y sin altura la vista 3D no tiene paredes que pintar.": "No point has an altitude other than 0: it cannot be an obstacle in a profile, and with no height the 3D view has no walls to draw.",
   "Ningún punto tiene una altitud distinta de 0: no puede ser un obstáculo en un perfil.": "No point has an altitude other than 0: it cannot be an obstacle in a profile.",
   "línea {line} ({why})": "line {line} ({why})",
   "Hay {n} líneas que no se entienden: {list}.": { one: "{n} line is not understood: {list}.", other: "{n} lines are not understood: {list}." },
@@ -4309,6 +4312,7 @@ registerLang("en", "English", {
   "No se pudo obtener el resumen de {n} artículo(s) ({reason}): solo llevan el enlace.": "Could not get the summary of {n} article(s) ({reason}): they only carry the link.",
   /* 68-whats-new.js */
   "Se puede arrastrar un archivo .scr de PREDICT para ver la cobertura de un radar a un nivel de vuelo (FL125 por defecto), con dos paneles: el horizonte por azimut y la línea de vista.": "You can drop a PREDICT .scr file to see a radar's coverage at a flight level (FL125 by default), with two panels: the horizon by azimuth and the line of sight.",
+  "Un polígono se puede extruir hasta el suelo desde su lista de puntos, para que la vista 3D lo pinte como un cubo.": "A polygon can be extruded down to the ground from its list of points, so the 3D view draws it as a cube.",
   "Vista 3D (botón «3D» del visor o Mayús+3): las capas activas a su altitud sobre el relieve del terreno, para mirar, sin editar.": "3D view («3D» button on the map, or Shift+3): the layers that are on, at their altitude over the terrain relief, for looking at, not editing.",
   "Se ve la leyenda de un KML o KMZ (la imagen fija en la pantalla del visor, un ScreenOverlay), que antes se perdía sin avisar.": "The legend of a KML or KMZ (the image fixed to the viewer's screen, a ScreenOverlay) is now shown; it used to be dropped without a word.",
   "Se pueden ver los GeoTIFF que definen su propia proyección (estereográfica, Lambert, Albers…) en vez de nombrar un código EPSG, como los que abre Google Earth.": "GeoTIFF files that define their own projection (stereographic, Lambert, Albers…) instead of naming an EPSG code, like the ones Google Earth opens, can now be shown.",
@@ -4773,6 +4777,7 @@ registerLang("en", "English", {
   "Sobre el terreno (AGL)": "Above ground (AGL)",
   "Pegado al suelo": "Clamped to the ground",
   "Sobre el fondo marino (no admitido en perfiles)": "Above the sea floor (not supported in profiles)",
+  "Extruir hasta el suelo": "Extrude down to the ground",
   "Añadir desde una dirección": "Add from an address",
   "Dirección de un archivo KML, KMZ, GPX, JSON/GeoJSON, TopoJSON, de un shapefile comprimido (.zip), de una carpeta exportada (.kite.json) o de un servicio de mapas ArcGIS (…/MapServer). Se descarga primero y se añade después, cuando vea qué ha llegado.": "Address of a KML, KMZ, GPX, JSON/GeoJSON or TopoJSON file, of a zipped shapefile (.zip), of an exported folder (.kite.json) or of an ArcGIS map service (…/MapServer). It is downloaded first and added afterwards, once you see what has arrived.",
   "Añadir al árbol": "Add to tree",
@@ -4839,6 +4844,7 @@ registerLang("en", "English", {
   "Ruta entera y altura automática": "Whole route and automatic height",
   "Guardar la gráfica, tal como se ve, como imagen PNG": "Save the chart, as it looks, as a PNG image",
   "Guardar los datos de la ruta entera como CSV: distancia, latitud, longitud y la altura de cada serie": "Save the data of the whole route as CSV: distance, latitude, longitude and the height of each series",
+  "En la vista 3D, el polígono se dibuja con paredes desde su altitud hasta el suelo (o el nivel del mar), como un cubo": "In the 3D view, the polygon is drawn with walls from its altitude down to the ground (or sea level), like a cube",
   "Árbol de capas": "Layer tree",
   "Buscar capas y carpetas…": "Search layers and folders…",
   "Volver al mapa 2D": "Back to the 2D map",
@@ -6342,7 +6348,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202612100853";
+const BUILD = "202612100904";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -18838,6 +18844,8 @@ const pointsError = document.getElementById("points-error");
 const pointsAltRow = document.getElementById("points-altmode-row");
 const pointsAltSel = document.getElementById("points-altmode");
 const pointsAltNote = document.getElementById("points-altmode-note");
+const pointsExtrudeRow = document.getElementById("points-extrude-row");
+const pointsExtrude = document.getElementById("points-extrude");
 let pointsTarget = null;  /* { li, path, nested, altMode } (polígono) o { li, measure } mientras está abierto */
 
 function closePointsDialog() {
@@ -18885,8 +18893,13 @@ function pointsTextHasAltitude() {
 function syncPointsAltNote() {
   const show = !pointsAltRow.hidden && !pointsTextHasAltitude();
   pointsAltNote.hidden = !show;
-  pointsAltNote.textContent = show ? tr("Ningún punto tiene una altitud distinta de 0: no puede ser un obstáculo en un perfil.") : "";
+  /* With the walls asked for, the same fact has a second consequence in the 3D view */
+  pointsAltNote.textContent = !show ? ""
+    : pointsExtrude.checked
+      ? tr("Ningún punto tiene una altitud distinta de 0: no puede ser un obstáculo en un perfil, y sin altura la vista 3D no tiene paredes que pintar.")
+      : tr("Ningún punto tiene una altitud distinta de 0: no puede ser un obstáculo en un perfil.");
 }
+pointsExtrude.addEventListener("change", syncPointsAltNote);
 /* Con espera: leer el texto entero por tecla costaría ~24 ms por cada mil
    puntos (medido al aplicar) en un polígono grande.                   */
 let pointsAltTimer = 0;
@@ -18904,7 +18917,8 @@ function openPointsDialogForPath(li) {
      hace con una Z sin modo. `altMode` guarda lo que había, para que
      aceptar sin tocar nada no convierta «sin modo» en `abs`.          */
   const altMode = featureAltMode(path.feature);
-  pointsTarget = { li, path, nested, altMode };
+  const extrude = !!(path.feature && path.feature.kiteExt === true);
+  pointsTarget = { li, path, nested, altMode, extrude };
   /* Las dos formas de editar la misma geometría no pueden convivir: si
      ya había manejadores interactivos para este nodo, se retiran aquí
      (mismo motivo que el comentario en syncVertexOwnerForDialog).
@@ -18915,8 +18929,9 @@ function openPointsDialogForPath(li) {
   openPointsDialogCommon(li, rings, { showRingsHint: true });
   /* Solo un polígono: una línea o una ruta no encierran nada que pueda
      tapar la visual. Va tras el común, que ya muestra el diálogo.     */
-  pointsAltRow.hidden = !(path instanceof L.Polygon);
+  pointsAltRow.hidden = pointsExtrudeRow.hidden = !(path instanceof L.Polygon);
   pointsAltSel.value = altMode || "abs";
+  pointsExtrude.checked = extrude;
   syncPointsAltNote();
 }
 
@@ -18931,7 +18946,7 @@ function openPointsDialogForMeasure(li) {
      vertexOwner, así que aquí no hay nada que retirar en ese caso).    */
   if (vertexOwner && vertexOwner.li === li) teardownVertexOwner();
   openPointsDialogCommon(li, rings, { showRingsHint: false });
-  pointsAltRow.hidden = true;
+  pointsAltRow.hidden = pointsExtrudeRow.hidden = true;
   syncPointsAltNote();
 }
 
@@ -19031,8 +19046,12 @@ $id("points-accept").addEventListener("click", () => {
   /* Un Feature NUEVO, nunca el mismo con otra clave: la ficha de la capa se
      conoce por identidad (ver persistence-indexeddb.md). Solo si el usuario
      lo cambió: abrir y aceptar no escribe un modo que el archivo no tenía. */
-  if (closed && pointsAltSel.value !== (pointsTarget.altMode || "abs") && ALT_MODES.includes(pointsAltSel.value)) {
-    path.feature = { ...(path.feature || { type: "Feature", properties: {} }), kiteAlt: pointsAltSel.value };
+  const modeChanged = closed && pointsAltSel.value !== (pointsTarget.altMode || "abs") && ALT_MODES.includes(pointsAltSel.value);
+  const extrudeChanged = closed && pointsExtrude.checked !== pointsTarget.extrude;
+  if (modeChanged || extrudeChanged) {
+    const { kiteExt, ...rest } = path.feature || { type: "Feature", properties: {} };
+    path.feature = { ...rest, ...(modeChanged ? { kiteAlt: pointsAltSel.value } : {}),
+      ...(closed && pointsExtrude.checked ? { kiteExt: true } : {}) };
   }
   invalidateGeo(li);   /* la geometría cambió: la caché serializada ya no vale */
   scheduleSave();
@@ -31155,6 +31174,7 @@ async function queryWikipediaAt(latlng) {
 const WHATS_NEW = [
   { version: "next", items: [
     N_("Se puede arrastrar un archivo .scr de PREDICT para ver la cobertura de un radar a un nivel de vuelo (FL125 por defecto), con dos paneles: el horizonte por azimut y la línea de vista."),
+    N_("Un polígono se puede extruir hasta el suelo desde su lista de puntos, para que la vista 3D lo pinte como un cubo."),
     N_("Vista 3D (botón «3D» del visor o Mayús+3): las capas activas a su altitud sobre el relieve del terreno, para mirar, sin editar.")
   ] },
   { version: "2.10.0", items: [
