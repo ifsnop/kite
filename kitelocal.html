@@ -4325,7 +4325,7 @@ registerLang("en", "English", {
   "La vista es más grande de lo que Wikipedia permite buscar: se han buscado los artículos a menos de {distance} del punto.": "The view is larger than Wikipedia can search: articles were searched within {distance} of the point.",
   "No se pudo obtener el resumen de {n} artículo(s) ({reason}): solo llevan el enlace.": "Could not get the summary of {n} article(s) ({reason}): they only carry the link.",
   /* 68-whats-new.js */
-  "Se puede arrastrar un archivo .scr de PREDICT para ver la cobertura de un radar a un nivel de vuelo (FL125 por defecto), con dos paneles: el horizonte por azimut y la línea de vista.": "You can drop a PREDICT .scr file to see a radar's coverage at a flight level (FL125 by default), with two panels: the horizon by azimuth and the line of sight.",
+  "Se puede arrastrar un archivo .scr de PREDICT para ver la cobertura de un radar a uno o varios niveles de vuelo, con dos paneles: el horizonte por azimut y la línea de vista.": "You can drop a PREDICT .scr file to see a radar's coverage at one or several flight levels, with two panels: the horizon by azimuth and the line of sight.",
   "La cobertura de un radar admite el estilo de un polígono (contorno, relleno, los dos o ninguno) y tiene su propia pestaña «Coberturas».": "A radar coverage accepts the style of a polygon (outline, fill, both or none) and has its own «Coverage» tab.",
   "El estilo de un polígono o de una cobertura deja en gris los controles de lo que no se dibuja.": "The style of a polygon or of a coverage greys out the controls for what is not drawn.",
   "El panel de línea de vista de una cobertura se acerca a lo que cubre.": "The line-of-sight panel of a coverage zooms in on what it covers.",
@@ -6371,14 +6371,14 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202612102235";
+const BUILD = "202612102324";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
    al preparar un release, y debe coincidir con el tag de GitHub que se
    crea justo después del commit que la sube. Lo comprueba
    .github/workflows/release.yml antes de publicar el Release.        */
-const VERSION = "2.10.0";
+const VERSION = "3.0.0";
 /* The link to the repository goes next to the version, which is what makes
    knowing which build is running actionable: from there one reaches that
    version's code. `target="_blank"` on purpose —leaving the page in the same
@@ -31255,8 +31255,8 @@ async function queryWikipediaAt(latlng) {
      the new version (tests/whatsnew.js fails if package.json's version
      has no entry).                                                     */
 const WHATS_NEW = [
-  { version: "next", items: [
-    N_("Se puede arrastrar un archivo .scr de PREDICT para ver la cobertura de un radar a un nivel de vuelo (FL125 por defecto), con dos paneles: el horizonte por azimut y la línea de vista."),
+  { version: "3.0.0", items: [
+    N_("Se puede arrastrar un archivo .scr de PREDICT para ver la cobertura de un radar a uno o varios niveles de vuelo, con dos paneles: el horizonte por azimut y la línea de vista."),
     N_("La cobertura de un radar admite el estilo de un polígono (contorno, relleno, los dos o ninguno) y tiene su propia pestaña «Coberturas»."),
     N_("El estilo de un polígono o de una cobertura deja en gris los controles de lo que no se dibuja."),
     N_("El panel de línea de vista de una cobertura se acerca a lo que cubre."),
