@@ -2230,6 +2230,8 @@ const pointsError = document.getElementById("points-error");
 const pointsAltRow = document.getElementById("points-altmode-row");
 const pointsAltSel = document.getElementById("points-altmode");
 const pointsAltNote = document.getElementById("points-altmode-note");
+const pointsSetAltRow = document.getElementById("points-setalt-row");
+const pointsSetAlt = document.getElementById("points-setalt");
 const pointsExtrudeRow = document.getElementById("points-extrude-row");
 const pointsExtrude = document.getElementById("points-extrude");
 let pointsTarget = null;  /* { li, path, nested, altMode } (polígono) o { li, measure } mientras está abierto */
@@ -2286,6 +2288,30 @@ function syncPointsAltNote() {
       : tr("Ningún punto tiene una altitud distinta de 0: no puede ser un obstáculo en un perfil.");
 }
 pointsExtrude.addEventListener("change", syncPointsAltNote);
+
+/* One altitude for every vertex, written into the text (nothing reaches the
+   layer until Accept, like any other edit of the list). The column is in
+   metres whatever the altitude unit of Propiedades says, so the field is
+   too. A list with a broken line is not rewritten: the rewrite would drop
+   that line's text and the user would lose what they typed.            */
+function applyAltitudeToAllPoints() {
+  const raw = pointsSetAlt.value.trim(), alt = Number(raw);
+  const fail = msg => {
+    pointsError.textContent = msg;
+    pointsError.hidden = false;
+    pointsSetAlt.focus();
+  };
+  if (raw === "" || !Number.isFinite(alt)) return fail(tr("La altitud debe ser un número."));
+  const { rings, errors } = textToPoints(pointsText.value);
+  if (errors.length) return fail(tr("Corrige primero la línea {line} ({why}): no se reescribe una lista con errores.", { line: errors[0].line, why: errors[0].why }));
+  const set = rings.map(r => r.map(p => [p[0], p[1], alt]));
+  pointsText.value = pointsToText(set.map(r => r.map(p => ({ lat: p[0], lng: p[1], alt: p[2] }))));
+  pointsText.classList.remove("bad");
+  pointsError.hidden = true;
+  syncPointsAltNote();
+}
+$id("points-setalt-apply").addEventListener("click", applyAltitudeToAllPoints);
+pointsSetAlt.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); applyAltitudeToAllPoints(); } });
 /* Con espera: leer el texto entero por tecla costaría ~24 ms por cada mil
    puntos (medido al aplicar) en un polígono grande.                   */
 let pointsAltTimer = 0;
@@ -2315,7 +2341,7 @@ function openPointsDialogForPath(li) {
   openPointsDialogCommon(li, rings, { showRingsHint: true });
   /* Solo un polígono: una línea o una ruta no encierran nada que pueda
      tapar la visual. Va tras el común, que ya muestra el diálogo.     */
-  pointsAltRow.hidden = pointsExtrudeRow.hidden = !(path instanceof L.Polygon);
+  pointsAltRow.hidden = pointsExtrudeRow.hidden = pointsSetAltRow.hidden = !(path instanceof L.Polygon);
   pointsAltSel.value = altMode || "abs";
   pointsExtrude.checked = extrude;
   syncPointsAltNote();
@@ -2332,7 +2358,7 @@ function openPointsDialogForMeasure(li) {
      vertexOwner, así que aquí no hay nada que retirar en ese caso).    */
   if (vertexOwner && vertexOwner.li === li) teardownVertexOwner();
   openPointsDialogCommon(li, rings, { showRingsHint: false });
-  pointsAltRow.hidden = pointsExtrudeRow.hidden = true;
+  pointsAltRow.hidden = pointsExtrudeRow.hidden = pointsSetAltRow.hidden = true;
   syncPointsAltNote();
 }
 

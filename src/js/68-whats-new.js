@@ -19,6 +19,7 @@
 const WHATS_NEW = [
   { version: "next", items: [
     N_("Se puede arrastrar un archivo .scr de PREDICT para ver la cobertura de un radar a un nivel de vuelo (FL125 por defecto), con dos paneles: el horizonte por azimut y la línea de vista."),
+    N_("En la lista de puntos de un polígono se puede poner la misma altitud a todos los vértices de una vez."),
     N_("Un polígono se puede extruir hasta el suelo desde su lista de puntos, para que la vista 3D lo pinte como un cubo."),
     N_("Vista 3D (botón «3D» del visor o Mayús+3): las capas activas a su altitud sobre el relieve del terreno, para mirar, sin editar.")
   ] },

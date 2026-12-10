@@ -382,6 +382,38 @@ ok(/paredes/.test(await page.evaluate(() => document.getElementById("points-altm
 await page.click("#points-cancel");
 await page.evaluate(() => document.getElementById("style-cancel").click());
 
+/* «Altitud de todos los puntos»: una altitud para toda la lista, que no llega a la capa hasta Aceptar */
+const altCol = () => page.evaluate(() => textToPoints(document.getElementById("points-text").value).rings.flat().map(p => p[2]));
+await openAlto();
+ok(await page.evaluate(() => !document.getElementById("points-setalt-row").hidden), "la fila de «altitud de todos» sale en un polígono");
+await page.fill("#points-setalt", "250");
+await page.click("#points-setalt-apply");
+let col = await altCol();
+ok(col.length === 4 && col.every(a => a === 250), "pone 250 en todos los vértices del texto: " + JSON.stringify(col));
+await page.fill("#points-setalt", "");
+await page.click("#points-setalt-apply");
+ok((await altCol()).every(a => a === 250) && await page.evaluate(() => !document.getElementById("points-error").hidden), "un valor vacío no cambia nada y avisa");
+await page.fill("#points-setalt", "-12.5");
+await page.press("#points-setalt", "Enter");
+ok((await altCol()).every(a => a === -12.5) && await page.evaluate(() => document.getElementById("points-error").hidden), "Intro aplica (admite negativos y decimales) y quita el aviso");
+await page.fill("#points-text", (await page.inputValue("#points-text")) + "\nesto no es un punto");
+await page.fill("#points-setalt", "7");
+await page.click("#points-setalt-apply");
+ok((await page.inputValue("#points-text")).includes("esto no es un punto") && (await page.evaluate(() => document.getElementById("points-error").textContent)).includes("Corrige primero"), "con una línea rota no se reescribe la lista");
+await page.click("#points-cancel");
+await page.evaluate(() => document.getElementById("style-cancel").click());
+await openAlto();
+ok((await altCol()).every(a => a === 120), "Cancelar no toca la capa (siguen los 120 m)");
+await page.fill("#points-setalt", "300");
+await page.click("#points-setalt-apply");
+await page.click("#points-accept");
+/* la lista de puntos es parte del borrador del diálogo de estilos: se confirma con SU Aceptar */
+await page.evaluate(() => document.getElementById("style-accept").click());
+await openAlto();
+ok((await altCol()).every(a => a === 300), "Aceptar la guarda en la capa: " + JSON.stringify(await altCol()));
+await page.click("#points-cancel");
+await page.evaluate(() => document.getElementById("style-cancel").click());
+
 /* En una ruta (una línea) no hay selector */
 const lineRow = await page.evaluate(sel => {
   const li = eval(sel);

@@ -898,6 +898,9 @@
     </select></div>
     <div class="dlg-row" id="points-extrude-row" hidden><label for="points-extrude" title="En la vista 3D, el polígono se dibuja con paredes desde su altitud hasta el suelo (o el nivel del mar), como un cubo">Extruir hasta el suelo</label>
       <input type="checkbox" id="points-extrude"></div>
+    <div class="dlg-row" id="points-setalt-row" hidden><label for="points-setalt" title="Escribe esta altitud (en metros, como la columna Alt) en todos los puntos de la lista; no se guarda hasta pulsar Aceptar">Altitud de todos los puntos (m)</label>
+      <input type="number" id="points-setalt" step="any" value="0" aria-label="Altitud de todos los puntos, en metros">
+      <button type="button" class="btn" id="points-setalt-apply">Aplicar a todos</button></div>
     <p class="dlg-hint" id="points-altmode-note" hidden></p>
     <textarea id="points-text" spellcheck="false" wrap="off"
               aria-label="Lista de puntos de la capa"></textarea>
