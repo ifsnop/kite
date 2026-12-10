@@ -86,6 +86,7 @@ const SUITES = [
   ["basesexport.js",      "Configuración de las capas base en un archivo: lo que lleva (sin credencial), su envoltorio, y la carga como entrada ajena (reutiliza un servidor ya usado, uno nuevo llega apagado, ids traducidos, tope, valores hostiles fuera)"],
   ["routing.js",          "Itinerarios con openrouteservice: la petición (modo de la lista, lon,lat, clave), la clave, la respuesta como entrada ajena, los textos de error por estado y código, la duración, la ficha y la marca para la atribución"],
   ["view3d.js", "3D view, pure part: camera between Leaflet and MapLibre, how altitude is read, what is draped, extruded or at height, vertex budget, tile sources and <extrude>"],
+  ["screening.js", "PREDICT screening files, pure core: the parser and each way to reject a file (with its line), radii and Vincenty, covered intervals at seven levels, minimum visible altitude, cone and rings against the values BERTA computed on the same file"],
   ["tunables.js",         "Ajustes de Propiedades: el valor de partida de cada uno es el de la constante que sustituye, tabla bien formada, cada ajuste llega al código como CFG, el registro guardado como entrada ajena y solo lo que difiere"],
   ["i18n.js",             "Idiomas de la interfaz: cada texto con su traducción al inglés y marcadores iguales, ningún literal en español fuera de tr(), diccionarios en el manifiesto, y el motor (respaldo inglés → español, plurales, contexto, «Automático»)"]
 ];
@@ -128,6 +129,7 @@ const BROWSER = [
   ["browser/whats-new.mjs", "Browser: the what's new window at startup — releases since 2.0, close by button, × or Escape, comes back until the box is ticked, a new version shows it again, and it waits for the phone notice"],
   ["browser/url-import.mjs", "Navegador: añadir desde una dirección, en dos pasos y con cancelación"],
   ["browser/cog.mjs", "Navegador: ortofotos COG — UTM 30N y Web Mercator en su sitio, vista general, malla frente a proj4, giro, opacidad, MDT con altitud bajo el cursor, recargar, deshacer, limpieza de blobs y subida de la base v3"],
+  ["browser/screening.mjs", "Browser: PREDICT coverage of a radar end to end — dropping a .scr (parsed before copying, blob kept), the polygon at FL125, the properties dialog with live preview and Cancel/Accept, the two panels (horizon by azimuth, line of sight) with their sliders, units and closing, saving and reloading, trees of schema 10 and 9 read as they are and 12 refused, a bad file rejected with its line, and exporting/copying leaves it out"],
   ["browser/screen-overlay.mjs", "Navegador: leyenda de un KML (ScreenOverlay) — una fila propia sin lupa, a 10 px y 40 px del visor como dice el KML y a su tamaño, no gira ni se mueve con el mapa, casilla, opacidad, guardar y recargar (también en una carpeta sin abrir), lo que no se puede dibujar avisa, un registro ajeno se valida y un árbol v9 se lee"],
   ["browser/shp-import.mjs", "Navegador: shapefiles — piezas sueltas, .zip y 🔗, EPSG:25830 en su sitio, codificación, ED50 y huérfanos"],
   ["browser/oneworld.mjs", "Navegador: una sola Tierra — sin copias en horizontal, con tope de arrastre y suelo de zoom"],

@@ -11,10 +11,10 @@ This page is for people who work on the code: what is done and what is still ope
 ### Done
 
 - **The sources are split.** The application is edited as `src/index.html`,
-  `src/styles.css`, `src/sw.js` and 47 JavaScript files, concatenated into the
+  `src/styles.css`, `src/sw.js` and 49 JavaScript files, concatenated into the
   shipped file by `build.js`. The single-file product is the output, not the
   source.
-- **There are automated tests.** 146 suites run against the shipped
+- **There are automated tests.** 148 suites run against the shipped
   file — most under Node, plus a set that drives a real headless browser —
   covering coordinate parsing and formatting, UTM, KML namespaces and
   styles, geometry conversion, serialization, tree navigation and
@@ -76,6 +76,7 @@ This page is for people who work on the code: what is done and what is still ope
   is named in the import notice), `LabelStyle` scale 0 hides the name, and a `styleUrl`
   written without the `#` names the local style. Tested with a real file
   (`tests/fixtures/msda-lemd-marker-styles.kml`).
+- **Radar coverage from a PREDICT `.scr` file**: a pure core (parser, per-azimuth model, crossings of a flight level, cone, rings, Vincenty) tested against the values BERTA computed on the same file, a `screening` node that keeps the file as a `Blob`, a level and cone in its properties, and two panels (horizon by azimuth, line of sight). Plan and traps: `.claude/rules/screening.md`, `docs/screening-predict/`.
 - **Timing in the tests**: nothing waits a fixed time and asserts what happened by
   then. The extracted code gets a manual clock (`makeClock`, `tests/toolstest.js`) and
   the checks that need real timers poll a condition; the race this exposed in the info

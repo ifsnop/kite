@@ -343,6 +343,77 @@ ok(gjDlg.row && gjDlg.value === "abs" && !gjDlg.note, "un GeoJSON con altitud se
 await page.click("#points-cancel");
 await page.evaluate(() => document.getElementById("style-cancel").click());
 
+/* «Extruir hasta el suelo»: la opción del polígono para que la vista 3D pinte paredes (un cubo) */
+/* how many polygons of the saved tree carry kiteExt (the fixtures' own KMLs may bring some) */
+const extrudeCount = () => page.evaluate(() => (JSON.stringify(serializeTree()).match(/"kiteExt":true/g) || []).length);
+const solids3d = () => page.evaluate(() => view3dScene(serializeTree()).solids.length);
+const openAlto = () => page.evaluate(async () => {
+  let target = null;
+  rootGroup.eachLayer(l => { if (l.getBounds && Math.abs(l.getBounds().getCenter().lat - 40.505) < 0.002 && Math.abs(l.getBounds().getCenter().lng + 3.695) < 0.002) target = l; });
+  const li = await resolveLayerLi(target);
+  openStyleDialog(li);
+  document.getElementById("pg-points").click();
+  return { row: !document.getElementById("points-extrude-row").hidden, on: document.getElementById("points-extrude").checked };
+});
+let ex = await openAlto();
+ok(ex.row && !ex.on, "un polígono sin <extrude> enseña la opción sin marcar: " + JSON.stringify(ex));
+const solidsBefore = await solids3d(), ext0 = await extrudeCount();
+await page.check("#points-extrude");
+await page.click("#points-cancel");
+ok((await extrudeCount()) === ext0 && (await solids3d()) === solidsBefore, "Cancelar no extruye");
+await page.evaluate(() => document.getElementById("style-cancel").click());
+await openAlto();
+await page.check("#points-extrude");
+await page.click("#points-accept");
+ok((await extrudeCount()) === ext0 + 1, "Aceptar guarda kiteExt en el Feature");
+const solidsAfter = await solids3d();
+ok(solidsAfter >= solidsBefore + 4, `la vista 3D pinta las cuatro paredes (${solidsBefore} → ${solidsAfter} sólidos)`);
+await page.evaluate(() => document.getElementById("style-cancel").click());
+ex = await openAlto();
+ok(ex.on, "al volver a abrir sigue marcada");
+await page.uncheck("#points-extrude");
+await page.click("#points-accept");
+ok((await extrudeCount()) === ext0 && (await solids3d()) === solidsBefore, "desmarcarla quita las paredes");
+await page.evaluate(() => document.getElementById("style-cancel").click());
+/* un polígono sin altitud con la opción marcada: la nota dice que no habrá paredes */
+pd = await pointsDialogFor("Sin altitud");
+await page.check("#points-extrude");
+ok(/paredes/.test(await page.evaluate(() => document.getElementById("points-altmode-note").textContent)), "sin altitud y con la opción, la nota avisa de que no hay paredes que pintar");
+await page.click("#points-cancel");
+await page.evaluate(() => document.getElementById("style-cancel").click());
+
+/* «Altitud de todos los puntos»: una altitud para toda la lista, que no llega a la capa hasta Aceptar */
+const altCol = () => page.evaluate(() => textToPoints(document.getElementById("points-text").value).rings.flat().map(p => p[2]));
+await openAlto();
+ok(await page.evaluate(() => !document.getElementById("points-setalt-row").hidden), "la fila de «altitud de todos» sale en un polígono");
+await page.fill("#points-setalt", "250");
+await page.click("#points-setalt-apply");
+let col = await altCol();
+ok(col.length === 4 && col.every(a => a === 250), "pone 250 en todos los vértices del texto: " + JSON.stringify(col));
+await page.fill("#points-setalt", "");
+await page.click("#points-setalt-apply");
+ok((await altCol()).every(a => a === 250) && await page.evaluate(() => !document.getElementById("points-error").hidden), "un valor vacío no cambia nada y avisa");
+await page.fill("#points-setalt", "-12.5");
+await page.press("#points-setalt", "Enter");
+ok((await altCol()).every(a => a === -12.5) && await page.evaluate(() => document.getElementById("points-error").hidden), "Intro aplica (admite negativos y decimales) y quita el aviso");
+await page.fill("#points-text", (await page.inputValue("#points-text")) + "\nesto no es un punto");
+await page.fill("#points-setalt", "7");
+await page.click("#points-setalt-apply");
+ok((await page.inputValue("#points-text")).includes("esto no es un punto") && (await page.evaluate(() => document.getElementById("points-error").textContent)).includes("Corrige primero"), "con una línea rota no se reescribe la lista");
+await page.click("#points-cancel");
+await page.evaluate(() => document.getElementById("style-cancel").click());
+await openAlto();
+ok((await altCol()).every(a => a === 120), "Cancelar no toca la capa (siguen los 120 m)");
+await page.fill("#points-setalt", "300");
+await page.click("#points-setalt-apply");
+await page.click("#points-accept");
+/* la lista de puntos es parte del borrador del diálogo de estilos: se confirma con SU Aceptar */
+await page.evaluate(() => document.getElementById("style-accept").click());
+await openAlto();
+ok((await altCol()).every(a => a === 300), "Aceptar la guarda en la capa: " + JSON.stringify(await altCol()));
+await page.click("#points-cancel");
+await page.evaluate(() => document.getElementById("style-cancel").click());
+
 /* En una ruta (una línea) no hay selector */
 const lineRow = await page.evaluate(sel => {
   const li = eval(sel);

@@ -192,7 +192,7 @@ const DB_VERSION = 5;  /* esquema de la base: almacenes "tree", "rasters" y
                           el usuario: un "root" v8 con todo en línea se
                           sigue leyendo tal cual, sin transformar nada, y
                           el primer guardado lo reparte.                 */
-const TREE_SCHEMA = 10; /* formato del árbol serializado. Subir solo cuando
+const TREE_SCHEMA = 11; /* formato del árbol serializado. Subir solo cuando
                           cambie el formato; un árbol guardado con otra
                           versión se descarta al leer.
                           v2: los nodos de capa admiten `mstyle` (estilo de
@@ -253,7 +253,15 @@ const TREE_SCHEMA = 10; /* formato del árbol serializado. Subir solo cuando
                           árbol v9 (y v8, v7) se lee tal cual porque solo se
                           AÑADE un tipo, y se sube para que una instancia
                           anterior rechace un árbol con leyendas en vez de
-                          leer un nodo que no conoce. */
+                          leer un nodo que no conoce.
+                          v11: new node type "screening" (a PREDICT coverage:
+                          the .scr file lives in the "rasters" store like a
+                          COG, the node keeps its id, level, cone angle,
+                          azimuth, distance and style; see 74-screening-layer.js).
+                          SIXTH deliberate exception, same shape as v8 to v10:
+                          a v10 tree (and v9, v8, v7) is read AS IS because
+                          only a type is added, and it is raised so that an
+                          older instance rejects a tree with coverages. */
 const DB_TREE = "tree";
 const DB_RASTERS = "rasters";
 const DB_SEGMENTS = "segments";
@@ -1758,9 +1766,9 @@ async function dbLoadTree() {
        las otras dos.                                                  */
     rqVals.onsuccess = () => {
       const segs = new Map(keys.map((k, i) => [k, rqVals.result[i]]));
-      /* v9, v8 y v7 se leen tal cual: ya son un v10 válido, solo se han ido
-         añadiendo tipos de nodo (ver TREE_SCHEMA v8, v9 y v10)         */
-      if (rec && (rec.v === TREE_SCHEMA || rec.v === 9 || rec.v === 8 || rec.v === 7)) nodes = rec.nodes;
+      /* v10, v9, v8 and v7 are read AS IS: they are already a valid v11, only
+         node types have been added (see TREE_SCHEMA v8 to v11)          */
+      if (rec && (rec.v === TREE_SCHEMA || rec.v === 10 || rec.v === 9 || rec.v === 8 || rec.v === 7)) nodes = rec.nodes;
       /* Excepción deliberada (ver TREE_SCHEMA v7): un árbol v6 no se
          descarta, se sube en silencio. scheduleSave() lo dejará ya en
          v7 en cuanto el árbol restaurado sufra cualquier mutación.  */
@@ -1836,6 +1844,7 @@ function serializeNode(li) {
     const c = li._cog;
     return [{ ...base, t: "cog", rasterId: c.rasterId, box: c.box, opacity: c.opacity }];
   }
+  if (li._screening) return [{ ...base, t: "screening", ...scrSerialize(li._screening) }];
   /* Un servicio ArcGIS y sus capas son contenedores con forma propia: van
      ANTES de la rama de carpeta, que los guardaría como una carpeta más. */
   if (li._arcgisLayer) {
@@ -1995,6 +2004,9 @@ function serializePendingRecords(records) {
       return { name: rec.name, checked: rec.checked, t: "cog",
                 rasterId: rec.rasterId, box: rec.box, opacity: rec.opacity };
     }
+    if (rec.t === "screening") {
+      return { name: rec.name, checked: rec.checked, t: "screening", ...scrSerialize(rec.st) };
+    }
     /* Explícitos: lo que no se reconozca cae en el último caso, el de
        una ortofoto de KMZ, y un servicio saldría estropeado.          */
     if (rec.t === "arcgis") {
@@ -2083,15 +2095,16 @@ function downloadBlob(blob, fileName) {
   navMessage(tr("Descargado \u00AB{download}\u00BB.", { download: fileName }), { tone: "info" }); /* confirma lo pedido: notificación, no alerta */
 }
 
-/* Quita los nodos "cog" de unos registros serializados, a cualquier
-   profundidad, y dice cuáles eran. Un .kite.json o el portapapeles
-   del sistema llevan el árbol en texto: los bytes de una ortofoto
-   (cientos de MB) no caben ahí, y una referencia a un almacén de ESTE
-   navegador no sirve en otro. PURA.                                  */
+/* Quita los nodos "cog" (y las coberturas de radar, "screening", con el
+   mismo problema) de unos registros serializados, a cualquier profundidad,
+   y dice cuáles eran. Un .kite.json o el portapapeles del sistema llevan
+   el árbol en texto: los bytes de una ortofoto (cientos de MB) no caben
+   ahí, y una referencia a un almacén de ESTE navegador no sirve en otro.
+   PURA.                                                              */
 function withoutCogNodes(nodes) {
   const left = [];
   const strip = list => list.flatMap(n => {
-    if (n.t === "cog") { left.push(n.name); return []; }
+    if (n.t === "cog" || n.t === "screening") { left.push(n.name); return []; }
     return n.children ? [{ ...n, children: strip(n.children) }] : [n];
   });
   return { nodes: strip(nodes), left };
@@ -2120,7 +2133,7 @@ async function importTreeExport(doc, fileName, insertBefore, dropTargetUl = null
      un .kite.json exportado por una v6 se sube en silencio en vez de
      rechazarse.                                                      */
   if (doc.schema === 6) upgradeMeasuresV6(doc.nodes);
-  else if (doc.schema !== TREE_SCHEMA && doc.schema !== 9 && doc.schema !== 8 && doc.schema !== 7) { /* v9 = v10 sin leyendas; v8 = v9 sin servicios ArcGIS; v7 = v8 sin COG */
+  else if (doc.schema !== TREE_SCHEMA && doc.schema !== 10 && doc.schema !== 9 && doc.schema !== 8 && doc.schema !== 7) { /* v10 = v11 without coverages; v9 = v10 sin leyendas; v8 = v9 sin servicios ArcGIS; v7 = v8 sin COG */
     throw new Error(tr("formato de \u00E1rbol v{schema}, incompatible con el actual v{treeSchema}", { schema: doc.schema, treeSchema: TREE_SCHEMA }));
   }
   if (!doc.nodes.length) throw new Error(tr("el archivo no contiene ning\u00FAn nodo"));
@@ -2305,7 +2318,7 @@ async function wipeAllData() {
 }
 
 /* ---------- Reconstrucción del árbol desde el almacenamiento ---------- */
-const LEAF_RECORD_TYPES = new Set(["layer", "measure", "elevGrid", "imageOverlay", "screenOverlay", "cog"]);
+const LEAF_RECORD_TYPES = new Set(["layer", "measure", "elevGrid", "imageOverlay", "screenOverlay", "cog", "screening"]);
 function countLayers(nodes) {
   let n = 0;
   for (const x of nodes) {
@@ -2446,6 +2459,10 @@ async function buildRecordsFromStorage(nodes, prog, opts = {}) {
       /* Un registro ajeno (un .kite.json manipulado) que no pasa la
          validación se descarta: no hay nada que dibujar con él.    */
       const rec = buildCogRecord(n);
+      if (rec) out.push(rec);
+    } else if (n.t === "screening") {
+      /* A tampered record (bad id) is dropped: nothing to draw with it */
+      const rec = buildScreeningRecord(n);
       if (rec) out.push(rec);
     } else if (n.t === "layer") {
       const rec = { t: "layer", name: n.name, checked: !!n.checked, style: n.style || null,
@@ -2588,6 +2605,12 @@ async function materializeRecords(records, parentUl, only = null) {
       const li = makeNode({ name: rec.name, layer: rec._layer, styleable: true, checked: !!rec.checked });
       rec._li = li;
       li._cog = { rasterId: rec.rasterId, box: rec.box, opacity: rec.opacity };
+      put(li, rec);
+    } else if (rec.t === "screening") {
+      const li = makeNode({ name: rec.name, layer: rec._layer, styleable: true, checked: !!rec.checked });
+      rec._li = li;
+      li._screening = rec.st;
+      rec._layer._name = rec.name;
       put(li, rec);
     } else if (rec.t === "arcgis" || rec.t === "arcgisLayer") {
       await materializeArcgisRecord(rec, parentUl, put);

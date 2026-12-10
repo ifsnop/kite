@@ -1002,6 +1002,8 @@ function styleDialogShows(li) {
    los dos sentidos: marcar el control cuando los nodos no coinciden y
    anotar lo que el usuario toca. `pg-mode` vale por DOS propiedades
    (stroke y fill), así que viaja con nombre propio.                   */
+/* What the properties of a coverage edit (the draft, the mixed marks and what is applied) */
+const SCREENING_PROPS = ["flSteps", "fl", "flEnd", "flStep", "cone", "range", "mode", "color", "strokeOpacity", "fillColor", "fillOpacity"];
 const CONTROL_PROP = {
   "mk-color": "color", "mk-size": "size", "mk-text-size": "textSize",
   "mk-text-color": "textColor", "mk-text-always": "textAlways",
@@ -1010,10 +1012,29 @@ const CONTROL_PROP = {
   "pg-text-always": "textAlways",
   "ms-weight": "weight", "ms-color": "color", "ms-fill-color": "fillColor",
   "ms-fill-opacity": "fillOpacity", "ms-show-labels": "showLabels",
-  "io-opacity": "opacity"
+  "io-opacity": "opacity",
+  "ss-steps": "flSteps", "ss-fl": "fl", "ss-fl-end": "flEnd", "ss-fl-step": "flStep", "ss-cone": "cone", "ss-range": "range", "ss-mode": "mode", "ss-color": "color", "ss-stroke-opacity": "strokeOpacity",
+  "ss-fill-color": "fillColor", "ss-fill-opacity": "fillOpacity"
 };
 
 const dlgRowOf = el => el.closest(".dlg-row");
+/* The «Estilo» select (outline and fill, one of them, none) switches off what
+   it does not draw: with «Solo contorno» the fill controls are grey and the
+   other way round; «Ninguno» switches off both. A mixed selection (the nodes
+   disagree and the select was not touched) leaves everything on, as nobody
+   knows yet what will be drawn. Used by every dialog with such a select. */
+function syncModeControls(modeId, outlineIds, fillIds, mixed = dlgRowOf($id(modeId)).classList.contains("mixed")) {
+  const mode = $id(modeId).value;
+  const set = (ids, on) => {
+    for (const id of ids) {
+      const el = $id(id);
+      el.disabled = !on;
+      dlgRowOf(el).classList.toggle("dim", !on);
+    }
+  };
+  set(outlineIds, mixed || mode === "both" || mode === "stroke");
+  set(fillIds, mixed || mode === "both" || mode === "fill");
+}
 function markMixedRow(el, mixed) {
   const row = dlgRowOf(el);
   if (row) row.classList.toggle("mixed", mixed);
@@ -1104,6 +1125,7 @@ function joinNames(names, max = NAMES_PREVIEW_MAX) {
    (`shTabs`, 43-points-editor.js): un mapa en vez de booleanos sueltos. */
 const styleTabs = {
   styles: [$id("style-tab-btn-styles"), $id("style-tab-styles")],
+  screening: [$id("style-tab-btn-screening"), $id("style-tab-screening")],
   attrs: [$id("style-tab-btn-attrs"), $id("style-tab-attrs")]
 };
 function showStyleTab(tab) {
@@ -1154,7 +1176,7 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
      que hay algo debajo: se cierra antes de mostrar el de edición.    */
   hideLayerInfo();
   const kind = styleKind(li);
-  if (kind !== "marker" && kind !== "polygon" && kind !== "measure" && !RASTER_KINDS.has(kind)) {
+  if (kind !== "marker" && kind !== "polygon" && kind !== "measure" && kind !== "screening" && !RASTER_KINDS.has(kind)) {
     navMessage(tr("Esta capa no tiene estilos editables."));
     return;
   }
@@ -1180,6 +1202,8 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
   $id("style-marker").hidden = kind !== "marker";
   $id("style-polygon").hidden = kind !== "polygon";
   $id("style-measure").hidden = kind !== "measure";
+  $id("style-screening").hidden = kind !== "screening";
+  $id("style-tab-btn-screening").hidden = kind !== "screening";
   /* A KMZ orthophoto, a COG, an ArcGIS service and a KML legend only have opacity: same section */
   $id("style-imageoverlay").hidden = !RASTER_KINDS.has(kind);
   const single = styleTargets.length === 1;
@@ -1254,6 +1278,7 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
     $id("pg-fill-opacity-row").classList.toggle("dim", openOnly);
     setValueControl($id("pg-mode"), openOnly ? "stroke" : polygonModeOf(styleDraft),
       !openOnly && styleMixed.has("mode"));
+    syncModeControls("pg-mode", ["pg-weight", "pg-color", "pg-opacity"], ["pg-fill-color", "pg-fill-opacity"]);
     setNumberControl($id("pg-weight"), styleDraft.weight, styleMixed.has("weight"));
     setColorControl($id("pg-color"), styleDraft.color, styleMixed.has("color"));
     setValueControl($id("pg-opacity"), styleDraft.opacity, styleMixed.has("opacity"));
@@ -1334,6 +1359,33 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
         ? tr("Mostrar el perfil ya descargado de esta ruta")
         : tr("Descargar las alturas MDT y MDS a lo largo de la ruta y dibujar su perfil"));
     }
+  } else if (kind === "screening") {
+    const sts = styleTargets.map(t => ({ flSteps: t._screening.flSteps, fl: t._screening.fl, flEnd: t._screening.flEnd,
+      flStep: t._screening.flStep, cone: t._screening.cone, range: t._screening.range, mode: t._screening.mode,
+      color: t._screening.color, strokeOpacity: t._screening.strokeOpacity,
+      fillColor: t._screening.fillColor, fillOpacity: t._screening.fillOpacity }));
+    styleDraft = { ...sts[0] };
+    styleMixed = mixedProps(sts, SCREENING_PROPS);
+    setCheckControl($id("ss-steps"), styleDraft.flSteps, styleMixed.has("flSteps"));
+    setNumberControl($id("ss-fl"), styleDraft.fl, styleMixed.has("fl"));
+    setNumberControl($id("ss-fl-end"), styleDraft.flEnd, styleMixed.has("flEnd"));
+    setNumberControl($id("ss-fl-step"), styleDraft.flStep, styleMixed.has("flStep"));
+    applyScreeningLevelMode();
+    setNumberControl($id("ss-cone"), styleDraft.cone, styleMixed.has("cone"));
+    /* The range is shown in the distance unit of Propiedades, and is never empty or 0 */
+    screeningRangeMax = SCR_RANGE_MAX;
+    $id("ss-range").max = +(screeningRangeMax / POLY_UNIT_FACTOR[measureUnit]).toFixed(3);
+    $id("ss-range-label").textContent = tr("Alcance ({unit})", { unit: POLY_UNIT_LABEL[measureUnit] });
+    setNumberControl($id("ss-range"), +(styleDraft.range / POLY_UNIT_FACTOR[measureUnit]).toFixed(3), styleMixed.has("range"));
+    setValueControl($id("ss-mode"), styleDraft.mode, styleMixed.has("mode"));
+    syncModeControls("ss-mode", ["ss-color", "ss-stroke-opacity"], ["ss-fill-color", "ss-fill-opacity"]);
+    setColorControl($id("ss-color"), styleDraft.color, styleMixed.has("color"));
+    setValueControl($id("ss-stroke-opacity"), styleDraft.strokeOpacity, styleMixed.has("strokeOpacity"));
+    setColorControl($id("ss-fill-color"), styleDraft.fillColor, styleMixed.has("fillColor"));
+    setValueControl($id("ss-fill-opacity"), styleDraft.fillOpacity, styleMixed.has("fillOpacity"));
+    /* The panels belong to ONE coverage */
+    $id("ss-panels-row").hidden = !single;
+    describeScreening(single ? styleTargets[0] : null);
   } else {
     const ops = styleTargets.map(t => ({ opacity: rasterState(t).opacity }));
     styleDraft = { ...ops[0] };
@@ -1342,7 +1394,8 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
   }
   styleSnapshot = new Map(styleTargets.map(t => [t, {
     mstyle: t._mstyle, style: t._style,
-    opacity: rasterState(t) ? rasterState(t).opacity : undefined
+    opacity: rasterState(t) ? rasterState(t).opacity : undefined,
+    screening: t._screening ? { ...t._screening } : undefined
   }]));
   styleLivePreview = new Set();
   stylePreviewed = false;
@@ -1604,6 +1657,7 @@ function readStyleControls() {
   if (styleKindOpen === "marker") readMarkerControls();
   else if (styleKindOpen === "polygon") readPolygonControls();
   else if (styleKindOpen === "measure") readMeasureControls();
+  else if (styleKindOpen === "screening") readScreeningControls();
   else readImageOverlayControls();
 }
 for (const id of ["mk-size", "mk-text-size", "mk-text-always"]) { /* colours: openColorPicker */
@@ -1615,7 +1669,12 @@ for (const id of ["pg-weight", "pg-opacity", "pg-fill-opacity"]) { /* colours: o
 for (const id of ["ms-weight", "ms-fill-opacity"]) { /* colours: openColorPicker */
   $id(id).addEventListener("input", () => { if (styleDraft) { readMeasureControls(); schedulePreview(); } });
 }
-$id("pg-mode").addEventListener("change", () => { if (styleDraft) { readPolygonControls(); schedulePreview(); } });
+$id("pg-mode").addEventListener("change", () => {
+  if (!styleDraft) return;
+  readPolygonControls();
+  syncModeControls("pg-mode", ["pg-weight", "pg-color", "pg-opacity"], ["pg-fill-color", "pg-fill-opacity"], false);
+  schedulePreview();
+});
 $id("pg-text-always").addEventListener("input", () => { if (styleDraft) { readPolygonControls(); schedulePreview(); } });
 $id("ms-show-labels").addEventListener("input", () => { if (styleDraft) { readMeasureControls(); schedulePreview(); } });
 
@@ -1701,6 +1760,7 @@ function setMeasureUnit(unit) {
   renderMeasureValues();
   refreshMeasureLabels();
   refreshProfileChart(); /* eje de distancias del perfil, si está abierto */
+  refreshScreeningPanels();
 }
 
 /* Igual que setMeasureUnit, para las altitudes: previsualización en vivo
@@ -1709,6 +1769,7 @@ function setAltitudeUnit(unit) {
   altitudeUnit = unit;
   refreshElevCells();
   refreshProfileChart();
+  refreshScreeningPanels();
 }
 
 /* ---------- Medidas de una medición (solo lectura) ---------- */
@@ -1770,6 +1831,96 @@ function renderMeasureValues() {
     });
   }
 }
+/* The largest range the dialog takes: 250 NM, or the file's if it has less
+   (known once its model is read).                                          */
+let screeningRangeMax = 0; /* set when the dialog opens: 74-screening-layer.js loads after this file */
+function screeningRangeBound(M) {
+  screeningRangeMax = Math.min(SCR_RANGE_MAX, M.rangeM);
+  $id("ss-range").max = +(screeningRangeMax / POLY_UNIT_FACTOR[measureUnit]).toFixed(3);
+  if (styleDraft && styleDraft.range > screeningRangeMax) {
+    styleDraft.range = screeningRangeMax;
+    if (!styleMixed.has("range")) $id("ss-range").value = +(screeningRangeMax / POLY_UNIT_FACTOR[measureUnit]).toFixed(3);
+  }
+}
+
+/* Single mode: the end and the step are grey, and the end copies the start */
+function applyScreeningLevelMode() {
+  const steps = $id("ss-steps").checked && !$id("ss-steps").indeterminate;
+  $id("ss-fl-end").disabled = $id("ss-fl-step").disabled = !steps;
+  if (!steps && !styleMixed.has("flEnd")) $id("ss-fl-end").value = $id("ss-fl").value;
+}
+/* What the fields say once the draft has been cleaned (an end below the start,
+   a step that would draw more than SCR_LEVELS_MAX levels, a range out of its bounds) */
+function showScreeningFields() {
+  $id("ss-fl").value = styleDraft.fl;
+  $id("ss-fl-end").value = styleDraft.flSteps ? styleDraft.flEnd : styleDraft.fl;
+  $id("ss-fl-step").value = styleDraft.flStep;
+  $id("ss-range").value = +(styleDraft.range / POLY_UNIT_FACTOR[measureUnit]).toFixed(3);
+}
+/* A unit changed in Propiedades with the dialog open: the range field and the table follow */
+function refreshScreeningDialogUnits() {
+  if (styleDialog.hidden || styleKindOpen !== "screening" || !styleDraft) return;
+  $id("ss-range-label").textContent = tr("Alcance ({unit})", { unit: POLY_UNIT_LABEL[measureUnit] });
+  $id("ss-range").max = +(screeningRangeMax / POLY_UNIT_FACTOR[measureUnit]).toFixed(3);
+  if (!styleMixed.has("range")) $id("ss-range").value = +(styleDraft.range / POLY_UNIT_FACTOR[measureUnit]).toFixed(3);
+  renderStyleAttrs();
+}
+
+/* A level, a step or a range that is not a number is not a value: the field
+   falls back to what the draft has (numOr).                                */
+function readScreeningControls() {
+  /* not numOr: it reads a 0 as empty, and a cone of 0° (none) is a value */
+  const read = (el, fallback) => (el.value !== "" && Number.isFinite(Number(el.value)) ? Number(el.value) : fallback);
+  const level = (el, fallback) => Math.min(SCR_FL_MAX, Math.max(0, Math.round(read(el, fallback))));
+  styleDraft.flSteps = $id("ss-steps").checked;
+  styleDraft.fl = level($id("ss-fl"), styleDraft.fl);
+  if (styleDraft.flSteps) {
+    styleDraft.flEnd = Math.max(styleDraft.fl, level($id("ss-fl-end"), styleDraft.flEnd));
+    styleDraft.flStep = Math.min(SCR_FL_MAX, Math.max(1, Math.round(read($id("ss-fl-step"), styleDraft.flStep))));
+    const span = styleDraft.flEnd - styleDraft.fl;
+    if (span / styleDraft.flStep + 1 > SCR_LEVELS_MAX) styleDraft.flStep = Math.ceil(span / (SCR_LEVELS_MAX - 1));
+  } else {
+    styleDraft.flEnd = styleDraft.fl;
+  }
+  styleDraft.cone = Math.min(SCR_CONE_MAX, Math.max(0, read($id("ss-cone"), styleDraft.cone)));
+  /* the range is never 0: an empty or zero field keeps the one the draft has */
+  const typed = read($id("ss-range"), 0) * POLY_UNIT_FACTOR[measureUnit];
+  if (typed > 0) styleDraft.range = Math.min(screeningRangeMax, typed);
+  if (SCR_MODES.includes($id("ss-mode").value)) styleDraft.mode = $id("ss-mode").value;
+  styleDraft.color = colorOf($id("ss-color"));
+  styleDraft.strokeOpacity = Number($id("ss-stroke-opacity").value);
+  styleDraft.fillColor = colorOf($id("ss-fill-color"));
+  styleDraft.fillOpacity = Number($id("ss-fill-opacity").value);
+}
+for (const id of ["ss-fl", "ss-fl-end", "ss-fl-step", "ss-cone", "ss-range", "ss-stroke-opacity", "ss-fill-opacity"]) {
+  $id(id).addEventListener("input", () => {
+    if (!styleDraft) return;
+    if (id === "ss-fl") applyScreeningLevelMode(); /* in single mode the end follows the start */
+    readScreeningControls();
+    if (id === "ss-fl" && !styleDraft.flSteps) styleTouched.add("flEnd");
+    schedulePreview();
+  });
+  /* leaving a field shows what was kept of it */
+  $id(id).addEventListener("change", () => { if (styleDraft) { readScreeningControls(); showScreeningFields(); } });
+}
+$id("ss-mode").addEventListener("change", () => {
+  if (!styleDraft) return;
+  readScreeningControls();
+  syncModeControls("ss-mode", ["ss-color", "ss-stroke-opacity"], ["ss-fill-color", "ss-fill-opacity"], false);
+  schedulePreview();
+});
+$id("ss-steps").addEventListener("change", () => {
+  if (!styleDraft) return;
+  $id("ss-steps").indeterminate = false;
+  styleTouched.add("flEnd"); styleTouched.add("flStep");
+  applyScreeningLevelMode();
+  readScreeningControls();
+  showScreeningFields();
+  schedulePreview();
+});
+/* The two panels open on the (single) coverage of the dialog; the dialog stays */
+$id("ss-open-az").addEventListener("click", () => { if (styleTargets.length === 1) openScreeningAzimuth(styleTargets[0]); });
+$id("ss-open-rad").addEventListener("click", () => { if (styleTargets.length === 1) openScreeningRadial(styleTargets[0]); });
 function readImageOverlayControls() {
   styleDraft.opacity = Number($id("io-opacity").value);
 }
@@ -1852,6 +2003,12 @@ function applyDraftToTargets() {
       t._measure.style = t._style; /* el registro pendiente lo serializa desde aquí */
       setMeasureLabelsVisible(t._measure, t._style.showLabels);
     }
+  } else if (styleKindOpen === "screening") {
+    const pick = draftProps(SCREENING_PROPS);
+    for (const t of styleTargets) {
+      Object.assign(t._screening, styleSnapshot.get(t).screening, pick);
+      nodeLayer(t).update();
+    }
   } else {
     const pick = draftProps(["opacity"]);
     for (const t of styleTargets) {
@@ -1890,6 +2047,9 @@ function restoreStyleSnapshot() {
       applyPolygonStyle(t);
       t._measure.style = t._style;
       setMeasureLabelsVisible(t._measure, normalizePathStyle(t._style).showLabels !== false);
+    } else if (styleKindOpen === "screening") {
+      Object.assign(t._screening, snap.screening);
+      nodeLayer(t).update();
     } else {
       rasterState(t).opacity = snap.opacity;
       const layer = nodeLayer(t);

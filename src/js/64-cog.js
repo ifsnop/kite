@@ -478,7 +478,7 @@ function orphanRasterIds(nodeLists, storedIds) {
   const used = new Set();
   const walk = list => {
     for (const n of list || []) {
-      if (n.t === "cog") used.add(n.rasterId);
+      if (n.t === "cog" || n.t === "screening") used.add(n.rasterId);
       if (n.children) walk(n.children);
     }
   };

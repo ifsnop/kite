@@ -118,12 +118,23 @@ The 3D view (manual 7.19, `.claude/rules/view3d.md`) is read-only and draws geom
 
 - **Not drawn**: orthophotos (COG and KMZ ground overlays), ArcGIS services, elevation cells, KML legends (all counted in a notice), the graticule, day/night, marker icons (circles instead) and labels.
 - **Data with real Z that was sampled on the ground** (a GPX track) is read as above sea level and can dip under the terrain model in places, which hides it. A «clamp to ground» switch in the view would cover it.
+- **Extrude is editable only on polygons** (a checkbox in their points list, also for one drawn in KITE); a line or a route keeps what its KML said and cannot be given walls from the interface.
 - **Lines and points imported before the view existed** have no altitude mode stored: re-import the file. The points editor only lets the user change the mode of a polygon.
 - **Base maps are chosen in 2D**; a server without CORS cannot be used in 3D.
 - **No Earth curvature**, and the terrain (Terrain Tiles) is not the model used by the elevation query or the route profile.
 - **Nothing measured on a machine with a GPU** (only software WebGL), and no timing of a large tree inside the application; the scene is rebuilt from scratch on every change of the tree.
 - **No test of the path without WebGL 2.**
 - **Later phases**: coverage volumes (floor and ceiling in the rings and sectors dialog, and how to export a floor to KML), the profile's line of sight and Fresnel ellipsoid in 3D, buildings, and the glTF models of a KMZ.
+
+### 1.18 Radar coverage (`.scr`): what the first version leaves out
+
+The coverage of a PREDICT screening file (manual 7.20, `.claude/rules/screening.md`) is one radar at one flight level.
+
+- **Only by drag and drop**: a `.scr` is not added from an address (🔗), and it is not drawn in the 3D view nor exported with a folder or the system clipboard (like a COG).
+- **One radar, one level**: no combination of several radars (maximum coverage, multiple coverage) and no list of levels at once.
+- **The panels are not exported**: no PNG or CSV of the horizon or of the line of sight (`toCsv` could serve both).
+- **No comparison with a GeoTIFF**: the plan's test of the outline against `tests/fixtures/sesolles_1000ft.tif` (IoU ≥ 0.995) is not automated; the pure core is checked against BERTA's intervals instead.
+- **The style dialog and the two panels can overlap** on a small window: all three move and can be closed.
 
 ---
 

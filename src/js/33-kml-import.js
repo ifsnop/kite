@@ -613,6 +613,13 @@ async function handleDroppedFiles(files, insertBefore, dropTargetUl = null) {
         scheduleSave();
         continue;
       }
+      else if (ext === "scr") {
+        /* A PREDICT screening file: a radar coverage, a node of its own with
+           the file kept in the store (like a COG)                        */
+        await addScreeningNode(file, insertBefore, dropTargetUl);
+        scheduleSave();
+        continue;
+      }
       else if (ext === "json" || ext === "geojson" || ext === "topojson") {
         content = await file.text();
         /* The JSON family is told apart by its shape, not its extension:
@@ -666,7 +673,7 @@ async function handleDroppedFiles(files, insertBefore, dropTargetUl = null) {
 /* Lo que se acepta, dicho igual en todos los avisos que lo enumeran
    (handleDroppedFiles y el diálogo de 🔗).                          */
 const IMPORT_FORMATS = tr("KML, KMZ (incl. ortofotos), GPX, JSON (GeoJSON), TopoJSON, "
-  + "shapefiles (.shp con su .dbf y .prj, o en un .zip), ortofotos COG y modelos de elevaci\u00F3n (.tif) "
+  + "shapefiles (.shp con su .dbf y .prj, o en un .zip), ortofotos COG y modelos de elevaci\u00F3n (.tif), coberturas de radar de PREDICT (.scr) "
   + "y carpetas exportadas ({ext})", { ext: EXPORT_EXT });
 
 /* ECW (el formato del Centro de Descargas del CNIG) no se lee: no hay

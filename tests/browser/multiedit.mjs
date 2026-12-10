@@ -337,6 +337,14 @@ const ninguno = await page.evaluate(async () => {
   await frames();
   r.vivo = [A, B, C].map(pintado).join("|");
   r.rotulos = [A, B, C].map(__tip).join();
+  /* «Estilo» apaga lo que no dibuja: contorno / relleno / ninguno / los dos */
+  const apagados = () => ["pg-weight", "pg-color", "pg-opacity", "pg-fill-color", "pg-fill-opacity"]
+    .map(id => document.getElementById(id).disabled ? "x" : "o").join("");
+  r.apagadosNinguno = apagados();
+  __tocar("pg-mode", "stroke"); r.apagadosContorno = apagados();
+  __tocar("pg-mode", "fill"); r.apagadosRelleno = apagados();
+  __tocar("pg-mode", "both"); r.apagadosAmbos = apagados();
+  __tocar("pg-mode", "none");
   /* 2. Cancelar lo devuelve todo */
   closeStyleDialog(false);
   await frames();
@@ -367,6 +375,8 @@ const ninguno = await page.evaluate(async () => {
   r.kml = /<fill>0<\/fill><outline>0<\/outline>/.test(kml);
   return r;
 });
+ok(ninguno.apagadosNinguno === "xxxxx" && ninguno.apagadosContorno === "oooxx" && ninguno.apagadosRelleno === "xxxoo" && ninguno.apagadosAmbos === "ooooo",
+  "el estilo apaga los controles que no dibuja (ninguno, contorno, relleno, ambos): " + JSON.stringify([ninguno.apagadosNinguno, ninguno.apagadosContorno, ninguno.apagadosRelleno, ninguno.apagadosAmbos]));
 ok(ninguno.opciones === "both:Contorno y relleno,stroke:Solo contorno,fill:Solo relleno,none:Ninguno",
   "el selector ofrece cuatro opciones, «Ninguno» la última: " + ninguno.opciones);
 ok(ninguno.vivo === "false,false|false,false|false,false" && ninguno.rotulos === "Zona A,Zona B,Zona C",

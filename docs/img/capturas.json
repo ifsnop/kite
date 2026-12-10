@@ -80,6 +80,24 @@
       "version": "2.10.0",
       "build": "202612012237"
     },
+    "cobertura-radar-atributos.png": {
+      "sha256": "fd4f0bc0191788fc814d9185336deae93bdac940a0b0dd0962e8c8ceda8540de",
+      "section": "7.20",
+      "version": "2.10.0",
+      "build": "202612101204"
+    },
+    "cobertura-radar-estilo.png": {
+      "sha256": "1a0ba2766306c3c35cf2f50caa6b1b4499ab67fff5346b0f3bceb0bcd3e39bcc",
+      "section": "7.20",
+      "version": "2.10.0",
+      "build": "202612101204"
+    },
+    "cobertura-radar.png": {
+      "sha256": "b497ec1a0ef8ea539edb1bc06204ed26d09384b78f4ada889c3c619ce448267d",
+      "section": "7.20",
+      "version": "2.10.0",
+      "build": "202612101204"
+    },
     "consulta-elevacion.png": {
       "sha256": "b4c786d439931aab927b90972dfa3719194da3e705d7cf2046ef3e2f545054d9",
       "section": "7.8",
@@ -117,10 +135,10 @@
       "build": "202612012237"
     },
     "editor-puntos.png": {
-      "sha256": "27c398024bea3f7062656ec4797c549e32ba8480149b3d780da1453b922e6ac7",
+      "sha256": "2e3bd0fc5b0ae8f0efe5a22f860f312d6d202415a913cc504e5212067850342a",
       "section": "6.2",
       "version": "2.10.0",
-      "build": "202612012237"
+      "build": "202612100904"
     },
     "elegir-nombre.png": {
       "sha256": "27098419bc32a2825349d8ffcaec829e8c0b32625deda49ab0bfac1c7f8a8bf2",

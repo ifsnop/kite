@@ -206,6 +206,9 @@ const GLOBALS = new Set([
   /* `Float64Array`: la malla de puntos proyectados de una tesela COG
      (renderCogTile, 64-cog.js).                                     */
   "Float64Array",
+  /* `Int32Array`: the per-azimuth offsets of a screening's flat arrays
+     (scrPrepare, 73-screening.js).                                     */
+  "Int32Array",
   /* `ResizeObserver`: la gráfica del perfil de una ruta se redibuja al
      tamaño de su ventana redimensionable (63-route-profile.js). En
      todos los navegadores objetivo desde 2020.                       */
