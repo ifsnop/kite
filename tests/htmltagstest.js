@@ -24,6 +24,9 @@ ok(hasHtmlLikeTags(REAL_NAME) === true, "detecta el caso real: " + REAL_NAME);
 ok(hasHtmlLikeTags("Ruta normal") === false, "un nombre corriente no dispara nada");
 ok(hasHtmlLikeTags("Cota < 100") === false, "un '<' suelto sin '>' detrás no es una etiqueta");
 ok(hasHtmlLikeTags("<3 amigos") === false, "'<3' (sin letra entre < y el siguiente carácter, y sin '>') no es una etiqueta");
+ok(stripHtmlLikeTags("<<b>script>alert(1)") === "alert(1)", "quitar una etiqueta no deja otra nueva hecha de los trozos de alrededor");
+ok(!/<[a-z]/i.test(stripHtmlLikeTags("<<<i>b>script>x</<i>script>")), "ni con varios niveles de anidamiento");
+ok(stripHtmlLikeTags("Cota < 100 > 50") === "Cota < 100 > 50", "un nombre sin etiquetas no se toca");
 ok(hasHtmlLikeTags("</fnt>") === true, "una etiqueta de cierre también cuenta (tiene letras)");
 ok(hasHtmlLikeTags("<1>") === false, "un '<>' con solo dígitos dentro no cuenta como HTML (regla del usuario: hace falta letra)");
 

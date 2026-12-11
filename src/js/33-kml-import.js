@@ -71,8 +71,17 @@ const HTML_LIKE_TAG_RE = /<[^<>]*[a-zA-Z][^<>]*>/;
 function hasHtmlLikeTags(name) {
   return HTML_LIKE_TAG_RE.test(name);
 }
+/* Repeated until nothing changes: removing a tag can join the pieces around
+   it into a new one (`<<b>script>` → `<script>`). Each pass strictly shortens
+   the string, so it ends. (The result is shown as text, never as HTML; this
+   keeps it from carrying a tag anyway.)                                     */
 function stripHtmlLikeTags(name) {
-  return name.replace(/<[^<>]*[a-zA-Z][^<>]*>/g, "");
+  let out = name;
+  for (let prev = null; prev !== out;) {
+    prev = out;
+    out = out.replace(/<[^<>]*[a-zA-Z][^<>]*>/g, "");
+  }
+  return out;
 }
 /* Lo mismo para las `properties` de un GeoJSON, que llegan con el mismo
    problema: valores con etiquetas literales que afean la tabla del panel
