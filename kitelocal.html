@@ -572,6 +572,10 @@
     padding: 0;
   }
   #nav-toggle:hover { color: var(--accent); }
+  /* The shared pressed rule (`transform: scale(.97)`) would REPLACE the
+     translateY(-50%) that centres the button, so it jumped half its height
+     down under the pointer while pressed and the click could miss. Keep it. */
+  #nav-toggle:active { transform: translateY(-50%) scale(.97); }
   body.nav-hidden #nav-panel, body.nav-hidden #splitter { display: none; }
   body.nav-hidden #nav-toggle { left: 0; }
   /* Pantalla de móvil (isPhoneScreen, 50-splitter.js): los 400 px del panel
@@ -592,7 +596,7 @@
      controls (1000), below the panel toggle (1100) and the windows.    */
   /* `overflow: hidden`: nothing in the box (the name under the pointer) may
      spill past it, or the page grows scrollbars and the map is resized.    */
-  #map3d { position: absolute; z-index: 1050; background: var(--bg); overflow: hidden; }
+  #map3d { position: absolute; z-index: 1050; background: #000; overflow: hidden; } /* VIEW3D_BACKGROUND */
   #map3d[hidden], #map3d-tip[hidden] { display: none; }
   #map3d-canvas { width: 100%; height: 100%; }
   #map3d-bar {
@@ -2178,10 +2182,12 @@
     .info-tab { animation: none; }
     .btn, .dlg-close, #nav-toggle, .base-toggle, .color-btn, .ctx-menu-item, .leaflet-bar a,
     .dlg-pin, .info-tab-btn, .info-tab-pin { transition: none; }
-    .btn:not(:disabled):active, .dlg-close:active, #nav-toggle:active, .base-toggle:active,
+    .btn:not(:disabled):active, .dlg-close:active, .base-toggle:active,
     .color-btn:not(:disabled):active, .ctx-menu-item:not(:disabled):active,
     .leaflet-bar a:not(.leaflet-disabled):active, .dlg-pin:active,
     .info-tab-btn:active, .info-tab-pin:active { transform: none; }
+    /* Not `none`: that would drop the centring of the panel toggle too */
+    #nav-toggle:active { transform: translateY(-50%); }
     html.theme-switching, html.theme-switching * { transition: none !important; }
   }
   /* Transparencia reducida: superficies opacas y sin desenfoque */
@@ -2481,6 +2487,9 @@
         <tr><td>F (con el mapa enfocado y el rat&#243;n sobre una capa)</td><td>Fijar su ficha en &#171;Fichas recientes&#187;; otra vez, soltarla</td></tr>
         <tr><td>Bot&#243;n central (rueda) pulsado + arrastrar a izquierda/derecha</td><td>Girar el mapa alrededor del punto pulsado</td></tr>
         <tr><td>May&#250;s + 3</td><td>Entrar en la vista 3D o salir de ella</td></tr>
+        <tr><td>Arrastrar (en la vista 3D)</td><td>Desplazar el mapa</td></tr>
+        <tr><td>Rueda del rat&#243;n (en la vista 3D)</td><td>Acercar / alejar</td></tr>
+        <tr><td>Doble clic (en la vista 3D)</td><td>Acercar</td></tr>
         <tr><td>Ctrl + arrastrar, o arrastrar con el bot&#243;n derecho (en la vista 3D)</td><td>Girar e inclinar la c&#225;mara</td></tr>
       </table>
       <table class="keys">
@@ -4325,6 +4334,10 @@ registerLang("en", "English", {
   "La vista es más grande de lo que Wikipedia permite buscar: se han buscado los artículos a menos de {distance} del punto.": "The view is larger than Wikipedia can search: articles were searched within {distance} of the point.",
   "No se pudo obtener el resumen de {n} artículo(s) ({reason}): solo llevan el enlace.": "Could not get the summary of {n} article(s) ({reason}): they only carry the link.",
   /* 68-whats-new.js */
+  "La vista 3D tiene ahora fondo negro, para distinguir mejor el relieve y las capas.": "The 3D view now has a black background, so the terrain and the layers stand out better.",
+  "El botón que pliega el panel de navegación ya no se mueve al pulsarlo, así que se acierta siempre.": "The button that folds the navigation panel no longer moves when you press it, so you never miss it.",
+  "Un polígono extruido se ve como un cubo: además de las paredes, baja una línea del color del contorno desde cada vértice.": "An extruded polygon now looks like a cube: besides the walls, a line in the outline colour drops from each vertex.",
+  "La chuleta de atajos incluye lo que hace el ratón en la vista 3D: arrastrar, la rueda y el doble clic.": "The shortcuts sheet now lists what the mouse does in the 3D view: drag, wheel and double-click.",
   "Se puede arrastrar un archivo .scr de PREDICT para ver la cobertura de un radar a uno o varios niveles de vuelo, con dos paneles: el horizonte por azimut y la línea de vista.": "You can drop a PREDICT .scr file to see a radar's coverage at one or several flight levels, with two panels: the horizon by azimuth and the line of sight.",
   "La cobertura de un radar admite el estilo de un polígono (contorno, relleno, los dos o ninguno) y tiene su propia pestaña «Coberturas».": "A radar coverage accepts the style of a polygon (outline, fill, both or none) and has its own «Coverage» tab.",
   "El estilo de un polígono o de una cobertura deja en gris los controles de lo que no se dibuja.": "The style of a polygon or of a coverage greys out the controls for what is not drawn.",
@@ -4636,6 +4649,11 @@ registerLang("en", "English", {
   "Girar el mapa alrededor del punto pulsado": "Rotate the map around the pressed point",
   "Mayús + 3": "Shift + 3",
   "Entrar en la vista 3D o salir de ella": "Enter or leave the 3D view",
+  "Arrastrar (en la vista 3D)": "Drag (in the 3D view)",
+  "Desplazar el mapa": "Pan the map",
+  "Rueda del ratón (en la vista 3D)": "Mouse wheel (in the 3D view)",
+  "Acercar / alejar": "Zoom in / out",
+  "Doble clic (en la vista 3D)": "Double-click (in the 3D view)",
   "Ctrl + arrastrar, o arrastrar con el botón derecho (en la vista 3D)": "Ctrl + drag, or drag with the right button (in the 3D view)",
   "Girar e inclinar la cámara": "Turn and tilt the camera",
   "Gráfica del perfil de una ruta": "Route profile chart",
@@ -6371,7 +6389,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202612111546";
+const BUILD = "202612151616";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -31264,6 +31282,12 @@ async function queryWikipediaAt(latlng) {
      the new version (tests/whatsnew.js fails if package.json's version
      has no entry).                                                     */
 const WHATS_NEW = [
+  { version: "next", items: [
+    N_("La vista 3D tiene ahora fondo negro, para distinguir mejor el relieve y las capas."),
+    N_("El botón que pliega el panel de navegación ya no se mueve al pulsarlo, así que se acierta siempre."),
+    N_("Un polígono extruido se ve como un cubo: además de las paredes, baja una línea del color del contorno desde cada vértice."),
+    N_("La chuleta de atajos incluye lo que hace el ratón en la vista 3D: arrastrar, la rueda y el doble clic.")
+  ] },
   { version: "3.0.0", items: [
     N_("Se puede arrastrar un archivo .scr de PREDICT para ver la cobertura de un radar a uno o varios niveles de vuelo, con dos paneles: el horizonte por azimut y la línea de vista."),
     N_("La cobertura de un radar admite el estilo de un polígono (contorno, relleno, los dos o ninguno) y tiene su propia pestaña «Coberturas»."),
@@ -33166,6 +33190,11 @@ const VIEW3D_DEM_CREDIT = '<a href="https://github.com/tilezen/joerd/blob/master
 const VIEW3D_DEM_MAXZOOM = 15;
 const VIEW3D_PITCH = 60;
 const VIEW3D_MAX_PITCH = 80;
+/* Black behind everything (asked for by the user, 2026-12-15): the 2D map
+   background is light and, tilted, it made the horizon and the empty space
+   past the base maps hard to tell from the data. Not the map's colour on
+   purpose, and the same value as `#map3d` in styles.css.                   */
+const VIEW3D_BACKGROUND = "#000";
 /* Foreign trees can be huge and every vertex becomes GPU buffers and, with
    walls, several polygons. What does not fit is counted and announced.    */
 const VIEW3D_MAX_VERTICES = 500000;
@@ -33231,6 +33260,14 @@ function view3dWalls(path) {
   return walls;
 }
 
+/* The edge that stands on each vertex of an extruded ring, from its height
+   down to zero (sea level or the ground under it, like the walls). A closed
+   ring repeats its first vertex at the end: that one gets a single edge.   */
+function view3dVertexEdges(path) {
+  const closed = path.length > 1 && path[0][0] === path[path.length - 1][0] && path[0][1] === path[path.length - 1][1];
+  return (closed ? path.slice(0, -1) : path).map(p => [[p[0], p[1], 0], p]);
+}
+
 /* The line, fill and name of a node, as the 2D map paints them */
 function view3dLook(rec) {
   const s = normalizePathStyle(rec.style);
@@ -33290,6 +33327,12 @@ function view3dAddPolygon(scene, g, rec, look, mode, extrude) {
     if (look.width) scene.paths.push({ name: look.name, path, color: look.line, width: look.width, rel });
     if (extrude) {
       for (const polygon of view3dWalls(path)) scene.solids.push({ name: look.name, polygon: [polygon], fill: look.fill, rel });
+      /* The walls are the fill's colour and translucent; the edge on each
+         vertex is the OUTLINE's (colour, opacity and width), so the cube
+         reads as a cube. With no outline there are no edges.            */
+      if (look.width) {
+        for (const edge of view3dVertexEdges(path)) scene.paths.push({ name: look.name, path: edge, color: look.line, width: look.width, rel });
+      }
     }
   }
 }
@@ -33359,14 +33402,14 @@ function view3dTileSource(layer) {
 
 /* The whole style: background, the base maps that are on (bottom first),
    the terrain with its hillshade, and the layers of our own geometries.  */
-function view3dStyle(bases, background, exaggeration) {
+function view3dStyle(bases, exaggeration) {
   const dem = { type: "raster-dem", encoding: "terrarium", tileSize: 256,
                 maxzoom: VIEW3D_DEM_MAXZOOM, tiles: [VIEW3D_DEM_TILES] };
   const empty = () => ({ type: "geojson", data: { type: "FeatureCollection", features: [] } });
   /* Two DEM sources on purpose: sharing one between terrain and hillshade
      degrades both (MapLibre warns about it)                              */
   const sources = { dem: { ...dem, attribution: VIEW3D_DEM_CREDIT }, shade: dem, drape: empty() };
-  const layers = [{ id: "bg", type: "background", paint: { "background-color": background } }];
+  const layers = [{ id: "bg", type: "background", paint: { "background-color": VIEW3D_BACKGROUND } }];
   bases.forEach((b, i) => {
     sources["base" + i] = view3dTileSource(b.layer);
     layers.push({ id: "base" + i, type: "raster", source: "base" + i, paint: { "raster-opacity": b.opacity } });
@@ -33473,10 +33516,9 @@ function enterView3d(maplibre, deckgl) {
   map.getContainer().inert = true;
   const start = view3dCamera(map.getCenter(), map.getZoom(), map.getBearing());
   const bases = view3dBases();
-  const background = getComputedStyle(map.getContainer()).backgroundColor;
   const gl = new maplibre.Map({
     container: ui.canvas, ...start, pitch: VIEW3D_PITCH, maxPitch: VIEW3D_MAX_PITCH,
-    style: view3dStyle(bases, background, view3dExaggeration),
+    style: view3dStyle(bases, view3dExaggeration),
     attributionControl: false,
     locale: {
       "NavigationControl.ZoomIn": tr("Acercar"),

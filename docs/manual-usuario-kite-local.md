@@ -758,10 +758,11 @@ La **vista 3D** enseña lo que hay activado en el árbol a su **altitud**, sobre
 1. Pulsa **3D** en la barra de vista del visor, o **Mayús + 3**. La primera vez se descargan las dos bibliotecas que la dibujan (alrededor de 900 KB), así que hace falta conexión.
 2. La cámara parte de donde estaba el mapa: mismo centro, misma escala y mismo giro, inclinada 60°. **Arrastrar** desplaza, la **rueda** acerca y aleja, y **Ctrl + arrastrar** (o arrastrar con el **botón derecho**) gira e inclina. Arriba a la derecha están los botones de zoom y la brújula, que vuelve a poner el norte arriba, como la tecla **R**.
 3. Al pasar el ratón por encima de una capa aparece su nombre; mientras se mueve o se gira la cámara no se muestra.
-4. Para volver, el botón **2D** de la barra superior izquierda, o **Mayús + 3** otra vez. Si has movido la cámara, el mapa queda donde la has dejado (el zoom se redondea al nivel entero y la inclinación se descarta); si no la has tocado, el mapa está como estaba.
+4. El fondo de la vista 3D es **negro**, también donde no llega ningún mapa base, para que se distingan bien el relieve y las capas.
+5. Para volver, el botón **2D** de la barra superior izquierda, o **Mayús + 3** otra vez. Si has movido la cámara, el mapa queda donde la has dejado (el zoom se redondea al nivel entero y la inclinación se descarta); si no la has tocado, el mapa está como estaba.
 
 ![La vista 3D con una zona de espacio aéreo con paredes, un corredor en altura y dos marcadores elevados sobre el relieve](img/vista-3d.png)
-*Figura 69. La vista 3D en la sierra de Guadarrama: una zona con techo a 3000 m sobre el mar y paredes (`<extrude>`), un corredor en altura y marcadores unidos al suelo por un trazo. Arriba a la izquierda, «2D», la exageración del relieve y el aviso de solo lectura.*
+*Figura 69. La vista 3D en la sierra de Guadarrama: una zona con techo a 3000 m sobre el mar y paredes (`<extrude>`) con una línea en cada vértice, un corredor en altura y marcadores unidos al suelo por un trazo. Arriba a la izquierda, «2D», la exageración del relieve y el aviso de solo lectura.*
 
 **A qué altura se dibuja cada cosa.** La decide el modo de altitud que trajera el archivo (`<altitudeMode>` en un KML):
 
@@ -773,7 +774,7 @@ La **vista 3D** enseña lo que hay activado en el árbol a su **altitud**, sobre
 | Altitud **sobre el suelo** (`relativeToGround`) | Cada vértice, a su altura sobre el terreno que tiene debajo |
 
 - **Cada vértice conserva su propia altura**: un polígono con los vértices a alturas distintas se ve inclinado, no como un cubo.
-- Con **`<extrude>`** en el KML, un polígono o una línea se dibujan además con **paredes** hasta abajo (hasta el nivel del mar, o hasta el suelo bajo cada vértice). Un marcador en altura lleva siempre un trazo vertical hasta el suelo. `<extrude>` se conserva al exportar a KML y a GeoJSON. En un **polígono** (también uno dibujado en KITE) se puede marcar o quitar con la casilla **«Extruir hasta el suelo»** de su lista de puntos (apartado 6.2): para un cubo, los vértices tienen que tener altitud, a la que se dibuja el techo.
+- Con **`<extrude>`** en el KML, un polígono o una línea se dibujan además con **paredes** hasta abajo (hasta el nivel del mar, o hasta el suelo bajo cada vértice). Las paredes de un **polígono** tienen el color del relleno, translúcido, y en cada **vértice** baja además una **línea** del color y el grosor del contorno, para que se lea como un cubo; sin contorno (estilo «relleno» o «ninguno») no hay esas líneas. Un marcador en altura lleva siempre un trazo vertical hasta el suelo. `<extrude>` se conserva al exportar a KML y a GeoJSON. En un **polígono** (también uno dibujado en KITE) se puede marcar o quitar con la casilla **«Extruir hasta el suelo»** de su lista de puntos (apartado 6.2): para un cubo, los vértices tienen que tener altitud, a la que se dibuja el techo.
 - El modo de altitud de las **líneas y los marcadores**, y `<extrude>`, se leen al importar: un KML cargado con una versión anterior hay que **volver a cargarlo** para verlos bien (mientras tanto, su altitud se lee como sobre el nivel del mar). El modo de un polígono, y si se extruye, se pueden cambiar en su lista de puntos.
 - **Relieve ×1, ×2, ×3 o ×5**: exagera a la vez el terreno y las altitudes, para apreciar desniveles pequeños. Se recuerda mientras la página siga abierta.
 - **El árbol sigue mandando**: activar o desactivar una capa, cambiarle el estilo, borrarla o deshacer se ve en la vista 3D al momento. La lupa 🔍 de una fila y el buscador de lugares mueven también la cámara.
@@ -875,6 +876,9 @@ Esa × es la norma de **todas** las ventanas de la aplicación: arriba a la dere
 | F (con el mapa enfocado y el ratón sobre una capa) | Fijar su ficha en «Fichas recientes»; otra vez, soltarla |
 | Botón central (rueda) pulsado + arrastrar a izquierda/derecha | Girar el mapa alrededor del punto pulsado |
 | Mayús + 3 | Entrar en la vista 3D o salir de ella |
+| Arrastrar (en la vista 3D) | Desplazar el mapa |
+| Rueda del ratón (en la vista 3D) | Acercar / alejar |
+| Doble clic (en la vista 3D) | Acercar |
 | Ctrl + arrastrar, o arrastrar con el botón derecho (en la vista 3D) | Girar e inclinar la cámara |
 
 **Gráfica del perfil de una ruta** (apartado 7.9)

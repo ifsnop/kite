@@ -69,6 +69,16 @@ for (const mode of ["abs", "agl"]) {
   same(u.solids.slice(1).map(w => w.polygon[0].map(p => p[2]).join()),
     ["100,300,0,0,100", "300,500,0,0,300", "500,200,0,0,500", "200,100,0,0,200"], mode + ": and each wall hangs from them down to zero");
 }
+/* An extruded polygon also gets an edge on each vertex, in the outline's colour */
+for (const mode of ["abs", "agl"]) {
+  const u = uneven(mode), edges = u.paths.filter(p => p.path.length === 2 && p.path[0][2] === 0);
+  same(edges.map(e => e.path[1].join()), ["0,0,100", "1,0,300", "1,1,500", "0,1,200"], mode + ": one edge per vertex (the closing one is not repeated), up to its own height");
+  same(edges.map(e => e.path[0].join()), ["0,0,0", "1,0,0", "1,1,0", "0,1,0"], mode + ": and down to zero");
+  ok(edges.every(e => e.rel === (mode === "agl") && e.color.join() === u.paths[0].color.join() && e.width === u.paths[0].width), mode + ": outline colour and width, lifted like the walls");
+}
+ok(v.view3dScene([poly("plain", 500, { kiteAlt: "abs" })]).paths.length === 1, "no edges without extrude: just the outline");
+const noLine = poly("nl", 500, { kiteAlt: "abs", kiteExt: true }); noLine.style = { stroke: false };
+ok(v.view3dScene([noLine]).paths.length === 0, "with the outline off there are no vertex edges either");
 same(names(scene.drape), ["ground", "points"], "clamped to ground, and the point without altitude, are draped");
 same(scene.points.map(p => [p.name, p.position, p.rel]), [["points", [0, 0, 900], false]], "the point with altitude");
 ok(scene.paths.some(p => p.name === "points" && p.path[0][2] === 0 && p.path[1][2] === 900), "with its stem");
@@ -90,8 +100,9 @@ ok(wms.tiles[0].startsWith("https://w.test/ows?map=1&service=WMS&layers=a%20b&ve
   && wms.tiles[0].includes("crs=EPSG%3A3857") && wms.tiles[0].endsWith("&bbox={bbox-epsg-3857}"), "WMS: " + wms.tiles[0]);
 const wms11 = v.view3dTileSource({ _url: "https://w.test/ows", options: {}, wmsParams: { version: "1.1.1" } });
 ok(wms11.tiles[0].includes("srs=EPSG%3A3857"), "WMS 1.1 says srs");
-const style = v.view3dStyle([{ layer: { _url: "https://t.test/{z}/{x}/{y}.png", options: {} }, opacity: 0.5 }], "#fff", 2);
+const style = v.view3dStyle([{ layer: { _url: "https://t.test/{z}/{x}/{y}.png", options: {} }, opacity: 0.5 }], 2);
 ok(style.terrain.exaggeration === 2 && style.layers[1].paint["raster-opacity"] === 0.5, "base map with its opacity, over the background");
+ok(style.layers[0].type === "background" && style.layers[0].paint["background-color"] === "#000", "the 3D background is black");
 ok(style.sources.dem.encoding === "terrarium" && style.sources.shade !== style.sources.dem, "terrain and hillshade apart");
 
 /* ---------- 5. <extrude> and the altitude mode in KML, there and back ---------- */

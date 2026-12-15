@@ -105,6 +105,13 @@ const state = await page.evaluate(() => ({
   points: view3d.scene.points.map(s => [s.name, s.position[2]])
 }));
 ok(state.shown && state.inert && state.pressed === "true", "the 3D box is up and the 2D map inert: " + JSON.stringify(state));
+/* Black behind everything, whatever the 2D map colour is (asked for by the user) */
+const black = await page.evaluate(() => ({
+  box: getComputedStyle(document.getElementById("map3d")).backgroundColor,
+  layer: view3d.gl.getPaintProperty("bg", "background-color"),
+  map2d: getComputedStyle(map.getContainer()).backgroundColor
+}));
+ok(black.box === "rgb(0, 0, 0)" && black.layer === "#000", "the 3D background is black, not the 2D map colour (" + black.map2d + "): " + JSON.stringify(black));
 ok(Math.abs(state.center.lat - before.c.lat) < 1e-6 && Math.abs(state.center.lng - before.c.lng) < 1e-6, "same centre");
 ok(Math.abs(state.zoom - (before.z - 1)) < 1e-6 && state.pitch > 30, "same scale, tilted: " + state.zoom + " " + state.pitch);
 ok(Math.abs(state.ground - GROUND) < 2, "the terrain is the 1000 m of the tile: " + state.ground);
@@ -182,6 +189,20 @@ await page.mouse.down();
 await page.mouse.move(box.x + box.width / 2 + 200, box.y + box.height / 2, { steps: 10 });
 await page.mouse.up();
 await page.waitForFunction(() => view3d.moved && !view3d.gl.isMoving(), null, { timeout: 20000 });
+/* The mouse gestures the shortcuts sheet promises in 3D: the drag above moved
+   the map; the wheel and a double click zoom in */
+const zoomNow = () => page.evaluate(() => view3d.gl.getZoom());
+const z0 = await zoomNow();
+await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+await page.mouse.wheel(0, -400);
+await page.waitForFunction(z => view3d.gl.getZoom() > z + 0.05, z0, { timeout: 20000 });
+await page.waitForFunction(() => !view3d.gl.isMoving(), null, { timeout: 20000 });
+const z1 = await zoomNow();
+ok(z1 > z0, "the wheel zooms in on the 3D view: " + z0 + " → " + z1);
+await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+await page.waitForFunction(z => view3d.gl.getZoom() > z + 0.5, z1, { timeout: 20000 });
+await page.waitForFunction(() => !view3d.gl.isMoving(), null, { timeout: 20000 });
+ok(await zoomNow() > z1 + 0.5, "a double click zooms in on the 3D view");
 const there = await page.evaluate(() => view3d.gl.getCenter());
 await page.keyboard.press("Shift+Digit3");
 now = await view2d();

@@ -489,6 +489,10 @@
     padding: 0;
   }
   #nav-toggle:hover { color: var(--accent); }
+  /* The shared pressed rule (`transform: scale(.97)`) would REPLACE the
+     translateY(-50%) that centres the button, so it jumped half its height
+     down under the pointer while pressed and the click could miss. Keep it. */
+  #nav-toggle:active { transform: translateY(-50%) scale(.97); }
   body.nav-hidden #nav-panel, body.nav-hidden #splitter { display: none; }
   body.nav-hidden #nav-toggle { left: 0; }
   /* Pantalla de móvil (isPhoneScreen, 50-splitter.js): los 400 px del panel
@@ -509,7 +513,7 @@
      controls (1000), below the panel toggle (1100) and the windows.    */
   /* `overflow: hidden`: nothing in the box (the name under the pointer) may
      spill past it, or the page grows scrollbars and the map is resized.    */
-  #map3d { position: absolute; z-index: 1050; background: var(--bg); overflow: hidden; }
+  #map3d { position: absolute; z-index: 1050; background: #000; overflow: hidden; } /* VIEW3D_BACKGROUND */
   #map3d[hidden], #map3d-tip[hidden] { display: none; }
   #map3d-canvas { width: 100%; height: 100%; }
   #map3d-bar {
@@ -2095,10 +2099,12 @@
     .info-tab { animation: none; }
     .btn, .dlg-close, #nav-toggle, .base-toggle, .color-btn, .ctx-menu-item, .leaflet-bar a,
     .dlg-pin, .info-tab-btn, .info-tab-pin { transition: none; }
-    .btn:not(:disabled):active, .dlg-close:active, #nav-toggle:active, .base-toggle:active,
+    .btn:not(:disabled):active, .dlg-close:active, .base-toggle:active,
     .color-btn:not(:disabled):active, .ctx-menu-item:not(:disabled):active,
     .leaflet-bar a:not(.leaflet-disabled):active, .dlg-pin:active,
     .info-tab-btn:active, .info-tab-pin:active { transform: none; }
+    /* Not `none`: that would drop the centring of the panel toggle too */
+    #nav-toggle:active { transform: translateY(-50%); }
     html.theme-switching, html.theme-switching * { transition: none !important; }
   }
   /* Transparencia reducida: superficies opacas y sin desenfoque */

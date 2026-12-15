@@ -22,6 +22,27 @@ const { ok, done } = reporter("BROWSER MOTION TESTS OK");
 const browser = await launch();
 const srv = await serve(READABLE, 8913);
 
+/* The panel toggle is centred with its own `transform: translateY(-50%)`: the
+   shared pressed rule must not replace it, or the button jumps half its height
+   down under the pointer (reported by the user) and the click can miss. */
+const toggleCentre = page => page.evaluate(() => {
+  const r = document.getElementById("nav-toggle").getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+});
+const checkToggleStays = async (page, label) => {
+  const rest = await toggleCentre(page);
+  await page.mouse.move(rest.x, rest.y);
+  await page.mouse.down();
+  const down = await toggleCentre(page);
+  await page.mouse.up(); /* it is a real click: it hides the panel... */
+  const hidden = await toggleCentre(page); /* ...and the button goes to the left edge */
+  await page.mouse.click(hidden.x, hidden.y); /* this one shows the panel again */
+  ok(Math.abs(down.y - rest.y) < 0.5 && Math.abs(down.x - rest.x) < 0.5,
+    `${label}: el botón del panel no se mueve al pulsarlo (${rest.y.toFixed(1)} → ${down.y.toFixed(1)})`);
+  ok(await page.evaluate(() => !document.body.classList.contains("nav-hidden")),
+    `${label}: pulsar el botón del panel lo oculta y volver a pulsarlo lo muestra`);
+};
+
 const rightClickMap = async (page, fx, fy) => {
   const box = await page.evaluate(() => {
     const r = document.getElementById("map").getBoundingClientRect();
@@ -98,6 +119,7 @@ const menuAnim = page => page.evaluate(() => {
   await page.mouse.up();
   ok(pressedReduced.t === "none", "movimiento reducido: el botón pulsado no se mueve: " + pressedReduced.t);
   ok(/brightness\(0\.94\)/.test(pressedReduced.f), "…pero sí responde (se oscurece): " + pressedReduced.f);
+  await checkToggleStays(page, "movimiento reducido");
 
   /* Tema: con movimiento reducido no hay transición de colores */
   const th = await page.evaluate(() => {
@@ -198,6 +220,7 @@ const menuAnim = page => page.evaluate(() => {
   ok(await page.evaluate(() => document.getElementById("shortcuts").hidden),
     "soltar fuera del botón no lo acciona (la respuesta al pulsar no cambia el gesto)");
   await page.waitForFunction(() => getComputedStyle(document.getElementById("help-btn")).transform === "none");
+  await checkToggleStays(page, "con movimiento");
   ok(true, "al soltar, el botón vuelve a su sitio");
 
   /* Un botón deshabilitado no se hunde */
