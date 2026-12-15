@@ -17,6 +17,12 @@
      the new version (tests/whatsnew.js fails if package.json's version
      has no entry).                                                     */
 const WHATS_NEW = [
+  { version: "next", items: [
+    N_("La vista 3D tiene ahora fondo negro, para distinguir mejor el relieve y las capas."),
+    N_("El botón que pliega el panel de navegación ya no se mueve al pulsarlo, así que se acierta siempre."),
+    N_("Un polígono o una línea extruidos se ven mejor: además de las paredes, baja una línea del color del contorno desde cada vértice."),
+    N_("La chuleta de atajos incluye lo que hace el ratón en la vista 3D: arrastrar, la rueda y el doble clic.")
+  ] },
   { version: "3.0.0", items: [
     N_("Se puede arrastrar un archivo .scr de PREDICT para ver la cobertura de un radar a uno o varios niveles de vuelo, con dos paneles: el horizonte por azimut y la línea de vista."),
     N_("La cobertura de un radar admite el estilo de un polígono (contorno, relleno, los dos o ninguno) y tiene su propia pestaña «Coberturas»."),

@@ -18,6 +18,11 @@ const VIEW3D_DEM_CREDIT = '<a href="https://github.com/tilezen/joerd/blob/master
 const VIEW3D_DEM_MAXZOOM = 15;
 const VIEW3D_PITCH = 60;
 const VIEW3D_MAX_PITCH = 80;
+/* Black behind everything (asked for by the user, 2026-12-15): the 2D map
+   background is light and, tilted, it made the horizon and the empty space
+   past the base maps hard to tell from the data. Not the map's colour on
+   purpose, and the same value as `#map3d` in styles.css.                   */
+const VIEW3D_BACKGROUND = "#000";
 /* Foreign trees can be huge and every vertex becomes GPU buffers and, with
    walls, several polygons. What does not fit is counted and announced.    */
 const VIEW3D_MAX_VERTICES = 500000;
@@ -83,6 +88,16 @@ function view3dWalls(path) {
   return walls;
 }
 
+/* The edge that stands on each vertex of an extruded ring or line, from its
+   height down to zero (sea level or the ground under it, like the walls). A
+   closed ring repeats its first vertex at the end: that one gets a single
+   edge (only when it is the very same point, height included).           */
+function view3dVertexEdges(path) {
+  const last = path[path.length - 1];
+  const closed = path.length > 1 && path[0][0] === last[0] && path[0][1] === last[1] && path[0][2] === last[2];
+  return (closed ? path.slice(0, -1) : path).map(p => [[p[0], p[1], 0], p]);
+}
+
 /* The line, fill and name of a node, as the 2D map paints them */
 function view3dLook(rec) {
   const s = normalizePathStyle(rec.style);
@@ -126,6 +141,10 @@ function view3dAddLine(scene, g, rec, look, mode, extrude) {
   if (!extrude) return;
   const fill = look.line.slice(0, 3).concat(Math.round(VIEW3D_WALL_ALPHA * 255));
   for (const polygon of view3dWalls(path)) scene.solids.push({ name: look.name, polygon: [polygon], fill, rel });
+  /* The edge on each vertex, in the line's own colour and width, like a polygon's */
+  if (look.width) {
+    for (const edge of view3dVertexEdges(path)) scene.paths.push({ name: look.name, path: edge, color: look.line, width: look.width, rel });
+  }
 }
 
 /* Every vertex keeps its own height: above sea level as it says, above
@@ -142,6 +161,12 @@ function view3dAddPolygon(scene, g, rec, look, mode, extrude) {
     if (look.width) scene.paths.push({ name: look.name, path, color: look.line, width: look.width, rel });
     if (extrude) {
       for (const polygon of view3dWalls(path)) scene.solids.push({ name: look.name, polygon: [polygon], fill: look.fill, rel });
+      /* The walls are the fill's colour and translucent; the edge on each
+         vertex is the OUTLINE's (colour, opacity and width), so the cube
+         reads as a cube. With no outline there are no edges.            */
+      if (look.width) {
+        for (const edge of view3dVertexEdges(path)) scene.paths.push({ name: look.name, path: edge, color: look.line, width: look.width, rel });
+      }
     }
   }
 }
@@ -211,14 +236,14 @@ function view3dTileSource(layer) {
 
 /* The whole style: background, the base maps that are on (bottom first),
    the terrain with its hillshade, and the layers of our own geometries.  */
-function view3dStyle(bases, background, exaggeration) {
+function view3dStyle(bases, exaggeration) {
   const dem = { type: "raster-dem", encoding: "terrarium", tileSize: 256,
                 maxzoom: VIEW3D_DEM_MAXZOOM, tiles: [VIEW3D_DEM_TILES] };
   const empty = () => ({ type: "geojson", data: { type: "FeatureCollection", features: [] } });
   /* Two DEM sources on purpose: sharing one between terrain and hillshade
      degrades both (MapLibre warns about it)                              */
   const sources = { dem: { ...dem, attribution: VIEW3D_DEM_CREDIT }, shade: dem, drape: empty() };
-  const layers = [{ id: "bg", type: "background", paint: { "background-color": background } }];
+  const layers = [{ id: "bg", type: "background", paint: { "background-color": VIEW3D_BACKGROUND } }];
   bases.forEach((b, i) => {
     sources["base" + i] = view3dTileSource(b.layer);
     layers.push({ id: "base" + i, type: "raster", source: "base" + i, paint: { "raster-opacity": b.opacity } });
@@ -325,10 +350,9 @@ function enterView3d(maplibre, deckgl) {
   map.getContainer().inert = true;
   const start = view3dCamera(map.getCenter(), map.getZoom(), map.getBearing());
   const bases = view3dBases();
-  const background = getComputedStyle(map.getContainer()).backgroundColor;
   const gl = new maplibre.Map({
     container: ui.canvas, ...start, pitch: VIEW3D_PITCH, maxPitch: VIEW3D_MAX_PITCH,
-    style: view3dStyle(bases, background, view3dExaggeration),
+    style: view3dStyle(bases, view3dExaggeration),
     attributionControl: false,
     locale: {
       "NavigationControl.ZoomIn": tr("Acercar"),

@@ -34,12 +34,24 @@ with the rotation code), three.js/iTowns by hand.
   (`rel`) lifted with `queryTerrainElevation` at that vertex (metres AMSL,
   already exaggerated), redrawn on `idle` only when the heights read have
   changed. Walls hang to sea level or to the ground under each vertex.
+  An extruded POLYGON also gets, on each vertex of each ring, an edge down to
+  zero in the OUTLINE's colour, opacity and width (`view3dVertexEdges`, a
+  `PathLayer` path like the point stems; the closing vertex is not repeated),
+  because the walls alone are the translucent fill colour and the cube did not
+  read as one (asked for by the user, 2026-12-15). No outline (width 0) = no
+  edges. A LINE with `<extrude>` gets the same edge on each vertex, in its own
+  colour and width (asked for by the user, 2026-12-15).
   **A first version drew above-ground polygons as a MapLibre fill extrusion,
   which takes ONE height (the highest vertex): a polygon with vertices at
   different heights came out as a flat-topped cube (reported by the user).
   Do not bring it back.**
 - **Base maps** come from the live Leaflet layers that are on (`baseState`), so
   user and dynamic layers work too. MapLibre fetches tiles: no CORS, no map.
+- **Background**: black (`VIEW3D_BACKGROUND`, the `bg` layer of the style, and
+  `#map3d` in `styles.css`), asked for by the user (2026-12-15): the light 2D
+  map colour made the horizon and the empty space past the base maps hard to
+  tell from the data. It is NOT the map's background colour any more; it is
+  map content, so it is not themed (`theme.md`).
 - **Terrain**: AWS Terrain Tiles (terrarium). Two `raster-dem` sources, one for
   terrain and one for the hillshade (sharing one degrades both).
 - **Altitude**: `view3dAltKind`. No mode = AMSL (as in the profile), but all
