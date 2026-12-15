@@ -1,0 +1,12 @@
+# CodeQL configuration (used by .github/workflows/codeql.yml).
+#
+# The three files below are GENERATED from src/ by `npm run build`: they are a
+# copy of code that CodeQL already analyses in src/. Leaving them in made every
+# build re-open the same alert on the copy (a new fingerprint each time, e.g.
+# the innerHTML of the i18n dictionaries, a false positive) and turned the
+# CodeQL check of any pull request that touched them red.
+name: KITE Local CodeQL configuration
+paths-ignore:
+  - kitelocal.html
+  - kitelocal.min.html
+  - sw.js
