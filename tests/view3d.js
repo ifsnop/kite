@@ -79,6 +79,15 @@ for (const mode of ["abs", "agl"]) {
 ok(v.view3dScene([poly("plain", 500, { kiteAlt: "abs" })]).paths.length === 1, "no edges without extrude: just the outline");
 const noLine = poly("nl", 500, { kiteAlt: "abs", kiteExt: true }); noLine.style = { stroke: false };
 ok(v.view3dScene([noLine]).paths.length === 0, "with the outline off there are no vertex edges either");
+/* The same for a line with <extrude>: its own path plus an edge on each vertex, in its colour */
+const lineEdges = v.view3dScene([leaf("l", { type: "Feature", kiteAlt: "abs", kiteExt: true,
+  geometry: { type: "LineString", coordinates: [[0, 0, 100], [1, 0, 300], [1, 1, 200]] } })]).paths;
+same(lineEdges.filter(p => p.path.length === 2).map(e => e.path.map(q => q.join()).join(">")),
+  ["0,0,0>0,0,100", "1,0,0>1,0,300", "1,1,0>1,1,200"], "a line with extrude: an edge on every vertex, down to zero");
+ok(lineEdges.length === 4 && lineEdges.every(e => e.color.join() === lineEdges[0].color.join()), "and the line itself, all in the line's colour");
+const plainLine = v.view3dScene([leaf("l", { type: "Feature", kiteAlt: "abs",
+  geometry: { type: "LineString", coordinates: [[0, 0, 100], [1, 0, 300]] } })]);
+ok(plainLine.paths.length === 1, "no edges on a line without extrude");
 same(names(scene.drape), ["ground", "points"], "clamped to ground, and the point without altitude, are draped");
 same(scene.points.map(p => [p.name, p.position, p.rel]), [["points", [0, 0, 900], false]], "the point with altitude");
 ok(scene.paths.some(p => p.name === "points" && p.path[0][2] === 0 && p.path[1][2] === 900), "with its stem");

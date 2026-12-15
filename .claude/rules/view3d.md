@@ -39,7 +39,8 @@ with the rotation code), three.js/iTowns by hand.
   `PathLayer` path like the point stems; the closing vertex is not repeated),
   because the walls alone are the translucent fill colour and the cube did not
   read as one (asked for by the user, 2026-12-15). No outline (width 0) = no
-  edges. Lines with `<extrude>` keep only their walls.
+  edges. A LINE with `<extrude>` gets the same edge on each vertex, in its own
+  colour and width (asked for by the user, 2026-12-15).
   **A first version drew above-ground polygons as a MapLibre fill extrusion,
   which takes ONE height (the highest vertex): a polygon with vertices at
   different heights came out as a flat-topped cube (reported by the user).

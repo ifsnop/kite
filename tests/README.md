@@ -822,7 +822,7 @@ ROUTING TESTS OK
 VIEW 3D TESTS OK
 ```
 
-The pure part of the 3D view (`72-view3d.js`) and `<extrude>`. **Covers:** an extruded polygon gets an edge on each vertex in the outline's colour (none without extrude or without outline); the 3D style has a black background layer under the base maps; the camera conversion between Leaflet and MapLibre (one zoom level, opposite bearings); how the altitude of a geometry is read for each mode, with all zeros or no Z; the scene built from serialized records (what is draped, at height (each vertex its own, above sea level or above ground), walls with `<extrude>`, only the leaves switched on, what is not drawn is counted, the vertex budget); the raster sources built from XYZ, TMS and WMS Leaflet layers; where the name under the pointer goes near the edges; and `kmlExtrude`.
+The pure part of the 3D view (`72-view3d.js`) and `<extrude>`. **Covers:** an extruded polygon or line gets an edge on each vertex in its outline's colour (none without extrude or without outline); the 3D style has a black background layer under the base maps; the camera conversion between Leaflet and MapLibre (one zoom level, opposite bearings); how the altitude of a geometry is read for each mode, with all zeros or no Z; the scene built from serialized records (what is draped, at height (each vertex its own, above sea level or above ground), walls with `<extrude>`, only the leaves switched on, what is not drawn is counted, the vertex budget); the raster sources built from XYZ, TMS and WMS Leaflet layers; where the name under the pointer goes near the edges; and `kmlExtrude`.
 
 
 ### `screening.js`

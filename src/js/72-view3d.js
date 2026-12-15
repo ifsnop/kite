@@ -88,11 +88,13 @@ function view3dWalls(path) {
   return walls;
 }
 
-/* The edge that stands on each vertex of an extruded ring, from its height
-   down to zero (sea level or the ground under it, like the walls). A closed
-   ring repeats its first vertex at the end: that one gets a single edge.   */
+/* The edge that stands on each vertex of an extruded ring or line, from its
+   height down to zero (sea level or the ground under it, like the walls). A
+   closed ring repeats its first vertex at the end: that one gets a single
+   edge (only when it is the very same point, height included).           */
 function view3dVertexEdges(path) {
-  const closed = path.length > 1 && path[0][0] === path[path.length - 1][0] && path[0][1] === path[path.length - 1][1];
+  const last = path[path.length - 1];
+  const closed = path.length > 1 && path[0][0] === last[0] && path[0][1] === last[1] && path[0][2] === last[2];
   return (closed ? path.slice(0, -1) : path).map(p => [[p[0], p[1], 0], p]);
 }
 
@@ -139,6 +141,10 @@ function view3dAddLine(scene, g, rec, look, mode, extrude) {
   if (!extrude) return;
   const fill = look.line.slice(0, 3).concat(Math.round(VIEW3D_WALL_ALPHA * 255));
   for (const polygon of view3dWalls(path)) scene.solids.push({ name: look.name, polygon: [polygon], fill, rel });
+  /* The edge on each vertex, in the line's own colour and width, like a polygon's */
+  if (look.width) {
+    for (const edge of view3dVertexEdges(path)) scene.paths.push({ name: look.name, path: edge, color: look.line, width: look.width, rel });
+  }
 }
 
 /* Every vertex keeps its own height: above sea level as it says, above
