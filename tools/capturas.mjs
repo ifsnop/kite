@@ -1334,6 +1334,15 @@ scenario("vista-3d.png", "7.19", async out => {
   await page.waitForFunction(() => view3d && view3d.overlay && view3d.scene, null, { timeout: 60000 });
   await page.waitForFunction(() => view3d.gl.areTilesLoaded() && view3d.gl.isStyleLoaded(), null, { timeout: 90000 });
   await page.waitForTimeout(3000);
+  /* The sky shows only with the camera tilted towards the horizon; forced day and a fixed clock so the clouds are the same every time */
+  await page.evaluate(() => {
+    view3dSkyClock = () => new Date("2026-06-21T11:00:00Z");
+    const sel = document.getElementById("map3d-sky");
+    sel.value = "day"; sel.dispatchEvent(new Event("change"));
+    view3d.gl.jumpTo({ pitch: 78 });
+  });
+  await page.waitForFunction(() => view3d.gl.areTilesLoaded() && !view3d.gl.isMoving(), null, { timeout: 90000 });
+  await page.waitForTimeout(1500);
   await stamps(page);
   await fullShot(page, out);
   await ctx.close();

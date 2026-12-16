@@ -47,6 +47,31 @@ with the rotation code), three.js/iTowns by hand.
   Do not bring it back.**
 - **Base maps** come from the live Leaflet layers that are on (`baseState`), so
   user and dynamic layers work too. MapLibre fetches tiles: no CORS, no map.
+- **Sky** (`76-view3d-sky.js`, asked for by the user 2026-12-16: gradient by sun
+  elevation (A), real stars (B), procedural clouds by day (D1), and a selector
+  «Tiempo real / Día / Noche» in `#map3d-bar`). Architecture: a SECOND canvas
+  (`#map3d-sky-canvas`, own WebGL, first child of `#map3d`, `pointer-events:
+  none`) BEHIND MapLibre's. MapLibre's `setSky` is kept with `sky-color` and
+  `horizon-color` at alpha 0, so its canvas is transparent above the horizon
+  while its fog (`fog-color` = our horizon colour) still melts the far terrain;
+  what is seen above the horizon is ours. One fragment shader paints the
+  gradient, sun glow/disc, moon with phase and clouds (fbm on a plane above the
+  observer); stars are `gl.POINTS` placed from the embedded catalogue
+  (`75-stars-data.js`, Yale BSC5, V ≤ 5.2, 2068 stars, 6 bytes each, public
+  domain; `fetch-stars.js` pins its SHA-256 and `--check` compares). No new
+  server, works offline. Camera: our own basis from `getBearing`/`getPitch` and
+  `transform.fov` (36.87°, asserted in the browser suite). Sky position comes from
+  the CENTRE of the view (lat/lng) and the clock (`view3dSkyClock`, replaced by
+  tests and captures); it is recomputed every 5 s or after the centre moves
+  0.1°. Redraw on MapLibre `render` + a 1 s tick (10 s with reduced motion, and
+  clouds then static). Forced day/night keep the real sun's azimuth and set its
+  elevation (45° / -30°); the moon's phase is always the real one.
+  **Traps**: the sky is only visible past pitch ≈ 72° (at the default 60 the
+  horizon is above the top edge): tests and captures must tilt to 78-80°. A
+  WebGL canvas without `preserveDrawingBuffer` reads back blank outside the task
+  that drew it: tests call `view3dSkyDraw()` and `readPixels` in the same
+  `evaluate`. No WebGL for the sky → no canvas, black background as before.
+  Software GL timings in the VM say nothing about GPU cost.
 - **Background**: black (`VIEW3D_BACKGROUND`, the `bg` layer of the style, and
   `#map3d` in `styles.css`), asked for by the user (2026-12-15): the light 2D
   map colour made the horizon and the empty space past the base maps hard to

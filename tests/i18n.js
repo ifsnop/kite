@@ -84,7 +84,7 @@ const KEEP = new Map([
 ]);
 /* Trozos del aviso de «Leaflet no se pudo cargar» (10-map.js): sale antes de
    que nada pueda arrancar, tal cual está escrito para quien lo lee.        */
-const LEAFLET_GUARD = /No se pudo cargar Leaflet|librería de mapas Leaflet|Compruebe la conexi|hash de integridad|a propósito\. La consola|vía <a href|precision highp float/;
+const LEAFLET_GUARD = /No se pudo cargar Leaflet|librería de mapas Leaflet|Compruebe la conexi|hash de integridad|a propósito\. La consola|vía <a href|precision highp float|gl_FragColor|gl_Position/;
 const ES_WORD = /\b(de|del|la|las|el|los|un|una|que|se|no|con|para|por|en|es|al|y|o|su|sin|más|hay|está|este|esta|esto|solo|puede|debe|ya|desde|entre|sobre|todo|cada|nodo|capa|capas|archivo|dirección|servicio|servidor|punto|puntos|ruta|mapa|vista|valor|fuente|tesela|elemento|elementos|cargado|cargada|descarga|error|aviso|nombre|carpeta|zona|celda|celdas|altura|altitud|longitud|latitud|tramo|tramos|medición|mediciones|propiedades|aceptar|cancelar|cerrar|borrar|añadir|guardar|copiar|pegar)\b/i;
 const looksSpanish = s => /[áéíóúñÁÉÍÓÚÑ¿¡]/.test(s) || (/\s/.test(s) && (s.match(new RegExp(ES_WORD.source, "gi")) || []).length >= 2);
 /* Sitios donde un texto acaba en pantalla: cualquier literal con letras que

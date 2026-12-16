@@ -273,6 +273,80 @@ await page.waitForFunction(() => !view3d.gl.isMoving() && Math.abs(view3d.gl.get
 await page.keyboard.press("Shift+Digit3");
 ok(Math.abs(await page.evaluate(() => map.getBearing())) < 0.01, "R in 3D counts as the user's move: the 2D map comes back with north up");
 
+/* ---------- The sky (76-view3d-sky.js) ----------
+   Only seen when the camera is tilted towards the horizon (pitch 80): at the
+   default pitch of 60 the horizon is above the top of the screen. The sky
+   canvas is read back in the SAME task that draws it (a WebGL canvas without
+   preserveDrawingBuffer is blank afterwards).                              */
+await page.keyboard.press("Shift+Digit3");
+await ready();
+const fov = await page.evaluate(() => view3d.gl.transform.fov);
+ok(Math.abs(fov - 36.87) < 0.01, "MapLibre's field of view is the one the sky assumes: " + fov);
+const skyUi = await page.evaluate(() => {
+  const sel = document.getElementById("map3d-sky"), cv = document.getElementById("map3d-sky-canvas");
+  return { options: [...sel.options].map(o => o.value).join(), value: sel.value, hasSky: !!view3d.sky,
+    first: document.getElementById("map3d").firstElementChild === cv, events: getComputedStyle(cv).pointerEvents,
+    canvases: document.querySelectorAll("#map3d-sky-canvas").length };
+});
+ok(skyUi.options === "real,day,night" && skyUi.value === "real" && skyUi.hasSky, "the selector: real time, day, night; real time by default: " + JSON.stringify(skyUi));
+ok(skyUi.first && skyUi.events === "none" && skyUi.canvases === 1, "the sky canvas is behind MapLibre's and takes no mouse: " + JSON.stringify(skyUi));
+
+const setSky = (mode, when, bearing) => page.evaluate(([m, w, b]) => {
+  view3dSkyClock = () => new Date(w);
+  const sel = document.getElementById("map3d-sky");
+  sel.value = m; sel.dispatchEvent(new Event("change"));
+  view3d.gl.jumpTo({ bearing: b, pitch: 80 });
+}, [mode, when, bearing]);
+const skyPixels = () => page.evaluate(() => {
+  view3dSkyDraw();
+  const { gl } = view3d.sky.r, c = view3d.sky.canvas, W = c.width, H = c.height, px = new Uint8Array(W * H * 4);
+  gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const at = (x, y) => { const i = ((H - 1 - y) * W + x) * 4; return [px[i], px[i + 1], px[i + 2]]; };
+  const lum = (x, y) => at(x, y).reduce((a, b) => a + b, 0);
+  let bright = 0;
+  for (let y = 0; y < H * 0.18; y++) for (let x = 0; x < W; x++) if (lum(x, y) > 330) bright++;
+  const spread = y => { let lo = 1e9, hi = -1; for (let x = 0; x < W; x++) { const l = lum(x, y); lo = Math.min(lo, l); hi = Math.max(hi, l); } return hi - lo; };
+  return { W, H, top: at(W >> 1, 4), bright, spread: Math.max(spread(40), spread(90), spread(Math.floor(H * 0.17))),
+    fog: view3d.gl.getSky()["fog-color"], horizonY: Math.round(H * 0.2355) };
+});
+await page.waitForFunction(() => view3d.gl.isStyleLoaded(), null, { timeout: 20000 });
+
+await setSky("day", "2026-12-16T21:30:00Z", 200);
+const dayPx = await skyPixels();
+ok(dayPx.top[2] > dayPx.top[0] + 25 && dayPx.top[2] > 130, "forced day: a blue sky: " + dayPx.top);
+ok(dayPx.spread > 15, "…with clouds (the brightness changes along a row): " + dayPx.spread);
+const night = await (async () => { await setSky("night", "2026-12-16T21:30:00Z", 140); return skyPixels(); })();
+ok(night.top.every(c => c < 40), "forced night: a dark sky: " + night.top);
+ok(night.bright >= 8, "…with stars: " + night.bright + " bright pixels");
+ok(dayPx.fog !== night.fog, "MapLibre's fog takes the colour of the horizon: " + dayPx.fog + " / " + night.fog);
+/* Real time follows the clock: the same view at noon and at midnight (Madrid) */
+await setSky("real", "2026-06-21T11:00:00Z", 200);
+const noon = await skyPixels();
+await setSky("real", "2026-12-16T01:00:00Z", 140);
+const midnight = await skyPixels();
+ok(noon.top[2] > noon.top[0] + 25 && midnight.top.every(c => c < 40) && midnight.bright >= 5,
+  "real time: blue at noon, dark with stars at midnight: " + noon.top + " / " + midnight.top + " / " + midnight.bright);
+const lowSun = await (async () => { await setSky("real", "2026-06-21T18:20:00Z", 280); return skyPixels(); })();
+ok(lowSun.top[2] > 80, "low sun: still a lit sky: " + lowSun.top);
+
+/* Leaving takes the sky down with it, and entering again makes ONE */
+await page.keyboard.press("Shift+Digit3");
+ok(await page.evaluate(() => !view3d && !document.getElementById("map3d-sky-canvas")), "leaving removes the sky canvas");
+await page.keyboard.press("Shift+Digit3");
+await ready();
+ok(await page.evaluate(() => document.querySelectorAll("#map3d-sky-canvas").length === 1 && document.getElementById("map3d-sky").value === "real"),
+  "entering again: one sky canvas and the choice remembered (real time)");
+/* A browser without WebGL for the sky: the 3D view still works, black behind, no error */
+await page.keyboard.press("Shift+Digit3");
+await page.evaluate(() => {
+  const get = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return this.id === "map3d-sky-canvas" ? null : get.call(this, type, ...rest); };
+});
+await page.keyboard.press("Shift+Digit3");
+await ready();
+ok(await page.evaluate(() => !view3d.sky && !document.getElementById("map3d-sky-canvas")), "without WebGL for the sky there is none, and the 3D view goes on");
+await page.keyboard.press("Shift+Digit3");
+
 /* The only violation allowed: deck.gl probes WebAssembly inside a try (Long.js)
    and falls back to JavaScript. The CSP stays closed to it on purpose.       */
 const csp = await page.evaluate(() => window.__csp);
