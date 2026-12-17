@@ -180,6 +180,7 @@ const KEYWORDS = new Set(["if", "for", "while", "switch", "catch", "return", "ty
    use su global sin pedirla se ocupa tests/lazylibs.js.               */
 const GLOBALS = new Set([
   "Option", /* the exaggeration list of the 3D view */
+  "atob", /* the sky decodes its embedded star catalogue (76-view3d-sky.js) */
   "AbortController", "Blob", "DOMParser", "Date", "Error", "Map", "Number",
   "Promise", "RegExp", "Set", "String", "URLSearchParams", "WeakMap",
   "cancelAnimationFrame", "clearInterval", "clearTimeout", "encodeURIComponent", "fetch",

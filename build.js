@@ -112,6 +112,10 @@ const JS = [
   "73-screening.js",
   "74-screening-layer.js",     /* PREDICT screening (.scr v2): pure core of the single-radar
                              coverage (parser, crossings, rings, Vincenty); no DOM, no L */
+  "75-stars-data.js",         /* GENERADO por fetch-stars.js: las estrellas brillantes del
+                                 cielo de la vista 3D (datos puros) */
+  "76-view3d-sky.js",         /* cielo de la vista 3D: degradado según el sol, sol y luna,
+                                 nubes y estrellas reales (WebGL propio detrás del de MapLibre) */
   "99-boot.js"            /* arranque: restaurar el árbol guardado */
 ];
 

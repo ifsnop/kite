@@ -131,5 +131,115 @@ ok(kml.kmlExtrude(el("<Point><extrude> true </extrude></Point>")), "extrude true
 ok(!kml.kmlExtrude(el("<Polygon><extrude>0</extrude></Polygon>")) && !kml.kmlExtrude(el("<Polygon/>")), "0 or absent");
 ok(!kml.kmlExtrude(el("<Polygon><x><extrude>1</extrude></x></Polygon>")), "only a direct child");
 
+/* ---------- 6. The sky: sun, moon, stars, camera (76-view3d-sky.js, the pure part) ---------- */
+const skySrc = between("const SKY_STARS", "/* ================= Sky of the 3D view") + "\n" + between("/* sky:pure begin */", "/* sky:pure end */");
+const sky = new Function("atob", skySrc + "\nreturn { SKY_STARS, skyPalette, skyBodyEnu, skyState, skyGmstDeg, skyDecodeStars, skyStarVectors,"
+  + " skyStarColor, skyStarLook, skyCameraBasis, skyProject, skyHorizonY, skyElevation };")(atob);
+const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m}: ${a} vs ${b}`);
+const deg = Math.PI / 180;
+
+/* Sidereal time: the reference value at J2000.0 and one turn of the sky per sidereal day */
+near(sky.skyGmstDeg(new Date("2000-01-01T12:00:00Z")), 280.46061837, 1e-6, "GMST at J2000.0");
+near(sky.skyGmstDeg(new Date(Date.parse("2000-01-01T12:00:00Z") + 86164091)), 280.46061837, 0.002, "a sidereal day later the sky is the same");
+
+/* The catalogue: its size, the order and the first ones are the ones in the sources */
+const cat = sky.skyDecodeStars(sky.SKY_STARS);
+ok(cat.n === sky.SKY_STARS.count && cat.n > 1500, "the whole catalogue is decoded: " + cat.n);
+near(cat.mag[0], -1.46, 0.05, "the first star is the brightest (Sirius)");
+near(cat.ra[0] / deg, 101.287, 0.02, "Sirius right ascension (6 h 45 m 9 s)");
+near(cat.dec[0] / deg, -16.716, 0.01, "Sirius declination");
+ok(Array.from(cat.mag).every((m, i) => i === 0 || m >= cat.mag[i - 1] - 1e-6), "brightest first");
+ok(cat.mag[cat.n - 1] <= sky.SKY_STARS.maxV + 0.05, "none fainter than the limit");
+const vega = cat.mag.findIndex(m => Math.abs(m - 0.03) < 0.03);
+near(cat.dec[vega] / deg, 38.78, 0.05, "Vega is where it should (declination +38.78)");
+
+/* Where a star is: a circumpolar one stays at the latitude, one on the equator rises due east
+   and crosses the meridian to the south at the complement of the latitude */
+const one = (raDeg, decDeg) => ({ n: 1, ra: Float32Array.of(raDeg * deg), dec: Float32Array.of(decDeg * deg) });
+const date = new Date("2026-03-05T21:17:00Z"), lat = 40, lng = -3.7;
+const lst = sky.skyGmstDeg(date) + lng;
+for (let h = 0; h < 24; h += 3) {
+  const d = new Date(date.getTime() + h * 3600000), L = sky.skyGmstDeg(d) + lng;
+  const polaris = sky.skyStarVectors(one(37.95, 89.26), lat, lng, d);
+  near(Math.asin(polaris[2]) / deg, 40, 0.8, `the pole star is at the latitude (+${h} h)`);
+  ok(polaris[1] > 0.7 && Math.abs(polaris[0]) < 0.03, "and to the north");
+  void L;
+}
+const rising = sky.skyStarVectors(one(lst + 90, 0), lat, lng, date);
+near(rising[0], 1, 1e-4, "an equatorial star at hour angle -90 degrees rises due east");
+near(rising[1], 0, 1e-4, "…not to the north"); near(rising[2], 0, 1e-4, "…at the horizon");
+const crossing = sky.skyStarVectors(one(lst, 0), lat, lng, date);
+near(crossing[1], -Math.sin(lat * deg), 1e-4, "on the meridian it is due south");
+near(crossing[2], Math.cos(lat * deg), 1e-4, "…at 90 minus the latitude");
+const visible = (() => { const vs = sky.skyStarVectors(cat, lat, lng, date); let n = 0; for (let i = 2; i < vs.length; i += 3) if (vs[i] > 0) n++; return n; })();
+ok(visible > cat.n * 0.42 && visible < cat.n * 0.58, `about half of the stars are above the horizon: ${visible} of ${cat.n}`);
+
+/* Sun and moon from their sub-points */
+const enu = (sub, la, lo) => sky.skyBodyEnu(sub, la, lo).map(x => Math.round(x * 1e6) / 1e6).join();
+ok(enu({ lat: 40, lng: -3.7 }, 40, -3.7) === "0,0,1", "under the body: at the zenith");
+ok(enu({ lat: -40, lng: 176.3 }, 40, -3.7) === "0,0,-1", "at the antipode: the nadir");
+ok(enu({ lat: 0, lng: 90 }, 0, 0) === "1,0,0", "a body 90 degrees east, on the equator: due east");
+ok(enu({ lat: 90, lng: 0 }, 0, 0) === "0,1,0", "a body over the pole, seen from the equator: due north");
+
+/* The state of the sky in each mode */
+const sunAt = { lat: 0, lng: -3.7 }; /* 50 degrees up from (40, -3.7) */
+const real = sky.skyState("real", sunAt, { lat: 0, lng: -3.7 }, 40, -3.7);
+const day = sky.skyState("day", sunAt, { lat: 0, lng: -3.7 }, 40, -3.7);
+const night = sky.skyState("night", sunAt, { lat: 0, lng: -3.7 }, 40, -3.7);
+near(real.el, 50, 1e-6, "real: the elevation of the sun"); near(day.el, 45, 1e-6, "forced day: 45 degrees"); near(night.el, -30, 1e-6, "forced night: -30 degrees");
+near(Math.atan2(day.sun[0], day.sun[1]), Math.atan2(real.sun[0], real.sun[1]), 1e-9, "forced, the sun keeps its azimuth");
+ok(night.palette.stars === 1 && night.palette.clouds === 0 && day.palette.stars === 0 && day.palette.clouds === 1, "night: stars and no clouds; day: clouds and no stars");
+near(real.moonLit, 0, 1e-9, "moon on the sun: new");
+near(sky.skyState("real", sunAt, { lat: 0, lng: 176.3 }, 40, -3.7).moonLit, 1, 1e-9, "moon opposite the sun: full");
+near(sky.skyState("real", sunAt, { lat: 0, lng: 86.3 }, 40, -3.7).moonLit, 0.5, 1e-9, "a quarter: half lit");
+near(sky.skyState("night", sunAt, { lat: 0, lng: 176.3 }, 40, -3.7).moonLit, 1, 1e-9, "the phase is the real one even with a forced night");
+
+/* The palette: continuous, stars only in the dark, a warm horizon at sunset */
+let prev = null;
+for (let el = 60; el >= -40; el -= 2) {
+  const p = sky.skyPalette(el);
+  if (prev) {
+    ok(p.stars >= prev.stars - 1e-9 && p.clouds <= prev.clouds + 1e-9, `stars only appear and clouds only fade as the sun goes down (${el})`);
+    /* Twilight is fast (the horizon goes from orange to dusk in four degrees) but the mix is linear: no jump */
+    ok(p.horizon.every((c, i) => Math.abs(c - prev.horizon[i]) < 0.25) && p.zenith.every((c, i) => Math.abs(c - prev.zenith[i]) < 0.12), `no jump in the colours (${el})`);
+  }
+  prev = p;
+}
+const dusk = sky.skyPalette(0);
+ok(dusk.horizon[0] > dusk.horizon[2] + 0.2, "at sunset the horizon is orange: " + dusk.horizon);
+ok(sky.skyPalette(45).horizon[2] > sky.skyPalette(45).horizon[0], "by day it is bluish");
+ok(sky.skyPalette(-30).zenith.every(c => c < 0.03), "at night the zenith is nearly black");
+ok(dusk.stars > 0 && dusk.stars < 1 || sky.skyPalette(-10).stars > 0 && sky.skyPalette(-10).stars < 1, "the stars come out gradually in the twilight");
+
+/* The camera: orthonormal, looking where the bearing and the pitch say */
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+for (const [b, p] of [[0, 90], [37, 80], [200, 60], [315, 85], [10, 0]]) {
+  const c = sky.skyCameraBasis(b, p);
+  near(dot3(c.fwd, c.fwd), 1, 1e-9, `forward is a unit vector (${b}, ${p})`);
+  near(dot3(c.fwd, c.right), 0, 1e-9, `forward ⟂ right (${b}, ${p})`);
+  near(dot3(c.fwd, c.up), 0, 1e-9, `forward ⟂ up (${b}, ${p})`);
+  near(dot3(c.right, c.up), 0, 1e-9, `right ⟂ up (${b}, ${p})`);
+  near(dot3(c.up, c.up), 1, 1e-9, "up is a unit vector");
+}
+ok(sky.skyCameraBasis(0, 90).fwd.map(x => Math.round(x * 1e6) / 1e6).join() === "0,1,0", "bearing 0, pitch 90: looking north at the horizon");
+ok(sky.skyCameraBasis(90, 90).fwd.map(x => Math.round(x * 1e6) / 1e6).join() === "1,0,0", "bearing 90: east");
+ok(sky.skyCameraBasis(30, 0).fwd.map(x => Math.round(x * 1e6) / 1e6).join() === "0,0,-1", "pitch 0: straight down");
+const cam = sky.skyCameraBasis(20, 80), tanH = Math.tan(36.87 * deg / 2);
+same(sky.skyProject(cam.fwd, cam, tanH, 1.6).map(x => Math.round(x * 1e9) / 1e9), [0, 0], "the view axis is the centre of the screen");
+ok(sky.skyProject(cam.fwd.map(x => -x), cam, tanH, 1.6) === null, "what is behind the camera is not projected");
+const edge = cam.fwd.map((x, i) => x * Math.cos(36.87 * deg / 2) + cam.up[i] * Math.sin(36.87 * deg / 2));
+near(sky.skyProject(edge, cam, tanH, 1.6)[1], 1, 1e-9, "half the field of view above the axis is the top edge");
+near(sky.skyHorizonY(90, 36.87), 0.5, 1e-9, "pitch 90: the horizon is at the middle");
+near(sky.skyHorizonY(80, 36.87), 0.2355, 0.001, "pitch 80: a fifth of the screen from the top");
+ok(sky.skyHorizonY(60, 36.87) < 0, "the default pitch of 60 does not show the sky at all");
+/* A star on the horizon, in the direction the camera faces, lands on the horizon line */
+const onHorizon = sky.skyProject([cam.fwd[0], cam.fwd[1], 0].map((x, i, a) => x / Math.hypot(a[0], a[1])), cam, tanH, 1.6);
+near((1 - onHorizon[1]) / 2, sky.skyHorizonY(80, 36.87), 1e-9, "the horizon line on the screen is where skyHorizonY says");
+
+/* Colour and size of a star */
+ok(sky.skyStarColor(-0.3)[2] > sky.skyStarColor(-0.3)[0] && sky.skyStarColor(1.6)[0] > sky.skyStarColor(1.6)[2], "hot stars are bluish, cool ones orange");
+ok(sky.skyStarLook(-1.4).size > sky.skyStarLook(3).size && sky.skyStarLook(3).size > sky.skyStarLook(5.2).size, "the brighter, the bigger");
+ok(sky.skyStarLook(-1.4).brightness <= 1 && sky.skyStarLook(5.2).brightness > 0.2, "brightness within the range");
+
 if (failed) { console.error(`${failed} comprobación(es) fallidas`); process.exit(1); }
 console.log("VIEW 3D TESTS OK");

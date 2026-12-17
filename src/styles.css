@@ -516,6 +516,8 @@
   #map3d { position: absolute; z-index: 1050; background: #000; overflow: hidden; } /* VIEW3D_BACKGROUND */
   #map3d[hidden], #map3d-tip[hidden] { display: none; }
   #map3d-canvas { width: 100%; height: 100%; }
+  /* The sky (76-view3d-sky.js) is behind MapLibre's canvas, which is transparent above the horizon */
+  #map3d-sky-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   #map3d-bar {
     position: absolute; top: 10px; left: 24px; z-index: 5;
     display: flex; align-items: center; gap: 10px; padding: 4px 10px 4px 4px;

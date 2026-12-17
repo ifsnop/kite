@@ -285,9 +285,14 @@ function view3dBuildUi() {
     canvas: box.querySelector("#map3d-canvas"),
     tip: box.querySelector("#map3d-tip"),
     back: box.querySelector("#map3d-back"),
-    exaggeration: box.querySelector("#map3d-exaggeration")
+    exaggeration: box.querySelector("#map3d-exaggeration"),
+    sky: box.querySelector("#map3d-sky")
   };
   for (const x of VIEW3D_EXAGGERATIONS) ui.exaggeration.add(new Option(`×${x}`, x));
+  const skyNames = { real: tr("Tiempo real"), day: tr("Día"), night: tr("Noche") };
+  for (const mode of SKY_MODES) ui.sky.add(new Option(skyNames[mode], mode));
+  ui.sky.value = view3dSkyMode;
+  ui.sky.addEventListener("change", () => view3dSkySetMode(ui.sky.value));
   ui.back.addEventListener("click", () => leaveView3d());
   /* R: north up, as in 2D. The 2D container is inert here, so its listener
      never hears it. The tilt stays. Passing the key event as `originalEvent`
@@ -363,6 +368,7 @@ function enterView3d(maplibre, deckgl) {
   view3d = { gl, deckgl, overlay: null, scene: null, bases, moved: false, timer: 0, frame: 0,
              heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
   view3dLoading = 0;
+  view3dSkyStart(ui);
   gl.addControl(new maplibre.NavigationControl({ visualizePitch: true }), "top-right");
   gl.addControl(new maplibre.AttributionControl({ compact: false,
     customAttribution: `v${VERSION} (${BUILD}) | <a href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a>` }), "bottom-right");
@@ -404,6 +410,7 @@ function leaveView3d() {
   const to = view2dCamera(gl.getCenter(), gl.getZoom(), gl.getBearing());
   clearTimeout(timer);
   cancelAnimationFrame(frame);
+  view3dSkyStop();
   view3d = null;
   gl.remove();
   if (moved) {

@@ -9,6 +9,7 @@
     "watch": "node build.js --watch",
     "test": "node tests/run-all.js",
     "icons": "node fetch-icons.js",
+    "stars": "node fetch-stars.js",
     "capturas": "node tools/capturas.mjs",
     "demo-gif": "node tools/demo-gif.mjs",
     "demo-scenes": "node tools/demo-scenes.mjs",
