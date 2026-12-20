@@ -5,10 +5,10 @@
 | | |
 |---|---|
 | **Documento** | Estudio de seguridad — KITE Local (KML Interactive Tree Explorer) |
-| **Versión del documento** | 1.21 |
+| **Versión del documento** | 1.22 |
 | **Fecha** | 20 de diciembre de 2026 |
 | **Preparado por** | Diego Torres |
-| **Versión de la aplicación auditada** | v3.1.0 (202612200251) |
+| **Versión de la aplicación auditada** | v3.2.0 (202612200432) |
 | **Repositorio público del código fuente** | https://github.com/ifsnop/kite |
 
 ---
