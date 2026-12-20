@@ -530,26 +530,33 @@ async function kmzToKml(file, onPct) {
   return kmlFromZip(await loadZipChecked(file, "KMZ"), onPct);
 }
 
-/* ¿Trae el zip algún KML? Un .zip puede ser un KMZ con otro nombre o
-   el de un shapefile: se decide por lo que lleva dentro.             */
-function zipHasKml(zip) {
-  return zip.file(/\.kml$/i).length > 0;
+/* The documents of a zip: its .kml and .kmz entries, in natural path order. Matching is
+   on the entry names, never on the content; the `__MACOSX` resource forks that macOS
+   adds are not documents.                                                           */
+const zipDocEntries = zip => zip.file(/\.(kml|kmz)$/i).filter(f => !/(^|\/)__MACOSX\//.test(f.name))
+  .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+const isKmzName = name => /\.kmz$/i.test(name);
+
+/* What a .zip is. ONE .kml (and no .kmz) is a KMZ under another name: its own
+   tree, with the images it references. Several documents, or a lone .kmz (berta-web
+   writes a KMZ per product in folders), are loaded one by one keeping their folders
+   (`importDocTreeFromZip`). Anything else is looked at for shapefiles.             */
+function classifyZip(zip) {
+  const docs = zipDocEntries(zip);
+  const kmls = docs.filter(e => !isKmzName(e.name)).length;
+  if (kmls === 1 && kmls === docs.length) return "kmz";
+  return docs.length ? "docs" : "shapefiles";
 }
 
-/* A .zip with no KML of its own but KMZ files inside (berta-web writes one: a
-   KMZ per product, in folders). Matching is on the entry names, never on the
-   content; the `__MACOSX` resource forks that macOS adds are not KMZ files.  */
-const zipKmzEntries = zip => zip.file(/\.kmz$/i).filter(f => !/(^|\/)__MACOSX\//.test(f.name))
-  .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-
-/* Imports every KMZ of a zip, keeping its folders: a row for the zip, a folder
-   for each directory inside it, and each KMZ's own tree inside its directory
-   (as if it had been dropped there). One KMZ that fails does not stop the rest
-   (it is told, with its path); a nested archive is opened with the same limits
-   as any other, and the declared uncompressed size of ALL of them together
-   cannot pass the limit either, so a zip of many KMZ cannot be a bomb.       */
-async function importKmzTreeFromZip(zip, zipName, insertBefore, dropTargetUl) {
-  const kmzs = zipKmzEntries(zip);
+/* Imports every .kml and .kmz of a zip, keeping its folders: a row for the zip, a
+   folder for each directory inside it, and each document's own tree inside its
+   directory (as if it had been dropped there). A .kml reads the images it references
+   from the zip itself; a .kmz is opened with the same limits as any other archive.
+   One document that fails does not stop the rest (it is told, with its path), and the
+   declared uncompressed size of ALL of them together cannot pass the limit either, so
+   a zip of many documents cannot be a bomb.                                        */
+async function importDocTreeFromZip(zip, zipName, insertBefore, dropTargetUl) {
+  const docs = zipDocEntries(zip);
   const ul = dropTargetUl || ensureRootUl();
   const top = makeNode({ name: zipName.replace(/\.zip$/i, "") || zipName, isFile: true });
   ul.insertBefore(top, insertBefore && insertBefore.parentElement === ul ? insertBefore : null);
@@ -571,21 +578,28 @@ async function importKmzTreeFromZip(zip, zipName, insertBefore, dropTargetUl) {
     return parent;
   };
   const maxBytes = kmzMaxUncompressedMB * 1024 * 1024;
-  let loaded = 0, total = 0;
-  for (const [i, entry] of kmzs.entries()) {
+  /* what the outer zip already holds (its .kml and any support files) counts first;
+     each .kmz adds what it declares once opened (the outer entry is only its compressed size) */
+  let loaded = 0, total = zipUncompressedBytes(Object.values(zip.files).filter(f => !f.dir && !isKmzName(f.name)));
+  for (const [i, entry] of docs.entries()) {
     const parts = entry.name.split("/").filter(Boolean), fileName = parts.pop();
-    progress.set(100 * i / kmzs.length, tr("Cargando {name} ({i}/{n})\u2026", { name: entry.name, i: i + 1, n: kmzs.length }));
+    progress.set(100 * i / docs.length, tr("Cargando {name} ({i}/{n})\u2026", { name: entry.name, i: i + 1, n: docs.length }));
     try {
-      const bytes = await entry.async("arraybuffer");
-      const inner = await loadZipChecked({ size: bytes.byteLength, arrayBuffer: async () => bytes }, "KMZ");
-      total += zipUncompressedBytes(Object.values(inner.files).filter(f => !f.dir));
+      let kml, images = zip;
+      if (isKmzName(entry.name)) {
+        const bytes = await entry.async("arraybuffer");
+        const inner = await loadZipChecked({ size: bytes.byteLength, arrayBuffer: async () => bytes }, "KMZ");
+        total += zipUncompressedBytes(Object.values(inner.files).filter(f => !f.dir));
+        ({ kml, zip: images } = await kmlFromZip(inner));
+      } else {
+        kml = await entry.async("string");
+      }
       if (total > maxBytes) {
-        throw new Error(tr("los KMZ del zip ocupan demasiado descomprimidos ({size}; el l\u00EDmite es {limit}, ajustable en \uD83C\uDFF7\uFE0F Propiedades)",
+        throw new Error(tr("los KML y KMZ del zip ocupan demasiado descomprimidos ({size}; el l\u00EDmite es {limit}, ajustable en \uD83C\uDFF7\uFE0F Propiedades)",
           { size: fmtBytes(total), limit: fmtBytes(maxBytes) }));
       }
-      const { kml } = await kmlFromZip(inner);
       const target = folderUl(parts);
-      await addFileNode(fileName, "kml", kml, null, target, inner);
+      await addFileNode(fileName, "kml", kml, null, target, images);
       refreshChecksFrom(target);
       loaded++;
     } catch (err) {
@@ -597,14 +611,15 @@ async function importKmzTreeFromZip(zip, zipName, insertBefore, dropTargetUl) {
   if (!loaded) {
     top.remove();
     if (rootUl && !rootUl.children.length) showEmptyMessage();
-    throw new Error(tr("no se pudo cargar ning\u00FAn KMZ del zip"));
+    throw new Error(tr("no se pudo cargar ning\u00FAn KML ni KMZ del zip"));
   }
   scheduleSave();
 }
 
 /* El KML principal de un zip ya abierto: doc.kml, o el primero que haya */
 async function kmlFromZip(zip, onPct) {
-  const entry = zip.file(/(^|\/)doc\.kml$/i)[0] || zip.file(/\.kml$/i)[0];
+  const kmls = zip.file(/\.kml$/i).filter(f => !/(^|\/)__MACOSX\//.test(f.name));
+  const entry = kmls.find(f => /(^|\/)doc\.kml$/i.test(f.name)) || kmls[0];
   if (!entry) throw new Error(tr("el KMZ no contiene ning\u00FAn .kml"));
   const kml = await entry.async("string", onPct ? meta => onPct(meta.percent) : undefined);
   /* Se devuelve tambi\u00E9n el zip (no solo el KML) para poder resolver, m\u00E1s
@@ -666,10 +681,13 @@ async function handleDroppedFiles(files, insertBefore, dropTargetUl = null) {
         zip = kmz.zip;
       }
       else if (ext === "zip") {
-        /* Un .zip se reparte por lo que lleva dentro: con KML es un KMZ
-           con otro nombre; si no, se buscan shapefiles.               */
+        /* A .zip is shared out by what it holds (classifyZip): one KML is a KMZ
+           under another name; several documents (or a KMZ) keep their folders;
+           otherwise shapefiles are looked for. A zip that brings both documents
+           and shapefiles loads both.                                          */
         const z = await loadZipChecked(file, "zip");
-        if (zipHasKml(z)) {
+        const what = classifyZip(z);
+        if (what === "kmz") {
           kind = "kml";
           const kmz = await kmlFromZip(z, big
             ? pct => progress.set(pct, tr("Descomprimiendo {name}\u2026", { name: file.name }))
@@ -677,10 +695,8 @@ async function handleDroppedFiles(files, insertBefore, dropTargetUl = null) {
           content = kmz.kml;
           zip = z;
         } else {
-          /* No KML but KMZ files (in folders): their tree is kept. A zip
-             may bring shapefiles too: they go in as usual.              */
-          if (zipKmzEntries(z).length) {
-            await importKmzTreeFromZip(z, file.name, insertBefore, dropTargetUl);
+          if (what === "docs") {
+            await importDocTreeFromZip(z, file.name, insertBefore, dropTargetUl);
             if (z.file(/\.shp$/i).length) await importShapefilesFromZip(z, file.name, insertBefore, dropTargetUl);
           } else {
             await importShapefilesFromZip(z, file.name, insertBefore, dropTargetUl);

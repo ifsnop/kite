@@ -17,6 +17,9 @@
      the new version (tests/whatsnew.js fails if package.json's version
      has no entry).                                                     */
 const WHATS_NEW = [
+  { version: "next", items: [
+    N_("Un .zip con varios KML (o con KML y KMZ mezclados) carga todos, cada uno en la carpeta de su directorio, y un .zip con un solo KML ya no se confunde con los restos de macOS.")
+  ] },
   { version: "3.2.0", items: [
     N_("Se puede cargar un .zip que contiene varios KMZ en carpetas, como el que produce berta-web: las carpetas del zip pasan a ser carpetas del árbol y cada KMZ entra en la suya.")
   ] },
