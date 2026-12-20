@@ -100,7 +100,7 @@ const WRAPPERS = new Set(["tr", "trn", "trc", "N_"]);
 
 const leaks = [];
 for (const file of fs.readdirSync(JS_DIR).sort()) {
-  if (!file.endsWith(".js") || /^(03-|04-i18n-[a-z]{2,3}\.js|05-mdi-icons)/.test(file)) continue;
+  if (!file.endsWith(".js") || /^(03-|04-i18n-[a-z]{2,3}\.js|05-mdi-icons|75-stars-data)/.test(file)) continue; /* generated data: constellation names are data in both languages, chosen by uiLang */
   const src = fs.readFileSync(path.join(JS_DIR, file), "utf8");
   const ast = acorn.parse(src, { ecmaVersion: "latest", locations: true });
   (function walk(n, stack) {

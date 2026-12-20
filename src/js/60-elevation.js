@@ -667,6 +667,38 @@ function makeElevationSource(source) {
         return undefined;
       }
     },
+    /* Una tesela de mapa (el terreno de la vista 3D): la caja en metros Web
+       Mercator, REMUESTREADA por el servidor a `size` × `size` celdas con
+       `scaleSize` (medido con el IGN: devuelve exactamente la caja pedida, con la
+       esquina en `xllcorner`/`yllcorner`, en 0,1-0,3 s). A diferencia de `area` no
+       se ajusta a la malla fija de la fuente: una tesela de mapa quiere un
+       número fijo de píxeles, no las celdas del modelo. `grid` es una rejilla,
+       `null` = ahí no hay cobertura, `undefined` = esta fuente no sabe pedir
+       así (sin Web Mercator, o sin `scaleSize`); un fallo se LANZA, para que
+       quien llama decida el respaldo. Comparte con todo lo demás el tope de
+       peticiones por segundo y cada intento lleva su tiempo máximo.       */
+    async tile(box, size, signal) {
+      const cfg = await discover();
+      if (!cfg.webCrs || cfg.useWeb === false || cfg.scaleSize === false) return undefined;
+      const w = cfg.wgs84;
+      if (w) {
+        const sw = map.options.crs.unproject(L.point(box.x0, box.y0)), ne = map.options.crs.unproject(L.point(box.x1, box.y1));
+        if (ne.lat < w.south || sw.lat > w.north || ne.lng < w.west || sw.lng > w.east) return null;
+      }
+      await demRateWait(signal);
+      const ax = cfg.axisX, ay = cfg.axisY;
+      const extra = [
+        ["subset", `${ax}(${box.x0.toFixed(2)},${box.x1.toFixed(2)})`],
+        ["subset", `${ay}(${box.y0.toFixed(2)},${box.y1.toFixed(2)})`],
+        ["scaleSize", `${ax}(${size}),${ay}(${size})`]
+      ];
+      try {
+        return tag(await fetchGrid(cfg, { subsettingCrs: cfg.webCrs }, extra, { signal }), "web");
+      } catch (err) {
+        if (isOutOfCoverage(err)) return null;
+        throw err;
+      }
+    },
     /* Una zona entera (perfil de una ruta): caja en lat/lng, pedida tal
        cual —sin retícula— por Web Mercator o, si no, en geográficas. No
        pasa por la caché: son rejillas grandes que solo sirven a ese

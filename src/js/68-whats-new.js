@@ -19,6 +19,8 @@
 const WHATS_NEW = [
   { version: "next", items: [
     N_("La vista 3D tiene cielo: de día con nubes y calima, de noche con las estrellas reales de la hora y el lugar, el sol y la luna. Se puede forzar día o noche."),
+    N_("En la vista 3D, al pasar el ratón por una estrella del cielo de noche aparecen su nombre y su constelación, y se dibujan las líneas de la figura."),
+    N_("El terreno de la vista 3D sale del MDT del IGN que hayas elegido en Propiedades, con más detalle cuanto más te acercas, y la cámara se puede inclinar casi hasta el horizonte."),
     N_("El botón que pliega el panel de navegación ya no se mueve al pulsarlo, así que se acierta siempre."),
     N_("Un polígono o una línea extruidos se ven mejor: además de las paredes, baja una línea del color del contorno desde cada vértice."),
     N_("La chuleta de atajos incluye lo que hace el ratón en la vista 3D: arrastrar, la rueda y el doble clic.")

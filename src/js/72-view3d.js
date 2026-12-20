@@ -15,9 +15,13 @@
 const VIEW3D_DEM_TILES = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
 const VIEW3D_DEM_CREDIT = '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" '
   + 'target="_blank" rel="noopener">Terrain Tiles (Mapzen, AWS Open Data)</a>';
-const VIEW3D_DEM_MAXZOOM = 15;
+const VIEW3D_DEM_URL = "kitedem://{z}/{x}/{y}"; /* the protocol of 77-view3d-dem.js, which asks the IGN or AWS */
+const VIEW3D_DEM_MAXZOOM = 14; /* the IGN MDT05 has a 5 m cell: a 3.6 m pixel (zoom 15) adds nothing */
 const VIEW3D_PITCH = 60;
-const VIEW3D_MAX_PITCH = 80;
+/* MapLibre accepts up to 180 but treats anything past 89.25 as 89.25 (its Mercator
+   horizon maths), and with terrain a camera asked past 90 ends near 90: 88 looks
+   almost at the horizon and leaves room for the sky. Measured in the real view. */
+const VIEW3D_MAX_PITCH = 88;
 /* Black behind everything (asked for by the user, 2026-12-15): the 2D map
    background is light and, tilted, it made the horizon and the empty space
    past the base maps hard to tell from the data. Not the map's colour on
@@ -236,13 +240,13 @@ function view3dTileSource(layer) {
 
 /* The whole style: background, the base maps that are on (bottom first),
    the terrain with its hillshade, and the layers of our own geometries.  */
-function view3dStyle(bases, exaggeration) {
+function view3dStyle(bases, exaggeration, demCredit = VIEW3D_DEM_CREDIT) {
   const dem = { type: "raster-dem", encoding: "terrarium", tileSize: 256,
-                maxzoom: VIEW3D_DEM_MAXZOOM, tiles: [VIEW3D_DEM_TILES] };
+                maxzoom: VIEW3D_DEM_MAXZOOM, tiles: [VIEW3D_DEM_URL] };
   const empty = () => ({ type: "geojson", data: { type: "FeatureCollection", features: [] } });
   /* Two DEM sources on purpose: sharing one between terrain and hillshade
      degrades both (MapLibre warns about it)                              */
-  const sources = { dem: { ...dem, attribution: VIEW3D_DEM_CREDIT }, shade: dem, drape: empty() };
+  const sources = { dem: { ...dem, attribution: demCredit }, shade: dem, drape: empty() };
   const layers = [{ id: "bg", type: "background", paint: { "background-color": VIEW3D_BACKGROUND } }];
   bases.forEach((b, i) => {
     sources["base" + i] = view3dTileSource(b.layer);
@@ -355,9 +359,10 @@ function enterView3d(maplibre, deckgl) {
   map.getContainer().inert = true;
   const start = view3dCamera(map.getCenter(), map.getZoom(), map.getBearing());
   const bases = view3dBases();
+  view3dDemRegister(maplibre);
   const gl = new maplibre.Map({
     container: ui.canvas, ...start, pitch: VIEW3D_PITCH, maxPitch: VIEW3D_MAX_PITCH,
-    style: view3dStyle(bases, view3dExaggeration),
+    style: view3dStyle(bases, view3dExaggeration, view3dDemCredit()),
     attributionControl: false,
     locale: {
       "NavigationControl.ZoomIn": tr("Acercar"),
@@ -492,6 +497,7 @@ function view3dHideTip() {
   cancelAnimationFrame(view3d.frame); /* or a pending hit test shows it again */
   view3d.frame = 0;
   view3dUi.tip.hidden = true;
+  view3dSkyClearHover();
 }
 
 /* The name under the pointer, one hit test per frame. None while a button is
@@ -512,9 +518,13 @@ function view3dHover(e) {
        still coming, and the draped names went missing after every move   */
     const name = picked?.object?.name ?? (gl.getLayer("drape-fill") ? drawn()?.properties.name : undefined);
     const tip = view3dUi.tip;
-    tip.hidden = !name;
-    if (!name) return;
-    tip.textContent = name;
+    /* Nothing of the data under the pointer: maybe a star of the sky (two lines) */
+    const star = name ? (view3dSkyClearHover(), null) : view3dSkyStarAt(x, y);
+    const text = name ?? star;
+    tip.hidden = !text;
+    tip.classList.toggle("star", !!star);
+    if (!text) return;
+    tip.textContent = text;
     const { box } = view3dUi;
     const at = view3dTipPlace(x, y, tip.offsetWidth, tip.offsetHeight, box.clientWidth, box.clientHeight);
     tip.style.left = at.left + "px";

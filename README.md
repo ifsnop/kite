@@ -63,7 +63,7 @@ Right-click the map and the Wikipedia articles around that point appear as marke
 | **Measure and analyze** | Geodesic routes and circles, range rings and sectors, a geodesic calculator, terrain and surface elevation queries from public services, route profiles with line of sight, Fresnel zone and obstacles, itineraries between two points (with your own openrouteservice key). Manual: [§7.2](docs/manual-usuario-kite-local.md#72-medir-una-distancia-y-un-rumbo), [§7.3](docs/manual-usuario-kite-local.md#73-medir-una-superficie-o-dibujar-una-figura-propia), [§7.13](docs/manual-usuario-kite-local.md#713-dibujar-anillos-de-alcance-y-sectores), [§7.8](docs/manual-usuario-kite-local.md#78-consultar-la-altitud-del-terreno), [§7.9](docs/manual-usuario-kite-local.md#79-obtener-el-perfil-de-una-ruta), [§7.18](docs/manual-usuario-kite-local.md#718-calcular-un-itinerario-entre-dos-puntos) |
 | **See it your way** | Several base maps at once with their own opacity, a map you can rotate, graticule and day/night overlay, a light and a dark theme, English and Spanish, links that share a view, and a page that reloads offline. Manual: [§4.1](docs/manual-usuario-kite-local.md#41-mapas-base), [§4.4](docs/manual-usuario-kite-local.md#44-girar-el-mapa-brújula), [§7.14](docs/manual-usuario-kite-local.md#714-compartir-una-vista-con-un-enlace), [§7.11](docs/manual-usuario-kite-local.md#711-usar-kite-local-sin-conexión) |
 | **Radar coverage** | Drop a PREDICT screening file (`.scr`, version 2) and see one radar's coverage at a flight level (FL125 by default) or at several, in steps, with a range, colours and an optional cone of silence, and two panels that read it: the elevation of the horizon by azimuth and the line of sight along one azimuth. Manual: [§7.20](docs/manual-usuario-kite-local.md#720-ver-la-cobertura-de-un-radar-archivo-scr-de-predict) |
-| **Look in 3D** | A read-only 3D view of what is switched on: airspace volumes, tracks and points at their altitude over the terrain, with `<extrude>` walls (a polygon's «Extruir hasta el suelo» box and its single-altitude field are in its list of points), under a sky that follows the sun (clouds by day, the real stars, sun and moon by night; real time, or forced day or night). Manual: [§7.19](docs/manual-usuario-kite-local.md#719-ver-las-capas-en-3d) |
+| **Look in 3D** | A read-only 3D view of what is switched on: airspace volumes, tracks and points at their altitude over the terrain, with `<extrude>` walls (a polygon's «Extruir hasta el suelo» box and its single-altitude field are in its list of points), over terrain from the IGN MDT you picked (more detail the closer you look) under a sky that follows the sun (clouds by day, the real stars, sun and moon by night; real time, or forced day or night); point at a star to see its name and constellation and the lines of the figure. Manual: [§7.19](docs/manual-usuario-kite-local.md#719-ver-las-capas-en-3d) |
 | **Public-data extras (mostly Spain)** | IGN and PNOA maps and elevation models, cadastral parcels from the Spanish Cadastre, nearby Wikipedia articles. Manual: [§7.12](docs/manual-usuario-kite-local.md#712-consultar-una-parcela-catastral), [§7.17](docs/manual-usuario-kite-local.md#717-consultar-los-artículos-de-wikipedia-de-los-alrededores) |
 
 The **[user manual](docs/manual-usuario-kite-local.md)** (in Spanish) documents every panel, dialog, menu and shortcut ([§8](docs/manual-usuario-kite-local.md#8-atajos-de-teclado)) with screenshots, plus step-by-step recipes for the usual tasks, so this page does not repeat it.
@@ -219,8 +219,10 @@ The current build is not fully offline and makes external requests:
   (PNG export, GeoTIFF/COG reading, reprojecting a shapefile `.prj`), with
   the same pinned version and integrity hash as before;
 - the 3D view loads MapLibre GL and deck.gl (`unpkg.com`) the first time it is
-  opened and, while it is open, asks `s3.amazonaws.com` for terrain tiles (the
-  AWS Open Data «Terrain Tiles» set);
+  opened and, while it is open, builds the relief from the IGN MDT (the same WCS
+  as the elevation query, one tile at a time) and asks `s3.amazonaws.com` for
+  terrain tiles (the AWS Open Data «Terrain Tiles» set) where the IGN does not
+  cover or does not answer;
 - place searches are sent to the public Nominatim service (coordinates typed in the search box are resolved locally and never sent);
 - base-map tiles and WMS images are requested from their respective providers;
 - elevation queries and route profiles are requested from the chosen WCS
@@ -292,6 +294,7 @@ This application currently uses or accesses:
 - [proj4js](https://proj4js.org/) (MIT) — reprojects shapefile coordinates from their `.prj`, and COG orthophotos per tile
 - [leaflet-rotate](https://github.com/Raruto/leaflet-rotate) (GPL-3.0) — incorporated into the source (see License); not requested at runtime
 - [Material Design Icons](https://pictogrammers.com/library/mdi/) (Pictogrammers, Apache-2.0) — embedded at build time through [Iconify](https://iconify.design/); not requested at runtime
+- The sky of the 3D view, embedded in the page (nothing is requested at runtime): the [Yale Bright Star Catalogue](http://tdc-www.harvard.edu/catalogs/bsc5.html) (5th ed., Hoffleit & Warren 1991, Harvard-Smithsonian CfA) for the stars, and [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3-Clause, notice below) for the IAU proper names, the names of the 88 constellations and their lines
 - [OpenStreetMap](https://www.openstreetmap.org/)
 - [Nominatim](https://nominatim.org/)
 - Esri World Terrain and hillshade
@@ -305,6 +308,25 @@ This application currently uses or accesses:
 - [Digital Earth Africa](https://www.digitalearthafrica.org/) WCS — Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA)
 
 Their licenses, attribution requirements, acceptable-use policies and service limits apply independently.
+
+<details><summary>Notice of d3-celestial (BSD-3-Clause), whose data is embedded in the product</summary>
+
+```
+Copyright (c) 2015, Olaf Frohn
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+</details>
 
 ## Google Earth desktop transition references
 

@@ -23,7 +23,7 @@ const caps = cov => `<?xml version="1.0"?><wcs:Capabilities xmlns:wcs="http://ww
   xmlns:crs="http://www.opengis.net/wcs/crs/1.0"><wcs:ServiceMetadata><wcs:formatSupported>ArcGrid</wcs:formatSupported>
   <wcs:Extension><crs:CrsMetadata><crs:crsSupported>http://www.opengis.net/def/crs/EPSG/0/3857</crs:crsSupported>
   <crs:crsSupported>http://www.opengis.net/def/crs/EPSG/0/25830</crs:crsSupported></crs:CrsMetadata></wcs:Extension>
-  </wcs:ServiceMetadata><wcs:Contents><wcs:CoverageSummary><wcs:CoverageId>${cov}</wcs:CoverageId></wcs:CoverageSummary>
+  </wcs:ServiceMetadata><wcs:Contents>${[].concat(cov).map(c => `<wcs:CoverageSummary><wcs:CoverageId>${c}</wcs:CoverageId></wcs:CoverageSummary>`).join("")}
   </wcs:Contents></wcs:Capabilities>`;
 const desc = `<?xml version="1.0"?><wcs:CoverageDescriptions xmlns:wcs="http://www.opengis.net/wcs/2.0"
   xmlns:gml="http://www.opengis.net/gml/3.2"><gml:Envelope srsName="http://www.opengis.net/def/crs/EPSG/0/25830"
@@ -59,7 +59,7 @@ export function ignFakes() {
     const params = u.searchParams, request = params.get("request");
     fake.seen.push({ request, params, host: u.host });
     if (request === "GetCapabilities") {
-      return route.fulfill({ status: 200, contentType: "application/xml", body: caps(mdt ? "Elevacion4258_5" : "mds05") });
+      return route.fulfill({ status: 200, contentType: "application/xml", body: caps(mdt ? ["Elevacion4258_5", "Elevacion4258_25", "Elevacion4258_200"] : "mds05") });
     }
     if (request === "DescribeCoverage") return route.fulfill({ status: 200, contentType: "application/xml", body: desc });
     if (fake.slow) await new Promise(r => setTimeout(r, fake.slow));

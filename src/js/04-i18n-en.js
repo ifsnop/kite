@@ -843,6 +843,8 @@ registerLang("en", "English", {
   "No se pudo obtener el resumen de {n} artículo(s) ({reason}): solo llevan el enlace.": "Could not get the summary of {n} article(s) ({reason}): they only carry the link.",
   /* 68-whats-new.js */
   "La vista 3D tiene cielo: de día con nubes y calima, de noche con las estrellas reales de la hora y el lugar, el sol y la luna. Se puede forzar día o noche.": "The 3D view has a sky: clouds and haze by day, and by night the real stars for the time and the place, the sun and the moon. You can force day or night.",
+  "En la vista 3D, al pasar el ratón por una estrella del cielo de noche aparecen su nombre y su constelación, y se dibujan las líneas de la figura.": "In the 3D view, pointing at a star of the night sky shows its name and its constellation, and draws the lines of the figure.",
+  "El terreno de la vista 3D sale del MDT del IGN que hayas elegido en Propiedades, con más detalle cuanto más te acercas, y la cámara se puede inclinar casi hasta el horizonte.": "The terrain of the 3D view comes from the IGN MDT you chose in Properties, with more detail the closer you get, and the camera can tilt almost to the horizon.",
   "El botón que pliega el panel de navegación ya no se mueve al pulsarlo, así que se acierta siempre.": "The button that folds the navigation panel no longer moves when you press it, so you never miss it.",
   "Un polígono o una línea extruidos se ven mejor: además de las paredes, baja una línea del color del contorno desde cada vértice.": "An extruded polygon or line looks better: besides the walls, a line in the outline colour drops from each vertex.",
   "La chuleta de atajos incluye lo que hace el ratón en la vista 3D: arrastrar, la rueda y el doble clic.": "The shortcuts sheet now lists what the mouse does in the 3D view: drag, wheel and double-click.",
@@ -1042,6 +1044,11 @@ registerLang("en", "English", {
   "Azimut {az}° · {fl} ({alt}) · cubierto: {covered}": "Azimuth {az}° · {fl} ({alt}) · covered: {covered}",
   "Horizonte por azimut": "Horizon by azimuth",
   "Línea de vista": "Line of sight",
+  /* 76-view3d-sky.js */
+  "Constelación {name} · magnitud {mag}": "Constellation {name} · magnitude {mag}",
+  "Magnitud {mag}": "Magnitude {mag}",
+  /* 77-view3d-dem.js */
+  "Terreno 3D: el IGN no respondió a alguna tesela ({why}); se usa el terreno de AWS en esa zona.": "3D terrain: the IGN did not answer for some tile ({why}); the AWS terrain is used in that area.",
   /* index.html */
   "KITE Local — KML Interactive Tree Explorer": "KITE Local — KML Interactive Tree Explorer",
   "KITE Local": "KITE Local",

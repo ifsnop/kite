@@ -533,6 +533,8 @@
     border: 1px solid var(--border); border-radius: 4px; font-size: 12px;
   }
 
+  #map3d-tip.star { white-space: pre-line; }
+
   /* Aviso "Actualizando…" mientras dura una cascada de checkbox (ver
      CascadeStatusControl, 10-map.js): tarjeta pequeña y no modal, no
      tapa el mapa ni compite con los diálogos.                         */

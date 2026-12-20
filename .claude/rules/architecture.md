@@ -212,6 +212,12 @@ paths:
     hooks `view3dSkyStart`/`view3dSkySetMode`/`view3dSkyStop` are called from
     `72` at run time. It reads `subsolarPoint`/`sublunarPoint` (`61`) at run
     time only. No DOM at load time. See `view3d.md`.
+12b3. **3D terrain** (`77-view3d-dem.js`, after `76`): the `kitedem://` protocol that
+    serves Terrarium tiles built from the IGN MDT (or AWS). Pure core between the
+    `dem:pure` markers (model by zoom, Terrarium encoding, grid to heights,
+    filling; tested in Node); the loader needs `sourceClient` (`60`),
+    `tileBbox3857` (`66`) and `VIEW3D_DEM_*` (`72`) at run time only. `72` calls
+    `view3dDemRegister` and `view3dDemCredit`. See `view3d.md`.
 12c. **PREDICT screening** (`73-screening.js`, after `72`): the pure core of a
     single-radar coverage from a `.scr` v2 file (parser, per-azimuth model,
     crossings of a flight level, intervals, cone, rings, Vincenty); no DOM, no

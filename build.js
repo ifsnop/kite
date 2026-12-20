@@ -116,6 +116,8 @@ const JS = [
                                  cielo de la vista 3D (datos puros) */
   "76-view3d-sky.js",         /* cielo de la vista 3D: degradado según el sol, sol y luna,
                                  nubes y estrellas reales (WebGL propio detrás del de MapLibre) */
+  "77-view3d-dem.js",         /* terreno de la vista 3D: protocolo kitedem:// que sirve teselas
+                                 Terrarium del MDT del IGN según el zoom (o de AWS) */
   "99-boot.js"            /* arranque: restaurar el árbol guardado */
 ];
 

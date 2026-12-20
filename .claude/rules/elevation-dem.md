@@ -17,6 +17,10 @@ paths:
 - **Formato: ASCII antes que GeoTIFF** (`ELEV_FORMATS` en orden, `pickElevFormat` → `{ name, kind }`): la rejilla de texto se lee sin librería y sin ambigüedad de tipo. GeoTIFF solo si el servicio no ofrece ASCII (Digital Earth Africa: solo `image/geotiff` y NetCDF), leído con geotiff.js (`readGeoTiffGrid`, sin Pool: la CSP bloquearía sus workers de `blob:`) y convertido por `gridFromRaster` (pura) a la MISMA rejilla que `parseAsciiGrid`. Un GeoTIFF de color (`GEOTIFF_RGB` del IGN) no es una rejilla de alturas.
 - **Atribución por fuente**: la de cada fuente que respondió, añadida la primera vez y para toda la sesión (`elevAttribDone`). Las cuadrículas restauradas de otra sesión no la llevan.
 
+## Other consumers of the client
+
+- **3D terrain** (`77-view3d-dem.js`, see `view3d.md`): the 3D view asks `sourceClient(id).tile(box, size, signal)` for one map tile at a time, resampled by the server (`scaleSize`, NOT snapped to the source's grid like `area`). It shares the discovery, the retries, the per-attempt timeout and the `ELEV_MAX_RPS` budget with everything else, so a profile or a query made while the 3D view loads waits its turn. `undefined` = this source cannot do it (no Web Mercator), `null` = outside the coverage, a failure is thrown.
+
 ## Consulta puntual (menú contextual)
 
 - **No hay modo altura ni botones** (⛰ y m/ft retirados): «Consultas › Elevación» del menú contextual del visor (`queryElevationAt(latlng)`) pide a las fuentes ELEGIDAS la tesela de la retícula que contiene el punto. Mover el ratón no pide nada. `elevQueryDisabled()` da el motivo para el `disabled()` del menú: mapa girado (`ALT_ROTATED_WHY`) o las dos en «Ninguna» (`ELEV_NO_SOURCES_WHY`).

@@ -66,8 +66,29 @@ with the rotation code), three.js/iTowns by hand.
   0.1°. Redraw on MapLibre `render` + a 1 s tick (10 s with reduced motion, and
   clouds then static). Forced day/night keep the real sun's azimuth and set its
   elevation (45° / -30°); the moon's phase is always the real one.
+  **Naming the stars** (asked for 2026-12-18): by night the hover of `view3dHover`
+  (`72`) falls back to `view3dSkyStarAt` when no layer is under the pointer (a layer
+  always wins), which picks the nearest star within `SKY_PICK_RADIUS_PX` (12) among
+  those above 3° (`SKY_PICK_MIN_UP`, where the air has not dimmed them) and only
+  when `palette.stars >= 0.3`; the tip gets a second line («Constelación X ·
+  magnitud 2.7», `#map3d-tip.star`), the star is redrawn bigger (`uBoost`) and the
+  lines of its constellation are drawn with `gl.LINES` (same camera, `w` = depth so
+  the GPU clips what is behind, fading under the horizon). Data (`75-stars-data.js`,
+  all from `fetch-stars.js`, sources PINNED to a d3-celestial commit with a
+  SHA-256 each): `SKY_STARS.info[i]` = «proper|designation|constellation»
+  (proper name by position against Hipparcos, 443 of 2068; designation from the
+  Yale name field, else «HR n»; constellation from the Yale field, else from the
+  Hipparcos list, else empty: 183 stars have none and then the tip shows only
+  the magnitude) and `SKY_CONSTELLATIONS` (88: Serpens is one; names in Spanish and
+  English, lines as RA/Dec degrees). The name follows `uiLang` (Spanish, else
+  English) from the data, NOT through the `tr()` dictionary. d3-celestial is
+  BSD-3-Clause: its notice is reproduced in the README (a binary redistribution
+  must). **Limit**: the max pitch is 88° (`VIEW3D_MAX_PITCH`): MapLibre accepts up to
+  180 but treats anything past 89.25 as 89.25, and with terrain a camera asked
+  past 90 ends near 90 (measured). At 88° the top edge is ≈ 17° above the
+  horizon; at the old 80° it was 8°, and most constellations were cut.
   **Traps**: the sky is only visible past pitch ≈ 72° (at the default 60 the
-  horizon is above the top edge): tests and captures must tilt to 78-80°. A
+  horizon is above the top edge): tests and captures must tilt to 78° or more. A
   WebGL canvas without `preserveDrawingBuffer` reads back blank outside the task
   that drew it: tests call `view3dSkyDraw()` and `readPixels` in the same
   `evaluate`. No WebGL for the sky → no canvas, black background as before.
@@ -77,8 +98,32 @@ with the rotation code), three.js/iTowns by hand.
   map colour made the horizon and the empty space past the base maps hard to
   tell from the data. It is NOT the map's background colour any more; it is
   map content, so it is not themed (`theme.md`).
-- **Terrain**: AWS Terrain Tiles (terrarium). Two `raster-dem` sources, one for
-  terrain and one for the hillshade (sharing one degrades both).
+- **Terrain** (`77-view3d-dem.js`): two `raster-dem` sources (terrain and
+  hillshade: sharing one degrades both) whose tiles are `kitedem://{z}/{x}/{y}`,
+  a MapLibre PROTOCOL (`addProtocol`, registered once before the map is made).
+  Per tile the handler picks the IGN model that matches the zoom
+  (`view3dDemModel`: the coarsest whose cell is not coarser than the tile's
+  pixel, MDT200 → MDT25 → MDT05, never finer than the MDT chosen in
+  Propiedades; «Ninguna», a source that is not an IGN MDT or z < 9 → AWS),
+  asks the WCS client of `60-elevation.js` (`sourceClient(id).tile(box, 256,
+  signal)`: the tile box in Web Mercator, resampled by the server with
+  `scaleSize`, same discovery, retries, timeout and 4 req/s budget as every
+  other consumer) and encodes the grid as a **Terrarium PNG** so MapLibre,
+  the hillshade and `queryTerrainElevation` work unchanged. `maxzoom` 14 (the
+  MDT05 cell is 5 m). Both sources ask for the same tile: one shared cache
+  (`demTiles`, capped, key = model + tile; an abandoned tile is cancelled).
+  **Fallback to the AWS Terrain Tiles** (`elevation-tiles-prod`, terrarium,
+  ~30 m) when the IGN does not cover the tile (OGC `ExtentError`), cannot do
+  Web Mercator, or fails; the failure is told ONCE per opening of the view.
+  **Trap, measured against the real service**: inside the coverage box but
+  outside Spain (Portugal, the sea) the IGN answers a valid grid of exact
+  ZEROS, not «no data», so `demFill` takes the AWS height for the zero cells
+  where AWS says land (> 1 m). Real tiles weigh ~590 KB as ASCII (131 KB as
+  GeoTIFF) and take 0.1-0.3 s; a first view is ~60 tiles, so about 15 s at the
+  shared 4 req/s. Datums differ by ≈ 1 m between models (not corrected).
+  Tests: the pure part in `tests/view3d.js` (`dem:pure` markers), the rest in
+  `tests/browser/view3d.mjs` with `ignFakes()`; every OTHER 3D test and
+  capture pins `elevSources.mdt = null` so its terrain is the flat AWS tile.
 - **Altitude**: `view3dAltKind`. No mode = AMSL (as in the profile), but all
   zeros = on the ground, which is what the points editor writes.
 

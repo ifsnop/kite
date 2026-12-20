@@ -121,7 +121,8 @@ The 3D view (manual 7.19, `.claude/rules/view3d.md`) is read-only and draws geom
 - **Extrude is editable only on polygons** (a checkbox in their points list, also for one drawn in KITE); a line or a route keeps what its KML said and cannot be given walls from the interface.
 - **Lines and points imported before the view existed** have no altitude mode stored: re-import the file. The points editor only lets the user change the mode of a polygon.
 - **Base maps are chosen in 2D**; a server without CORS cannot be used in 3D.
-- **No Earth curvature**, and the terrain (Terrain Tiles) is not the model used by the elevation query or the route profile.
+- **No Earth curvature.** The terrain is the IGN MDT chosen in Propiedades (MDT200/MDT25/MDT05 by zoom, AWS Terrain Tiles where the IGN does not cover or fails), so it is the model of the elevation query only inside Spain and only at the matching zoom; neighbouring tiles of different models show small steps, and the datums differ by about 1 m (not corrected).
+- **3D terrain cost**: a first view asks the IGN for some 60 tiles (about 590 KB each as ASCII, 15 s at the shared 4 requests per second), and the cache lives only in memory. Left for later if it proves slow: 512 px tiles (a quarter of the requests), GeoTIFF instead of ASCII (131 KB), or keeping the tiles in IndexedDB.
 - **Nothing measured on a machine with a GPU** (only software WebGL), and no timing of a large tree inside the application; the scene is rebuilt from scratch on every change of the tree.
 - **No test of the path without WebGL 2.**
 - **Later phases**: coverage volumes (floor and ceiling in the rings and sectors dialog, and how to export a floor to KML), the profile's line of sight and Fresnel ellipsoid in 3D, buildings, and the glTF models of a KMZ.

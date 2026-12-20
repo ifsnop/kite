@@ -11,7 +11,7 @@ This page is for people who work on the code: what is done and what is still ope
 ### Done
 
 - **The sources are split.** The application is edited as `src/index.html`,
-  `src/styles.css`, `src/sw.js` and 51 JavaScript files, concatenated into the
+  `src/styles.css`, `src/sw.js` and 52 JavaScript files, concatenated into the
   shipped file by `build.js`. The single-file product is the output, not the
   source.
 - **There are automated tests.** 148 suites run against the shipped
