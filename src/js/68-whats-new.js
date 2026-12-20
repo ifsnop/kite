@@ -17,6 +17,9 @@
      the new version (tests/whatsnew.js fails if package.json's version
      has no entry).                                                     */
 const WHATS_NEW = [
+  { version: "next", items: [
+    N_("Se puede cargar un .zip que contiene varios KMZ en carpetas, como el que produce berta-web: las carpetas del zip pasan a ser carpetas del árbol y cada KMZ entra en la suya.")
+  ] },
   { version: "3.1.0", items: [
     N_("La vista 3D tiene cielo: de día con nubes y calima, de noche con las estrellas reales de la hora y el lugar, el sol y la luna. Se puede forzar día o noche."),
     N_("En la vista 3D, al pasar el ratón por una estrella del cielo de noche aparecen su nombre y su constelación, y se dibujan las líneas de la figura."),

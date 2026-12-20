@@ -278,7 +278,7 @@ async function importShapefilesFromZip(zip, zipName, insertBefore, dropTargetUl)
   const entries = Object.values(zip.files).filter(f => !f.dir && !/(^|\/)__MACOSX\//.test(f.name));
   const items = groupShapefileParts(entries);
   const groups = items.filter(i => i.shp);
-  if (!groups.length) throw new Error(tr("el zip no contiene ningún .kml ni .shp"));
+  if (!groups.length) throw new Error(tr("el zip no contiene ningún .kml, .kmz ni .shp"));
   for (const i of items) {
     if (i.orphan) navMessage(tr("«{zipName}»: «{name}» no tiene su .shp dentro del zip.", { zipName, name: i.orphan.name }));
   }

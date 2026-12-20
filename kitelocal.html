@@ -3755,11 +3755,15 @@ registerLang("en", "English", {
   "el {what} tiene demasiadas entradas ({length} > {kmzMaxEntries})": "the {what} has too many entries ({length} > {kmzMaxEntries})",
   "el {what} ocupa demasiado descomprimido ({size}; el límite es {limit}, ajustable en 🏷️ Propiedades)": "the {what} is too large once uncompressed ({size}; the limit is {limit}, adjustable in 🏷️ Properties)",
   "relación de compresión sospechosa (×{ratio})": "suspicious compression ratio (×{ratio})",
+  "Cargando {name} ({i}/{n})…": "Loading {name} ({i}/{n})…",
+  "los KMZ del zip ocupan demasiado descomprimidos ({size}; el límite es {limit}, ajustable en 🏷️ Propiedades)": "the KMZ files of the zip take too much once uncompressed ({size}; the limit is {limit}, adjustable in 🏷️ Propiedades)",
+  "Carga de «{name}» cancelada.": "Loading of “{name}” canceled.",
+  "No se pudo cargar «{name}» del zip «{zipName}»: {message}": "Could not load «{name}» from the zip «{zipName}»: {message}",
+  "no se pudo cargar ningún KMZ del zip": "no KMZ in the zip could be loaded",
   "el KMZ no contiene ningún .kml": "the KMZ contains no .kml",
   "«{name}» es parte de un shapefile y no ha llegado su .shp: suelte todas las piezas juntas (.shp, .dbf, .prj, .cpg) o el .zip que las contiene.": "“{name}” is part of a shapefile and its .shp has not arrived: drop all the parts together (.shp, .dbf, .prj, .cpg) or the .zip that contains them.",
   "Descomprimiendo {name}…": "Unzipping {name}…",
   "«{name}» no está soportado. Formatos admitidos: {importFormats}.": "“{name}” is not supported. Supported formats: {importFormats}.",
-  "Carga de «{name}» cancelada.": "Loading of “{name}” canceled.",
   "No se pudo cargar «{name}» ({ext}, {size}): {message}": "Could not load “{name}” ({ext}, {size}): {message}",
   "KML, KMZ (incl. ortofotos), GPX, JSON (GeoJSON), TopoJSON, shapefiles (.shp con su .dbf y .prj, o en un .zip), ortofotos COG y modelos de elevación (.tif), coberturas de radar de PREDICT (.scr) y carpetas exportadas ({ext})": "KML, KMZ (incl. orthophotos), GPX, JSON (GeoJSON), TopoJSON, shapefiles (.shp with its .dbf and .prj, or in a .zip), COG orthophotos and elevation models (.tif), PREDICT radar coverages (.scr) and exported folders ({ext})",
   "«{name}» es una ortofoto ECW, un formato propietario que el navegador no puede leer. Conviértala a COG y suelte el .tif: gdal_translate -of COG -co COMPRESS=JPEG \"{name}\" \"{base}.tif\" (necesita GDAL con soporte ECW; QGIS para Windows lo trae: Ráster › Conversión › Traducir, formato COG).": "“{name}” is an ECW orthophoto, a proprietary format that the browser cannot read. Convert it to COG and drop the .tif: gdal_translate -of COG -co COMPRESS=JPEG \"{name}\" \"{base}.tif\" (needs GDAL with ECW support; QGIS for Windows includes it: Raster › Conversion › Translate, COG format).",
@@ -3783,7 +3787,7 @@ registerLang("en", "English", {
   "Leyendo {name}… ({length} elementos)": "Reading {name}… ({length} items)",
   "{skipped} elemento(s) omitidos: el tope es {shpMaxFeatures} por shapefile": "{skipped} item(s) skipped: the limit is {shpMaxFeatures} per shapefile",
   "No se pudo cargar «{name}» (shapefile, {size}): {message}": "Could not load “{name}” (shapefile, {size}): {message}",
-  "el zip no contiene ningún .kml ni .shp": "the zip contains no .kml or .shp",
+  "el zip no contiene ningún .kml, .kmz ni .shp": "the zip contains no .kml, .kmz or .shp",
   "«{zipName}»: «{name}» no tiene su .shp dentro del zip.": "“{zipName}”: “{name}” has no .shp inside the zip.",
   /* 35-export-formats.js */
   "{names} se quedan fuera de {format}: solo se exportan capas y mediciones.": { one: "{names} is left out of {format}: only layers and measurements are exported.", other: "{names} are left out of {format}: only layers and measurements are exported." },
@@ -4339,6 +4343,7 @@ registerLang("en", "English", {
   "La vista es más grande de lo que Wikipedia permite buscar: se han buscado los artículos a menos de {distance} del punto.": "The view is larger than Wikipedia can search: articles were searched within {distance} of the point.",
   "No se pudo obtener el resumen de {n} artículo(s) ({reason}): solo llevan el enlace.": "Could not get the summary of {n} article(s) ({reason}): they only carry the link.",
   /* 68-whats-new.js */
+  "Se puede cargar un .zip que contiene varios KMZ en carpetas, como el que produce berta-web: las carpetas del zip pasan a ser carpetas del árbol y cada KMZ entra en la suya.": "You can load a .zip that holds several KMZ files in folders, like the one berta-web produces: the folders of the zip become folders of the tree and each KMZ goes into its own.",
   "La vista 3D tiene cielo: de día con nubes y calima, de noche con las estrellas reales de la hora y el lugar, el sol y la luna. Se puede forzar día o noche.": "The 3D view has a sky: clouds and haze by day, and by night the real stars for the time and the place, the sun and the moon. You can force day or night.",
   "En la vista 3D, al pasar el ratón por una estrella del cielo de noche aparecen su nombre y su constelación, y se dibujan las líneas de la figura.": "In the 3D view, pointing at a star of the night sky shows its name and its constellation, and draws the lines of the figure.",
   "El terreno de la vista 3D sale del MDT del IGN que hayas elegido en Propiedades, con más detalle cuanto más te acercas, y la cámara se puede inclinar casi hasta el horizonte.": "The terrain of the 3D view comes from the IGN MDT you chose in Properties, with more detail the closer you get, and the camera can tilt almost to the horizon.",
@@ -6406,7 +6411,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202612200343";
+const BUILD = "202612200432";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -13642,6 +13647,10 @@ const KMZ_MAX_UNCOMPRESSED_DEFAULT_MB = 500;
 const KMZ_MAX_UNCOMPRESSED_MIN_MB = 1, KMZ_MAX_UNCOMPRESSED_MAX_MB = 4096;
 let kmzMaxUncompressedMB = KMZ_MAX_UNCOMPRESSED_DEFAULT_MB;
 
+/* Declared uncompressed size of the entries of a zip (from its directory, nothing is inflated) */
+const zipUncompressedBytes = entries =>
+  entries.reduce((sum, f) => sum + ((f._data && f._data.uncompressedSize) || 0), 0);
+
 /* Abre un zip (un KMZ o el .zip de un shapefile) y aplica las cotas
    antes de descomprimir nada. `what` es cómo se le llama en el aviso. */
 async function loadZipChecked(file, what) {
@@ -13655,11 +13664,7 @@ async function loadZipChecked(file, what) {
   if (entries.length > CFG.KMZ_MAX_ENTRIES) {
     throw new Error(tr("el {what} tiene demasiadas entradas ({length} > {kmzMaxEntries})", { what, length: entries.length, kmzMaxEntries: CFG.KMZ_MAX_ENTRIES }));
   }
-  let uncompressed = 0;
-  for (const f of entries) {
-    const size = (f._data && f._data.uncompressedSize) || 0;
-    uncompressed += size;
-  }
+  const uncompressed = zipUncompressedBytes(entries);
   const maxBytes = kmzMaxUncompressedMB * 1024 * 1024;
   if (uncompressed > maxBytes) {
     throw new Error(tr("el {what} ocupa demasiado descomprimido ({size}; el l\u00EDmite es {limit}, ajustable en \uD83C\uDFF7\uFE0F Propiedades)",
@@ -13679,6 +13684,72 @@ async function kmzToKml(file, onPct) {
    el de un shapefile: se decide por lo que lleva dentro.             */
 function zipHasKml(zip) {
   return zip.file(/\.kml$/i).length > 0;
+}
+
+/* A .zip with no KML of its own but KMZ files inside (berta-web writes one: a
+   KMZ per product, in folders). Matching is on the entry names, never on the
+   content; the `__MACOSX` resource forks that macOS adds are not KMZ files.  */
+const zipKmzEntries = zip => zip.file(/\.kmz$/i).filter(f => !/(^|\/)__MACOSX\//.test(f.name))
+  .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+/* Imports every KMZ of a zip, keeping its folders: a row for the zip, a folder
+   for each directory inside it, and each KMZ's own tree inside its directory
+   (as if it had been dropped there). One KMZ that fails does not stop the rest
+   (it is told, with its path); a nested archive is opened with the same limits
+   as any other, and the declared uncompressed size of ALL of them together
+   cannot pass the limit either, so a zip of many KMZ cannot be a bomb.       */
+async function importKmzTreeFromZip(zip, zipName, insertBefore, dropTargetUl) {
+  const kmzs = zipKmzEntries(zip);
+  const ul = dropTargetUl || ensureRootUl();
+  const top = makeNode({ name: zipName.replace(/\.zip$/i, "") || zipName, isFile: true });
+  ul.insertBefore(top, insertBefore && insertBefore.parentElement === ul ? insertBefore : null);
+  refreshAncestorChecks(top);
+  const folders = new Map([["", nodeUl(top)]]);
+  const folderUl = parts => {
+    let key = "", parent = folders.get("");
+    for (const part of parts) {
+      key += part + "/";
+      if (!folders.has(key)) {
+        const folder = makeNode({ name: part, isFolder: true });
+        parent.appendChild(folder);
+        folder.classList.add("collapsed");
+        syncExpanded(folder);
+        folders.set(key, nodeUl(folder));
+      }
+      parent = folders.get(key);
+    }
+    return parent;
+  };
+  const maxBytes = kmzMaxUncompressedMB * 1024 * 1024;
+  let loaded = 0, total = 0;
+  for (const [i, entry] of kmzs.entries()) {
+    const parts = entry.name.split("/").filter(Boolean), fileName = parts.pop();
+    progress.set(100 * i / kmzs.length, tr("Cargando {name} ({i}/{n})\u2026", { name: entry.name, i: i + 1, n: kmzs.length }));
+    try {
+      const bytes = await entry.async("arraybuffer");
+      const inner = await loadZipChecked({ size: bytes.byteLength, arrayBuffer: async () => bytes }, "KMZ");
+      total += zipUncompressedBytes(Object.values(inner.files).filter(f => !f.dir));
+      if (total > maxBytes) {
+        throw new Error(tr("los KMZ del zip ocupan demasiado descomprimidos ({size}; el l\u00EDmite es {limit}, ajustable en \uD83C\uDFF7\uFE0F Propiedades)",
+          { size: fmtBytes(total), limit: fmtBytes(maxBytes) }));
+      }
+      const { kml } = await kmlFromZip(inner);
+      const target = folderUl(parts);
+      await addFileNode(fileName, "kml", kml, null, target, inner);
+      refreshChecksFrom(target);
+      loaded++;
+    } catch (err) {
+      if (err.cancelled) { navMessage(tr("Carga de \u00AB{name}\u00BB cancelada.", { name: entry.name }), { tone: "info" }); continue; }
+      navMessage(tr("No se pudo cargar \u00AB{name}\u00BB del zip \u00AB{zipName}\u00BB: {message}", { name: entry.name, zipName, message: err.message }));
+    }
+  }
+  progress.hide();
+  if (!loaded) {
+    top.remove();
+    if (rootUl && !rootUl.children.length) showEmptyMessage();
+    throw new Error(tr("no se pudo cargar ning\u00FAn KMZ del zip"));
+  }
+  scheduleSave();
 }
 
 /* El KML principal de un zip ya abierto: doc.kml, o el primero que haya */
@@ -13756,7 +13827,14 @@ async function handleDroppedFiles(files, insertBefore, dropTargetUl = null) {
           content = kmz.kml;
           zip = z;
         } else {
-          await importShapefilesFromZip(z, file.name, insertBefore, dropTargetUl);
+          /* No KML but KMZ files (in folders): their tree is kept. A zip
+             may bring shapefiles too: they go in as usual.              */
+          if (zipKmzEntries(z).length) {
+            await importKmzTreeFromZip(z, file.name, insertBefore, dropTargetUl);
+            if (z.file(/\.shp$/i).length) await importShapefilesFromZip(z, file.name, insertBefore, dropTargetUl);
+          } else {
+            await importShapefilesFromZip(z, file.name, insertBefore, dropTargetUl);
+          }
           continue;
         }
       }
@@ -14319,7 +14397,7 @@ async function importShapefilesFromZip(zip, zipName, insertBefore, dropTargetUl)
   const entries = Object.values(zip.files).filter(f => !f.dir && !/(^|\/)__MACOSX\//.test(f.name));
   const items = groupShapefileParts(entries);
   const groups = items.filter(i => i.shp);
-  if (!groups.length) throw new Error(tr("el zip no contiene ningún .kml ni .shp"));
+  if (!groups.length) throw new Error(tr("el zip no contiene ningún .kml, .kmz ni .shp"));
   for (const i of items) {
     if (i.orphan) navMessage(tr("«{zipName}»: «{name}» no tiene su .shp dentro del zip.", { zipName, name: i.orphan.name }));
   }
@@ -31331,6 +31409,9 @@ async function queryWikipediaAt(latlng) {
      the new version (tests/whatsnew.js fails if package.json's version
      has no entry).                                                     */
 const WHATS_NEW = [
+  { version: "next", items: [
+    N_("Se puede cargar un .zip que contiene varios KMZ en carpetas, como el que produce berta-web: las carpetas del zip pasan a ser carpetas del árbol y cada KMZ entra en la suya.")
+  ] },
   { version: "3.1.0", items: [
     N_("La vista 3D tiene cielo: de día con nubes y calima, de noche con las estrellas reales de la hora y el lugar, el sol y la luna. Se puede forzar día o noche."),
     N_("En la vista 3D, al pasar el ratón por una estrella del cielo de noche aparecen su nombre y su constelación, y se dibujan las líneas de la figura."),
