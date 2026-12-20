@@ -3,286 +3,286 @@
   "fondo": "OpenStreetMap",
   "images": {
     "anadir-url.png": {
-      "sha256": "284a06fad2b8c3d80060987ed0d8ff9da5392a099fee560b5c0a99a8852024e5",
+      "sha256": "17f5507ce3ae956b5033c250de7d23f321ff3c55f5de6344d89a8b44ad39c59d",
       "section": "7.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "anillos-dialogo.png": {
       "sha256": "ca26e68cc0ad740071ed9c35d3a227657085ba2dcf5806634b0e81b44126cfb8",
       "section": "7.13",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "anillos-resultado.png": {
-      "sha256": "d25a108600b7fafb0221c57b99b00bb33ad9406a73fb94026ad3fff5202a9df1",
+      "sha256": "c3d8188b247d6525873ed190f1b81325952dda465c3c1018f007532f1d84173d",
       "section": "7.13",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "arbol-estructura.png": {
       "sha256": "7f6048ed5e0300dd5785e6ee49705a84b3a418be045594377a6661de0c32a47d",
       "section": "3",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "atajos.png": {
       "sha256": "ad736bc193e61585be8f1cf60f5bfc55e5249c710f800d0511d878b3aef603df",
       "section": "8",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "aviso-movil.png": {
-      "sha256": "29ef0c4e0f17abe5a449ae19e158546a2020768ec05e4646bf31b67927b7dbf5",
+      "sha256": "faf516783e10c88fa7b11d762b1ee4318c7b524f67f1e130c4204d7b85578c59",
       "section": "4",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "barra-herramientas.png": {
-      "sha256": "d513a6174d176700dca0f0c8d32c05c0783b712eaddb17082308b0bb6e8f51d4",
+      "sha256": "2436d4eecc26eb49963fa5ee6167d6a86b4b990e456c68a3bf311c4fd39eb67f",
       "section": "4.2",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "borrar-capas.png": {
-      "sha256": "1dc63c43707c6c8c8679da265ce86b46b65928a7f4e799156009be86c27a1756",
+      "sha256": "6f3b7db4e745dd74e9cb855273bfa9c84700041aedb172fc38953890781462e1",
       "section": "6.4",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "buscador-lugares.png": {
-      "sha256": "224c45d7b2ba494dc3497185b68187ada303de5dccc1ec39b072756afb52ce45",
+      "sha256": "e64ec4add3f32560fe1ff37b3528b9301cecbd2eb9a1abd17827a77bae975c59",
       "section": "2.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "cabecera-panel.png": {
       "sha256": "d500810268656070f5fbd162d611178a67a187a83ffaf88f8ddd1793c0295594",
       "section": "2.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "calculos-geodesicos.png": {
-      "sha256": "2f00d4dd056462cd76e09c5915387f502130fcc9da99d410dad6718c38cc02fd",
+      "sha256": "a18c00d06da71d5ba834eea398c17e2999fdc31641d3233bea92331d76fd9b7e",
       "section": "2.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "capa-base-propia.png": {
       "sha256": "5b492188323f9a85529999bc8bee6446bd1aa11a2815bfc76cdec38d65c9f033",
       "section": "4.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "checkbox-indeterminado.png": {
       "sha256": "f4c70cdb34772173feb70cdd2cd22bd68b5d71557c507cd34b1ab18f364d135d",
       "section": "3.2",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "cobertura-radar-atributos.png": {
       "sha256": "aa1a099eec3356c283c6a8de445a2c211f27dd57045458521b4698b9e19b6007",
       "section": "7.20",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "cobertura-radar-estilo.png": {
-      "sha256": "348a730230d76007f6ed6e074e922c20b384d6f976bff281956decacec522335",
+      "sha256": "4c71c0385b912bfc46dfe5f8a325d50ab57a53a0734dd7631952e541fe9ba48a",
       "section": "7.20",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "cobertura-radar.png": {
-      "sha256": "28128962d124e7b95af567e61440b9126ea015d84617bdc0d3cddce0c4a86c92",
+      "sha256": "0b702c3d8de7bdeec85b9f04da8697717d7bf0f8738badcb84817358b6bc61f5",
       "section": "7.20",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "consulta-elevacion.png": {
-      "sha256": "ea17fb0cbb12986c80809d1692a801d5630c141cf9f1d46fab717defdb6d6616",
+      "sha256": "4c041640421cda3a127100dcd4bcc54aebdc943ee59b1a525ddd82a21c267d98",
       "section": "7.8",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "coordenadas-elevacion.png": {
       "sha256": "023b93487e767dabcbd2fde4190c9c1151b8e88d5890b2168319a1ec771e653e",
       "section": "7.8",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "copiar-origen.png": {
-      "sha256": "93c5dd4499a71f2995748935b3c018fa2e693b9eac8c171558603f9129efae0b",
+      "sha256": "c661fb9c0b1c732204c27d43b41ac3b7d81e48c35ce747ea46f1c0aad4327ae1",
       "section": "7.5",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "dibujar-poligono.png": {
-      "sha256": "f4f53d4b968967a5c8277afb1147cf99a396e6bb4b8f9bb55e639913af27bc0b",
+      "sha256": "d6ae2c64fde6c6fdab6633b7965c625022a5d4bfeee40725ef5e7f828f0cc371",
       "section": "7.3",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "duplicados.png": {
-      "sha256": "591ae04ec4ff93d2cffcc94ccac4ee0ea2d3763bcc17cbe6f8c30b796ebebac5",
+      "sha256": "74fec7dd05991b73c32f4e0e0a7244daf9f8b1068d435c376cf027b88bc0bed8",
       "section": "7.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "editar-varios.png": {
-      "sha256": "e702a704513110aa0039fd6d8f5b5ba7fd8ae271a95ae3cfdb7eb02a98abd702",
+      "sha256": "01dd83abfc6735b5c3c1c5b17c420cc643f5f168381de48d6e168a279d79d517",
       "section": "6.4",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "editor-puntos.png": {
-      "sha256": "1435d954191b7887bac88db142c871db08d042561e967268e3f96cf457142bf1",
+      "sha256": "6a0996afe8314890a49d4436bd8c85b3e2ab8e0ec1cc89eed30f365f17e706e7",
       "section": "6.2",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "elegir-nombre.png": {
-      "sha256": "f2ebd687548baa56bf343e73d860a77b4c26da484503817e3f8f1af76208c17a",
+      "sha256": "b1deae0d4cc392c732da01c3364d5bc7fbb6c15f89eaffe765ac07190851fb5f",
       "section": "7.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "estilo-atributo.png": {
-      "sha256": "e8dd35581deb75617ca50bee0a03b5d6596017df58ccbd6bcad57ace5f23d5d1",
+      "sha256": "dba76cb269d9c2b773fcfdf112559bc663744dbcae2814703718dcc0d1bbe127",
       "section": "7.15",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "estilo-marcador.png": {
-      "sha256": "71ede44856df251b25644c634b60a6ace57b0245fb770ed5e58694542575a240",
+      "sha256": "a7384b58c7fc516f9b2df44bbeca348daaad211fee39b16043e6ad7ef87ace42",
       "section": "6.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "estilo-medicion.png": {
-      "sha256": "7ec7bf1c5420c96a5ed6938634b2401c83b669bf2fb90e27a5f6c183facc48f2",
+      "sha256": "9ea8ec1291df95bdd3942f6053b5e477b8de3ca1f8b54b8ea6e3ee5a3490835d",
       "section": "6.3",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "estilo-poligono.png": {
-      "sha256": "fea95cdad8b4156d4e79dad076c123ee469f4fd2446059a55b6727bd83ffca2d",
+      "sha256": "75bc2242ac0ba8620a0bd98bab16386ba7a7c09c0786aa6cd1cccc95bd3e9253",
       "section": "6.2",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "etiquetas-html.png": {
-      "sha256": "04544e2116bf0d34a52709cc017decba8d82b43303332cf7c06cd80d9c7274fd",
+      "sha256": "92de042e38f78e7c6bca7b0416e0247d03fca89ac6319a2361695fcd6232d09e",
       "section": "7.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "ficha-pila.png": {
-      "sha256": "50f34c31b8b97b994e5942b003f6671540e66157748589f7e8313e50364a6f93",
+      "sha256": "45c4441077974d902a59785b0e087b83841e7ac97cafe4065e499de019f3d418",
       "section": "6.5",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "ficha-propiedades.png": {
-      "sha256": "385b386469c3f3eb6a521c2eb01790d08695615d70722883a4a9f649d5a08712",
+      "sha256": "2d81557d9e2400e94185d491e7ba1d99ddc1b22680cb560d47a444916a73a2fd",
       "section": "6.5",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "fila-seleccionada.png": {
-      "sha256": "31d0067dc6984e6ea223a7f282c0836769ebee871eed9cd338d13f3fda9ce0ea",
+      "sha256": "c44b08bd6c6e21b46b0d0abc1eea299b9bdba8618d16afab5ea15bc3ba514cd1",
       "section": "3.3",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "filtro-arbol-carpeta.png": {
       "sha256": "7bdbac960d4b07c5bcaa4215f720930ad4ed79b8bac16cd250ce99bf92e18315",
       "section": "2.3",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "filtro-arbol.png": {
-      "sha256": "0d759f210128c75da2aca0ced026c0ed93c5553accb408404b60be6960677311",
+      "sha256": "1296619c48a0996df78d40dd05e53408050fc7cac20a194b597177cca22a872d",
       "section": "2.3",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "itinerario.png": {
-      "sha256": "db69122a2a266cb762ee70fcdad26dfff129c113615f4f62aec16b5fa38db205",
+      "sha256": "ef35456394cf93cfc663da2f81e2ff2d42b3dc73167c1196ef1571adf487f2d0",
       "section": "7.18",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "leyenda-kml.png": {
-      "sha256": "840bb17e6d230e562482f5b0d3ffdb185bbab1cd086583bcafc1010cd2942630",
+      "sha256": "2b6deab4ea638a98ae3d274fabd2c6fd48d965699c43a50688e625d9b7f4ee10",
       "section": "7.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "mapa-girado.png": {
-      "sha256": "c36157bd3c2eb6b39d2036475c2238913e020d1d66995fc6738570278baefc4a",
+      "sha256": "adbfeb5d296f8c1e74862e8b1a908179997b823dd5c0146d246525fde99d8dc3",
       "section": "4.4",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "mapas-base-guardar.png": {
-      "sha256": "c0ed4337edc5fc7145cc2474a80f9b94c8c79105b99b684102a1c9e5ff6031fa",
+      "sha256": "386524e738222661c847e30d8f71bec8c1644cab2ac0d206ba481426bd3c8a4d",
       "section": "4.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "mapas-base.png": {
-      "sha256": "113929763c3fcf5285c4fc4991b62b859d87f04d0959e2f3bc2c477aa9a153cc",
+      "sha256": "e5a382ec882f00fa83fae87b822d0a3f27e49505565b172a14605c153a8dbd9b",
       "section": "4.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "medicion-mapa.png": {
-      "sha256": "3670cddef7e16f89d5feafb208e34f3c099cd62d54da053bdeb58e74a354df89",
+      "sha256": "e6f608f86cb7cf23d55740db340b01f6d1391d1b262759794d540cbd6d644190",
       "section": "7.2",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "menu-consultas.png": {
-      "sha256": "debd1747ac390afe004a2d44b01352d443a11f586e2578f46b44ca6430eeb5f9",
+      "sha256": "76b677983e45bc44971d25cb0fb73ce358e5858ed335bbd9f6efbda50261b875",
       "section": "5",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "menu-contextual-submenu.png": {
-      "sha256": "8f723fe87303fafe65c25f0b96c18c74774d24f7f8c19ed69c11f5b7bfc308b3",
+      "sha256": "6570918f1f9fb917ed88c1609cce128136911ac935ac688735d24a3edad8d1a4",
       "section": "5",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "menu-contextual.png": {
-      "sha256": "f8a5090209de9d9bde2fd3a8064ca1f0b0a66ee06860391e99943cb07aa4196e",
+      "sha256": "14b7eeab29f425f295e3c21fc8809f4d96f9020d9d038dc6c0dadd30e1a0b2bf",
       "section": "5",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "menu-copiar.png": {
-      "sha256": "6e56743d537e057ee41e134d7f0c1edc304f389e7cf3dbce31b7f0ea07d2754d",
+      "sha256": "9b78811ea10eb2f051edab1bd33143dbea569c7ed51f77e3b815da404fe9c172",
       "section": "5",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "menu-exportar.png": {
-      "sha256": "f290b27aafc98947f6a20aeda4b28394ed35cfba6bfdc1575e35128cbd05fff1",
+      "sha256": "02509d2700381fa53e10e2d50370b48ea76eab74c82907e7e86367eeadc18b67",
       "section": "7.6",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "menu-ruta-perfil.png": {
-      "sha256": "4bfce9e4e51862d2cd99aa3113c334ea8c3fdedc7a3b96bab59cdd1b5b701c78",
+      "sha256": "119533df970bd2df86e1458d2b6e9d9d1ddc6abe775c459436b180c0b63a7285",
       "section": "7.9",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "novedades.png": {
-      "sha256": "31769466c6970d2ce5ec1528f36c52f16049826d3a6e8e77ab9fcdf20421dae9",
+      "sha256": "b056252849272f887bf0cffcc47421727e68dd3a584b8c0936f6635cf18197dd",
       "section": "1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "ortofoto-cog.png": {
       "sha256": "a62fef4dfe38f057fef923a4382468e2fd8e5c88b251e90829e7391e4a914d7e",
@@ -292,160 +292,160 @@
       "externa": "Sentinel-2 de 362 MB: no se puede versionar ni regenerar"
     },
     "parcela-catastral.png": {
-      "sha256": "c5d8c68d325e654edd2fe5bc6cd6933904cdfc17284fd8190f01c568f60e35f2",
+      "sha256": "9d4d65586dbda76379ab5943d3f1059837eb3feecd0fdd79573401bf68ab1b89",
       "section": "7.12",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "parcela-ficha.png": {
       "sha256": "ba8ea9b4731e5619d5cd5bcc1449ceee70476d038148758acd980c2654e0c4bf",
       "section": "7.12",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "pegar-destino.png": {
       "sha256": "e42832e56e10afec1ade1150a6695be28001da95123d256e8d894e9fd6c6101a",
       "section": "7.5",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "perfil-obstaculos.png": {
       "sha256": "225254a442fe0b71d24401f8f0070cfdee57050e2bf7cc948e42f057d4acf489",
       "section": "7.9",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "perfil-ruta.png": {
       "sha256": "66df70e85e34ac779d5adde959b56830a8acbdd86e882c985a1bdd824cb6bd19",
       "section": "7.9",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "pie-panel.png": {
       "sha256": "cac13c3a93e91f9f2c18b34e8d98805e552f2f16d6e7f510c0478dfcd0d8c0e9",
       "section": "2.2",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "propiedades-ajustes.png": {
       "sha256": "eadf3ff0bc73477aacf526adf0969893576cc720f5d93060aa05543a1282ee7b",
       "section": "2.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "propiedades-fuentes.png": {
-      "sha256": "a64c05d4db01e54514aad13c668f9a84703f5f107b43bb95a35c02d627356a8b",
+      "sha256": "4c10a32f769cc427f5dc3dfff378e46098cb5450211279e3b864248d165aab94",
       "section": "2.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "propiedades-preferencias.png": {
-      "sha256": "64ea5bb09dd2bc001b830900daf3789a0981cd4915a5faaf8a4c097b30aa27ab",
+      "sha256": "bfa58de71d163494993b7e1bd3b996b4fff9b6422c6c6b1a1974619216bdd6c7",
       "section": "2.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "propiedades-restaurar.png": {
-      "sha256": "728c3009683fb1908956eb459baaa751886ba63451a554ef0678b7555f96bd5c",
+      "sha256": "f7ccd51afa26f8a9f5cb2b78fdd32b7936f3980d28b9766f72b8c97937e1faeb",
       "section": "2.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "registro-avisos.png": {
-      "sha256": "09a658cfaf141eb99a8ca8f4149c4ef8455d06dbce84ac81151f08c6c7058320",
+      "sha256": "16b652ec8451f019576eb118c7f42955e635adb1202587df4f3a9ea3cbd86459",
       "section": "2.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "restaurar-confirmar.png": {
       "sha256": "bccdbf7f1198b1bf2561fe776801d1529fb67f24a407b83657c684a4a46a5e41",
       "section": "2.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "seleccion-multiple.png": {
       "sha256": "a79cc1eeedc92e9f7d1fb48a445a20c1c44c4f011aa6bf87d3806179f2692d14",
       "section": "3.4",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "selector-iconos.png": {
-      "sha256": "884004ab97629464ea791f990a96fdf2ed037c4853482f55e47961a1b1700bb3",
+      "sha256": "0459e27afb643b42ff3a9acc17c6d39d2c820957c42526ef596155ebb6dc18cf",
       "section": "6.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "servicio-arcgis-atributos.png": {
-      "sha256": "ceee883cf168d9c249cb13f0059612a69df95877ebf1e6ec181c1400126c6a75",
+      "sha256": "de33581e2ec647ca9d0f4cf166d9e0f62e47dd62c38679b0b4aa965fd63ea99e",
       "section": "7.16",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "servicio-arcgis-datos.png": {
-      "sha256": "4ba1cdd0d07b9d017f45e37e5ac51eba1153d91191a1635611b675580ac15f2e",
+      "sha256": "98fc96245858018df6fa6a00662e50ddf8041d3c38e2352ea921926d787022d5",
       "section": "7.16",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "servicio-arcgis.png": {
-      "sha256": "9828259294e0a13b23007495cca6bbbcb1501257c41f73820af53db48c310757",
+      "sha256": "bd63eb0312fc7c96d4c80a8e4c20ad00cbb926837bed2017831a54b4f4c724ff",
       "section": "7.16",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "sin-conexion.png": {
       "sha256": "1f6dad7239e1f73facbf61b7955949c2a96953c6268712c0c98b4ddda4e8a4ac",
       "section": "7.11",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "tabla-atributos.png": {
       "sha256": "229260920ab07257037f673fe0e878f4a31f25908f15bc1f89c3c077c1449c05",
       "section": "7.15",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "tema-oscuro.png": {
-      "sha256": "85c95004a7e10416377b342406b3dd799d67c55a57e308dc48513ab48e792b2b",
+      "sha256": "f8e28ed0a25b951eef662507b5528e96cf679b8cbcde503eed87333f43c59ed4",
       "section": "2.1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "url-arcgis.png": {
       "sha256": "62d242a174a140ff07419f4d04f17925b76ae9f8b7923906cf2f5e949319249b",
       "section": "7.16",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "vista-3d-estrellas.png": {
-      "sha256": "7f3e7721d51e13935817c7737fb23043b771cedc21e61c7000fbbd32f74709cd",
+      "sha256": "d2b3b1e7938a33432c8596a903990bcc1243bcd33c07f538fafbf67b1ce8fb3e",
       "section": "7.19",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "vista-3d.png": {
-      "sha256": "1bd0b8ee6371c6e0bb6fea6b27083e443bcdf92cd2d83b0f6889aa0f19d94975",
+      "sha256": "8d6e8d4bda4e8dc56c44b02aefb1f422eb93878ef2c94f006a29c848ba6f835f",
       "section": "7.19",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "vista-general.png": {
-      "sha256": "14b432431e70b347169e971de57791b8f401602b40178244d51a1d11d5ddbef2",
+      "sha256": "3480267e0bed1aabe2e0071f31326091ec41bf9eca1d57b82bd8bfff3fa327ac",
       "section": "1",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "wikipedia-ficha.png": {
-      "sha256": "355807fd70b6501759e87eeb0a52d2c5808a3538b7001c7a7cde25b1d6758298",
+      "sha256": "8eed88adc9d7ab3d70f11e67012c49fed6f82c19d7fc577a808bd772d6525d68",
       "section": "7.17",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     },
     "wikipedia.png": {
-      "sha256": "9dcc58b1add7a0ccaa08dcce546e886bf80dc263739c8939c9bfd4c9a65a1a47",
+      "sha256": "17b12225d50dec2f178ce04c6a21cb950bb4c066f243387c111e549e9f61cf7d",
       "section": "7.17",
-      "version": "3.2.0",
-      "build": "202612200432"
+      "version": "3.3.0",
+      "build": "202612210027"
     }
   }
 }
