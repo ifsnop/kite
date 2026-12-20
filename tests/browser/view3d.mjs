@@ -15,6 +15,7 @@
 import zlib from "node:zlib";
 import { chromium } from "playwright";
 import { launchOptions, serve, openApp, reporter, READABLE } from "./_browser.mjs";
+import { ignFakes, IGN_ROUTE } from "./_fakes.mjs";
 
 const { ok, done } = reporter("BROWSER VIEW 3D TESTS OK");
 const GROUND = 1000;
@@ -80,6 +81,8 @@ await ctx.route(/tile\.openstreetmap\.org/, route => route.fulfill({ status: 200
 await ctx.route(/elevation-tiles-prod/, route => route.fulfill({ status: 200, contentType: "image/png",
   headers: { "Access-Control-Allow-Origin": "*" }, body: tile }));
 
+/* The terrain of these tests is the flat AWS tile; the IGN has its own block below */
+await page.evaluate(() => { elevSources.mdt = null; });
 await page.evaluate(async k => { await handleDroppedFiles([new File([k], "vuelo.kml")]); }, KML);
 await page.evaluate(() => map.setView([40.40, -3.72], 13, { animate: false }));
 const view2d = () => page.evaluate(() => ({ c: map.getCenter(), z: map.getZoom(), b: map.getBearing() }));
@@ -329,13 +332,76 @@ ok(noon.top[2] > noon.top[0] + 25 && midnight.top.every(c => c < 40) && midnight
 const lowSun = await (async () => { await setSky("real", "2026-06-21T18:20:00Z", 280); return skyPixels(); })();
 ok(lowSun.top[2] > 80, "low sun: still a lit sky: " + lowSun.top);
 
+/* ---------- Pointing at a star: its name, its constellation and the lines of the figure ----------
+   A night with the clock fixed; the suite looks for a star with a constellation that is
+   inside the strip of sky (past the 3D bar and the buttons) and points at it.          */
+await setSky("night", "2026-12-16T21:30:00Z", 140);
+const findStar = () => page.evaluate(() => {
+  const s = view3d.sky, cv = s.canvas, r = cv.getBoundingClientRect();
+  view3dSkyDraw();
+  for (let bearing = 0; bearing < 360; bearing += 10) {
+    view3d.gl.jumpTo({ bearing, pitch: 80 });
+    view3dSkyDraw();
+    const w = cv.clientWidth, h = cv.clientHeight;
+    const basis = skyCameraBasis(view3d.gl.getBearing(), view3d.gl.getPitch()), tan = Math.tan(skyFovDeg(view3d.gl) * SKY_RAD / 2);
+    for (let i = 0; i < s.r.stars.n; i++) {
+      const info = skyParseInfo(SKY_STARS.info[i]);
+      if (!info.con) continue;
+      const v = [s.r.vectors[i * 3], s.r.vectors[i * 3 + 1], s.r.vectors[i * 3 + 2]];
+      if (v[2] < 0.08) continue;
+      const n = skyProject(v, basis, tan, w / h);
+      if (!n) continue;
+      const x = (n[0] + 1) / 2 * w, y = (1 - n[1]) / 2 * h;
+      if (!(x > 120 && x < w - 100 && y > 70 && y < h * 0.2)) continue;
+      /* a layer under the pointer has the tip to itself (the same test as the hover's) */
+      const box = [[x + 3 - VIEW3D_HIT_PX, y + 2 - VIEW3D_HIT_PX], [x + 3 + VIEW3D_HIT_PX, y + 2 + VIEW3D_HIT_PX]];
+      const layer = view3d.overlay.pickObject({ x: x + 3, y: y + 2, radius: VIEW3D_HIT_PX })
+        || (view3d.gl.getLayer("drape-fill") && view3d.gl.queryRenderedFeatures(box, { layers: ["drape-point", "drape-line", "drape-fill"] })[0]);
+      if (!layer) return { i, bearing, x: r.left + x, y: r.top + y, info };
+    }
+  }
+  return null;
+});
+const star = await findStar();
+ok(star, "there is a star with a constellation in the strip of sky: " + JSON.stringify(star));
+const lumSum = () => page.evaluate(() => {
+  view3dSkyDraw();
+  const { gl } = view3d.sky.r, c = view3d.sky.canvas, W = c.width, H = c.height, px = new Uint8Array(W * H * 4);
+  gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  let sum = 0;
+  for (let y = 0; y < Math.floor(H * 0.2); y++) for (let x = 0; x < W; x++) { const i = ((H - 1 - y) * W + x) * 4; sum += px[i] + px[i + 1] + px[i + 2]; }
+  return sum;
+});
+await page.mouse.move(100, 400); /* off the map (the tree): nothing */
+await page.mouse.move(star.x + 3, star.y + 2);
+await page.waitForFunction(() => !document.getElementById("map3d-tip").hidden, null, { timeout: 10000 });
+const tip = await page.evaluate(() => ({ text: document.getElementById("map3d-tip").textContent, star: document.getElementById("map3d-tip").classList.contains("star"),
+  hover: view3d.sky.hover && { ...view3d.sky.hover }, lines: view3d.sky.lineCount }));
+const conName = await page.evaluate(c => SKY_CONSTELLATIONS[c].es, star.info.con);
+ok(tip.star && tip.text.includes(star.info.designation) && (!star.info.proper || tip.text.includes(star.info.proper)), "the tip names the star: " + JSON.stringify(tip.text));
+ok(tip.text.includes("Constelación " + conName) && /magnitud -?\d\.\d/.test(tip.text), "…and its constellation and magnitude: " + JSON.stringify(tip.text));
+ok(tip.hover && tip.hover.index === star.i && tip.hover.con === star.info.con && tip.lines > 0, "the star and its constellation are marked, with lines: " + JSON.stringify(tip));
+const withLines = await lumSum();
+await page.mouse.move(100, 400); /* off the map */
+await page.waitForFunction(() => document.getElementById("map3d-tip").hidden, null, { timeout: 10000 });
+ok(await page.evaluate(() => !view3d.sky.hover && !view3d.sky.lineCount), "moving off the star clears the marks");
+const without = await lumSum();
+ok(withLines > without, `the lines and the marked star light up the sky: ${withLines} against ${without}`);
+/* By day there are no stars to point at */
+await setSky("day", "2026-12-16T21:30:00Z", star.bearing);
+await page.mouse.move(star.x + 3, star.y + 2);
+await page.mouse.move(star.x + 4, star.y + 2);
+await page.waitForTimeout(400);
+ok(await page.evaluate(() => document.getElementById("map3d-tip").hidden && !view3d.sky.hover), "by day nothing is offered under the pointer");
+await page.mouse.move(100, 400); /* off the map */
+
 /* Leaving takes the sky down with it, and entering again makes ONE */
 await page.keyboard.press("Shift+Digit3");
 ok(await page.evaluate(() => !view3d && !document.getElementById("map3d-sky-canvas")), "leaving removes the sky canvas");
 await page.keyboard.press("Shift+Digit3");
 await ready();
-ok(await page.evaluate(() => document.querySelectorAll("#map3d-sky-canvas").length === 1 && document.getElementById("map3d-sky").value === "real"),
-  "entering again: one sky canvas and the choice remembered (real time)");
+ok(await page.evaluate(() => document.querySelectorAll("#map3d-sky-canvas").length === 1 && document.getElementById("map3d-sky").value === "day"),
+  "entering again: one sky canvas and the last choice remembered (day)");
 /* A browser without WebGL for the sky: the 3D view still works, black behind, no error */
 await page.keyboard.press("Shift+Digit3");
 await page.evaluate(() => {
@@ -352,6 +418,85 @@ await page.keyboard.press("Shift+Digit3");
 const csp = await page.evaluate(() => window.__csp);
 ok(csp.every(v => v === "script-src ← wasm-eval"), "no CSP violation but the wasm probe: " + csp);
 ok(errors.length === 0, "no errors: " + errors.join(" | "));
+
+/* ===== Terrain from the IGN MDT, by zoom, with AWS as the fallback ===== */
+const fake = ignFakes();
+let ignMode = "ok"; /* ok | fail (a refusal that is not retried) | extent (outside the coverage) */
+await ctx.route(IGN_ROUTE, route => {
+  if (ignMode === "fail" && route.request().url().includes("GetCoverage")) {
+    return route.fulfill({ status: 400, contentType: "text/html", body: "<h1>refused</h1>" });
+  }
+  if (ignMode === "extent" && route.request().url().includes("GetCoverage")) {
+    return route.fulfill({ status: 400, contentType: "text/xml", body: `<?xml version="1.0"?><ows:ExceptionReport xmlns:ows="http://www.opengis.net/ows/2.0">`
+      + `<ows:Exception exceptionCode="ExtentError"><ows:ExceptionText>out</ows:ExceptionText></ows:Exception></ows:ExceptionReport>` });
+  }
+  return fake.handler(route);
+});
+await ctx.route(/elevation-tiles-prod/, route => route.fulfill({ status: 200, contentType: "image/png",
+  headers: { "Access-Control-Allow-Origin": "*" }, body: tile }));
+fake.terrain = () => 1700; /* a height no other terrain in these tests has */
+const covs = () => fake.seen.filter(q => q.request === "GetCoverage").map(q => q.params.get("coverageId"));
+const settled = () => page.waitForFunction(() => view3d && view3d.gl.loaded() && view3d.gl.areTilesLoaded(), null, { timeout: 60000 });
+async function openIgn(cap, zoom, mode = "ok", heights) {
+  ignMode = mode;
+  fake.seen.length = 0;
+  if (heights) fake.terrain = heights;
+  await page.evaluate(([c, z]) => {
+    elevSources.mdt = c; demTiles.clear(); msgLog.length = 0;
+    map.setView([40.40, -3.72], z, { animate: false });
+  }, [cap, zoom]);
+  await page.keyboard.press("Shift+Digit3");
+  await ready();
+  await settled();
+  const out = await page.evaluate(() => ({ h: view3d.gl.queryTerrainElevation([-3.72, 40.40]), z: Math.round(view3d.gl.getZoom()),
+    said: msgLog.some(m => m.text.includes("Terreno 3D")), credit: document.getElementById("map3d").innerText }));
+  return out;
+}
+const closeIgn = () => page.keyboard.press("Shift+Digit3");
+
+let r = await openIgn("ign-mdt05", 13);
+ok(Math.abs(r.h - 1700) < 2, "the relief is the one the IGN returned (1700 m), not the AWS tile: " + r.h);
+ok(covs().some(c => /_25$/.test(c)), "at zoom " + r.z + " the MDT25 is used (the nearer tiles of a tilted view may be finer): " + [...new Set(covs())]);
+const asks = fake.seen.filter(q => q.request === "GetCoverage").map(q => q.params.get("coverageId") + q.params.getAll("subset").join(""));
+ok(new Set(asks).size === asks.length, "one request per tile although terrain and hillshade both ask for it (" + asks.length + ")");
+const one = fake.seen.find(q => q.request === "GetCoverage").params;
+ok(one.get("scaleSize") === "x(256),y(256)" && /3857/.test(one.get("subsettingCrs")), "the box goes in Web Mercator resampled to 256 x 256: " + one.get("scaleSize"));
+ok(await page.evaluate(() => view3d.gl.getMaxPitch() === 88 && (view3d.gl.jumpTo({ pitch: 88 }), Math.abs(view3d.gl.getPitch() - 88) < 0.01)),
+  "the camera can tilt to 88 degrees");
+ok(/IGN/.test(await page.evaluate(() => document.querySelector("#map3d .maplibregl-ctrl-attrib").innerText)), "the IGN is credited on the map");
+await closeIgn();
+
+r = await openIgn("ign-mdt05", 16);
+ok(covs().some(c => /_5$/.test(c)), "zoomed in, the MDT05 is asked: " + [...new Set(covs())]);
+await closeIgn();
+
+r = await openIgn("ign-mdt25", 16);
+ok(covs().length > 0 && covs().every(c => /_(25|200)$/.test(c)), "zoomed in with the MDT25 chosen, the MDT05 is never asked: " + [...new Set(covs())]);
+await closeIgn();
+
+r = await openIgn("ign-mdt200", 16);
+ok(covs().length > 0 && covs().every(c => /_200$/.test(c)), "the MDT chosen in Propiedades is the finest allowed (MDT200): " + [...new Set(covs())]);
+ok(Math.abs(r.h - 1700) < 2, "and its relief is used: " + r.h);
+await closeIgn();
+
+r = await openIgn(null, 13);
+ok(covs().length === 0 && Math.abs(r.h - GROUND) < 2, "with «Ninguna» the IGN is not asked and the AWS terrain remains: " + r.h);
+await closeIgn();
+
+r = await openIgn("ign-mdt05", 13, "fail");
+ok(Math.abs(r.h - GROUND) < 2, "a refusal of the IGN falls back to the AWS tile (no hole): " + r.h);
+ok(r.said && await page.evaluate(() => msgLog.filter(m => m.text.includes("Terreno 3D")).length === 1), "and it says so, once");
+await closeIgn();
+
+r = await openIgn("ign-mdt05", 13, "extent");
+ok(Math.abs(r.h - GROUND) < 2 && !r.said, "outside the coverage it is the AWS tile, without a warning: " + r.h);
+await closeIgn();
+
+r = await openIgn("ign-mdt05", 13, "ok", () => 0);
+ok(Math.abs(r.h - GROUND) < 2, "cells the IGN fills with zeros (Portugal, the sea) take the AWS land height: " + r.h);
+await closeIgn();
+fake.terrain = null;
+await page.evaluate(() => { elevSources.mdt = null; demTiles.clear(); });
 
 /* Every tile failing (no network): the layers are still drawn, and it says why */
 await ctx.unroute(/tile\.openstreetmap\.org/);

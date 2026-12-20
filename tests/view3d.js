@@ -133,7 +133,7 @@ ok(!kml.kmlExtrude(el("<Polygon><x><extrude>1</extrude></x></Polygon>")), "only 
 
 /* ---------- 6. The sky: sun, moon, stars, camera (76-view3d-sky.js, the pure part) ---------- */
 const skySrc = between("const SKY_STARS", "/* ================= Sky of the 3D view") + "\n" + between("/* sky:pure begin */", "/* sky:pure end */");
-const sky = new Function("atob", skySrc + "\nreturn { SKY_STARS, skyPalette, skyBodyEnu, skyState, skyGmstDeg, skyDecodeStars, skyStarVectors,"
+const sky = new Function("atob", skySrc + "\nreturn { SKY_STARS, SKY_CONSTELLATIONS, skyParseInfo, skyConstellationVectors, skyPickStar, skyPalette, skyBodyEnu, skyState, skyGmstDeg, skyDecodeStars, skyStarVectors,"
   + " skyStarColor, skyStarLook, skyCameraBasis, skyProject, skyHorizonY, skyElevation };")(atob);
 const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m}: ${a} vs ${b}`);
 const deg = Math.PI / 180;
@@ -236,10 +236,117 @@ ok(sky.skyHorizonY(60, 36.87) < 0, "the default pitch of 60 does not show the sk
 const onHorizon = sky.skyProject([cam.fwd[0], cam.fwd[1], 0].map((x, i, a) => x / Math.hypot(a[0], a[1])), cam, tanH, 1.6);
 near((1 - onHorizon[1]) / 2, sky.skyHorizonY(80, 36.87), 1e-9, "the horizon line on the screen is where skyHorizonY says");
 
+/* Names, designations and constellations of the stars, and the lines of the constellations */
+const SC = sky.SKY_CONSTELLATIONS, infos = sky.SKY_STARS.info.map(sky.skyParseInfo);
+ok(infos.length === sky.SKY_STARS.count, "one info per star: " + infos.length);
+same(infos[0], { proper: "Sirius", designation: "α CMa", con: "CMa" }, "the first star is Sirius, α Canis Majoris");
+const betel = infos.findIndex(i => i.proper === "Betelgeuse");
+ok(betel >= 0 && infos[betel].designation === "α Ori" && infos[betel].con === "Ori", "Betelgeuse: α Ori, in Orion");
+ok(infos.filter(i => i.proper).length > 350, "hundreds of stars have a proper name: " + infos.filter(i => i.proper).length);
+ok(infos.every(i => i.designation && (i.con === "" || SC[i.con])), "every star has a designation and its constellation exists");
+ok(infos.filter(i => i.con).length > cat.n * 0.85, "most stars know their constellation: " + infos.filter(i => i.con).length);
+ok(infos.filter(i => i.designation.startsWith("HR ")).every(i => !/[α-ω]/.test(i.designation)), "HR is only the fallback");
+ok(Object.keys(SC).length === 88, "the 88 constellations: " + Object.keys(SC).length);
+ok(Object.values(SC).every(c => c.es && c.en && c.lines.length && c.lines.every(l => l.length >= 2 && l.every(([ra, dec]) => ra >= 0 && ra < 360 && dec >= -90 && dec <= 90))),
+  "each one has its names in both languages and lines with sound coordinates");
+ok(SC.Ori.es === "Orión" && SC.Ori.en === "Orion" && SC.UMa.es === "Osa Mayor" && !/[\u2000-\u200a]/.test(SC.CMa.es), "names, with ordinary spaces");
+/* The lines meet the stars: Betelgeuse is a vertex of Orion's figure */
+const bRa = cat.ra[betel] / deg, bDec = cat.dec[betel] / deg;
+ok(SC.Ori.lines.some(l => l.some(([ra, dec]) => Math.hypot((ra - bRa) * Math.cos(bDec * deg), dec - bDec) < 0.1)), "Betelgeuse is on a line of Orion");
+const segs = SC.Ori.lines.reduce((n, l) => n + l.length - 1, 0);
+const vecs = sky.skyConstellationVectors(SC.Ori.lines, 40, -3.7, date);
+ok(vecs.length === segs * 2 * 3, "two directions per segment: " + vecs.length);
+ok(Array.from({ length: vecs.length / 3 }, (_, i) => Math.hypot(vecs[i * 3], vecs[i * 3 + 1], vecs[i * 3 + 2])).every(n => Math.abs(n - 1) < 1e-5), "all unit vectors");
+
+/* The star under a pixel */
+const pc = sky.skyCameraBasis(20, 80), pw = 800, ph = 400, ptan = Math.tan(36.87 * deg / 2);
+const dirAt = (basis, a) => basis.fwd.map((x, i) => x * Math.cos(a * deg) + basis.up[i] * Math.sin(a * deg)); /* a degrees above the view axis */
+const star1 = Float32Array.from(dirAt(pc, 15)); /* 5 degrees above the horizon at pitch 80 */
+const pixel = sky.skyProject(Array.from(star1), pc, ptan, pw / ph), px = (pixel[0] + 1) / 2 * pw, py = (1 - pixel[1]) / 2 * ph;
+ok(star1[2] > 0.05 && py > 0 && py < ph, "the test star is above the horizon and on the screen");
+ok(sky.skyPickStar(star1, 1, pc, ptan, pw / ph, pw, ph, px, py, 12) === 0, "the pointer on it picks it");
+ok(sky.skyPickStar(star1, 1, pc, ptan, pw / ph, pw, ph, px + 8, py - 6, 12) === 0, "…and 10 pixels away still");
+ok(sky.skyPickStar(star1, 1, pc, ptan, pw / ph, pw, ph, px + 13, py, 12) === -1, "…but not 13 away");
+const low = Float32Array.from(dirAt(pc, 5)); /* below the horizon */
+const lowPx = sky.skyProject(Array.from(low), pc, ptan, pw / ph);
+ok(low[2] < 0.05 && sky.skyPickStar(low, 1, pc, ptan, pw / ph, pw, ph, (lowPx[0] + 1) / 2 * pw, (1 - lowPx[1]) / 2 * ph, 12) === -1, "a star under the horizon is not offered");
+ok(sky.skyPickStar(Float32Array.from(star1.map(x => -x)), 1, pc, ptan, pw / ph, pw, ph, px, py, 12) === -1, "nor one behind the camera");
+const pair = Float32Array.from([...dirAt(pc, 15), ...dirAt(pc, 15.4)]);
+ok(sky.skyPickStar(pair, 2, pc, ptan, pw / ph, pw, ph, px, py - 8, 12) === 1, "of two, the nearer to the pointer");
+
 /* Colour and size of a star */
 ok(sky.skyStarColor(-0.3)[2] > sky.skyStarColor(-0.3)[0] && sky.skyStarColor(1.6)[0] > sky.skyStarColor(1.6)[2], "hot stars are bluish, cool ones orange");
 ok(sky.skyStarLook(-1.4).size > sky.skyStarLook(3).size && sky.skyStarLook(3).size > sky.skyStarLook(5.2).size, "the brighter, the bigger");
 ok(sky.skyStarLook(-1.4).brightness <= 1 && sky.skyStarLook(5.2).brightness > 0.2, "brightness within the range");
+
+/* ---------- 7. The terrain: IGN model by zoom, Terrarium encoding, filling (77-view3d-dem.js, the pure part) ---------- */
+const dem = new Function(between("/* dem:pure begin */", "/* dem:pure end */")
+  + "\nreturn { view3dDemModel, demPixelMeters, demEncode, demDecode, demGridHeights, demFill, demHasZeros, demToRgba, demFromRgba, demParseUrl, demCacheSet };")();
+
+/* At 40 N a zoom-N pixel is 156543 * cos(40) / 2^N m: 457 (z8), 228 (z9), 114 (z10), 57 (z11), 29 (z12), 14 (z13) */
+near(dem.demPixelMeters(12, 40), 29.3, 0.3, "ground size of a pixel at z12, 40 N");
+ok(dem.view3dDemModel(9, 40, "ign-mdt05") === "ign-mdt200", "z9 (228 m a pixel): the MDT200");
+ok(dem.view3dDemModel(10, 40, "ign-mdt05") === "ign-mdt25", "z10 (114 m): the MDT25, the 200 m cells would blur it");
+ok(dem.view3dDemModel(12, 40, "ign-mdt05") === "ign-mdt25", "z12 (29 m): the MDT25");
+ok(dem.view3dDemModel(13, 40, "ign-mdt05") === "ign-mdt05", "z13 (14.6 m): the MDT05, a 25 m cell is coarser than the pixel");
+ok(dem.view3dDemModel(14, 40, "ign-mdt05") === "ign-mdt05", "z14 (7 m): the MDT05");
+ok(dem.view3dDemModel(14, 40, "ign-mdt25") === "ign-mdt25", "the chosen MDT is the finest allowed (MDT25)");
+ok(dem.view3dDemModel(14, 40, "ign-mdt200") === "ign-mdt200" && dem.view3dDemModel(11, 40, "ign-mdt200") === "ign-mdt200", "even the MDT200 alone serves any zoom");
+ok(dem.view3dDemModel(12, 40, null) === null, "«Ninguna»: AWS");
+ok(dem.view3dDemModel(12, 40, "copernicus-glo30") === null && dem.view3dDemModel(12, 40, "ign-mds") === null, "a source that is not an IGN MDT: AWS");
+ok(dem.view3dDemModel(8, 40, "ign-mdt05") === null && dem.view3dDemModel(3, 40, "ign-mdt05") === null, "too far out (hundreds of km per tile): AWS");
+ok(dem.view3dDemModel(12, 28, "ign-mdt05") === "ign-mdt25" && dem.view3dDemModel(12, 60, "ign-mdt05") === "ign-mdt05", "latitude counts: at 60 N a z12 pixel is 19 m, so the MDT05 (the MDT25 at 28 N, 34 m)");
+
+/* Terrarium: h = R*256 + G + B/256 - 32768 */
+for (const h of [0, -1.5, 0.004, 1000, 2428.37, 8848.86, -430.25, 12000]) {
+  const [r, g, b] = dem.demEncode(h);
+  ok(r >= 0 && r <= 255 && g >= 0 && g <= 255 && b >= 0 && b <= 255, "bytes in range for " + h);
+  near(dem.demDecode(r, g, b), h, 1 / 256 + 1e-9, "round trip of " + h);
+}
+ok(dem.demEncode(-40000).every(v => v === 0), "below the range clamps to the lowest value");
+ok(dem.demEncode(1e6)[0] === 255, "above the range clamps to the highest");
+ok(dem.demEncode(0).join() === "128,0,0", "sea level is 128,0,0 as in the AWS tiles");
+
+/* A grid as the WCS client returns it: rows north to south, `null` = no data */
+const box = { x0: 0, y0: 0, x1: 4, y1: 4 }; /* a 4 x 4 m tile, drawn at 4 x 4 pixels */
+const grid = { cols: 4, rows: 4, cellX: 1, cellY: 1, xll: 0, yll: 0,
+  values: [[10, 11, 12, 13], [20, 21, 22, 23], [30, 31, null, 33], [40, 41, 42, 43]] };
+let hs = dem.demGridHeights(grid, box, 4);
+ok(hs[0] === 10 && hs[3] === 13 && hs[4] === 20 && hs[15] === 43, "row 0 is the north edge: " + Array.from(hs).join());
+ok(Number.isNaN(hs[10]), "a null cell is unknown (NaN)");
+hs = dem.demGridHeights(grid, box, 2); /* a coarser tile samples the centre of each pixel: (1,1),(3,1),(1,3),(3,3) */
+ok(hs.length === 4 && Array.from(hs).join() === "21,23,41,43", "a smaller tile samples the cell under each pixel centre (a centre on a cell corner takes the cell to its south-east): " + Array.from(hs));
+const wider = dem.demGridHeights({ ...grid, xll: 2 }, box, 4); /* the grid starts half way through the tile */
+ok(Number.isNaN(wider[0]) && wider[2] === 10, "what the grid does not cover stays unknown");
+ok(dem.demGridHeights(null, box, 4).every(Number.isNaN) && dem.demGridHeights({ ...grid, cellX: 0 }, box, 4).every(Number.isNaN), "no grid or a bad one: all unknown");
+
+/* Filling what the IGN does not know with the AWS tile */
+const ign = Float32Array.from([100, 0, 0, NaN, 0]);
+const aws = Float32Array.from([90, 500, 0.5, 700, NaN]);
+ok(dem.demHasZeros(ign) && !dem.demHasZeros(Float32Array.from([1, 2])), "it knows when there is something to fill");
+const filled = dem.demFill(ign, aws);
+ok(ign[0] === 100, "a real IGN height is never touched");
+ok(ign[1] === 500, "a zero where AWS says land takes its height");
+ok(ign[2] === 0, "a zero where AWS says sea (<= 1 m) stays at sea level");
+ok(ign[3] === 700, "an unknown cell takes the AWS height");
+ok(ign[4] === 0 && filled === 2, "no AWS value: zero; counted " + filled);
+const lone = Float32Array.from([5, NaN, 0]);
+dem.demFill(lone, null);
+ok(lone[0] === 5 && lone[1] === 0 && lone[2] === 0, "without an AWS tile unknowns become 0 and the rest stays");
+
+/* Heights <-> the RGBA bytes of a tile */
+const back = dem.demFromRgba(dem.demToRgba(Float32Array.from([0, 1234.5, -20, NaN])));
+ok(Math.abs(back[1] - 1234.5) < 0.01 && Math.abs(back[2] + 20) < 0.01 && back[3] === 0 && dem.demToRgba(Float32Array.from([1]))[3] === 255, "RGBA round trip, opaque, NaN as 0");
+
+/* The URL MapLibre asks for and the cache */
+ok(JSON.stringify(dem.demParseUrl("kitedem://12/2002/1538")) === '{"z":12,"x":2002,"y":1538}', "tile address parsed");
+ok(dem.demParseUrl("https://x/1/2/3") === null && dem.demParseUrl("kitedem://a/b/c") === null, "anything else is refused");
+const cache = new Map();
+for (let i = 0; i < 5; i++) dem.demCacheSet(cache, "k" + i, i, 3);
+ok(cache.size === 3 && !cache.has("k0") && cache.has("k4"), "the cache keeps the most recent ones");
+dem.demCacheSet(cache, "k2", 9, 3);
+dem.demCacheSet(cache, "k5", 5, 3);
+ok(cache.has("k2") && !cache.has("k3"), "using a tile again keeps it young");
 
 if (failed) { console.error(`${failed} comprobación(es) fallidas`); process.exit(1); }
 console.log("VIEW 3D TESTS OK");

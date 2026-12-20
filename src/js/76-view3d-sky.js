@@ -10,6 +10,10 @@
    `sublunarPoint`); the stars, from the generated 75-stars-data.js. The
    selector of the 3D bar forces day or night, or follows the clock.
 
+   By night the pointer identifies a star (its name, its constellation and its
+   magnitude, in the tip of 72-view3d.js) and the lines of its constellation
+   are drawn while it is over it.
+
    Layout: a PURE core (between the two markers, probed in Node by
    tests/view3d.js: palettes, sidereal time, star positions, camera basis)
    and the WebGL part, which needs a browser. No DOM at load time.          */
@@ -155,7 +159,7 @@ function skyStarColor(bv) {
 /* Size in pixels and brightness (0..1) of a star of that magnitude */
 function skyStarLook(mag) {
   const b = skyClamp((5.4 - mag) / 6.4);
-  return { size: 2.6 + 3.2 * b, brightness: 0.6 + 0.4 * b };
+  return { size: 4.6 + 5.4 * b, brightness: 1 };
 }
 
 /* Orthonormal basis of the camera in (east, north, up) from MapLibre's bearing
@@ -186,12 +190,49 @@ function skyHorizonY(pitchDeg, fovDeg) {
   const tanH = Math.tan(fovDeg * SKY_RAD / 2), up = Math.tan((90 - pitchDeg) * SKY_RAD);
   return 0.5 - up / tanH / 2;
 }
+/* "proper name|designation|constellation" (see fetch-stars.js) */
+function skyParseInfo(text) {
+  const [proper = "", designation = "", con = ""] = String(text).split("|");
+  return { proper, designation, con };
+}
+
+/* The line segments of a constellation as pairs of directions (east, north, up)
+   for the instant and the place, ready for gl.LINES: [a0, a1, a1, a2, ...] per
+   polyline. Lines of the catalogue are RA/Dec in degrees.                    */
+function skyConstellationVectors(lines, lat, lng, date) {
+  const ra = [], dec = [];
+  for (const line of lines) {
+    for (let k = 0; k + 1 < line.length; k++) {
+      ra.push(line[k][0] * SKY_RAD, line[k + 1][0] * SKY_RAD);
+      dec.push(line[k][1] * SKY_RAD, line[k + 1][1] * SKY_RAD);
+    }
+  }
+  return skyStarVectors({ n: ra.length, ra: Float32Array.from(ra), dec: Float32Array.from(dec) }, lat, lng, date);
+}
+
+/* The star under a pixel: the nearest one within `radius` pixels, among those
+   above the horizon (a star that the air dims out is not offered, nor one
+   outside the screen). `vectors` are the star directions of skyStarVectors;
+   -1 if there is none.                                                      */
+const SKY_PICK_MIN_UP = 0.05;
+function skyPickStar(vectors, n, basis, tanHalf, aspect, w, h, px, py, radius) {
+  let best = -1, bestD = radius;
+  for (let i = 0; i < n; i++) {
+    if (vectors[i * 3 + 2] < SKY_PICK_MIN_UP) continue;
+    const ndc = skyProject([vectors[i * 3], vectors[i * 3 + 1], vectors[i * 3 + 2]], basis, tanHalf, aspect);
+    if (!ndc) continue;
+    const d = Math.hypot((ndc[0] + 1) / 2 * w - px, (1 - ndc[1]) / 2 * h - py);
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  return best;
+}
 /* sky:pure end */
 
 /* ---------- The painting (WebGL) ---------- */
 
 const SKY_CLOUD_COVER = 0.5;       /* 0..1: how much of the sky the clouds take */
 const SKY_CLOUD_WIND = 0.02;       /* pattern units per second */
+const SKY_PICK_RADIUS_PX = 12;    /* how close the pointer has to be to a star to name it */
 const SKY_STATE_MS = 5000;         /* the sky is worked out again at most this often */
 const SKY_SHADER_PRECISION = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -266,22 +307,38 @@ void main() {
 /* The stars: one point each, placed by the same camera as the sky. */
 const SKY_STAR_VERT = `
 attribute vec3 aDir; attribute vec4 aInfo;
-uniform vec3 uRight, uUp, uFwd; uniform vec2 uTan; uniform float uAlpha;
+uniform vec3 uRight, uUp, uFwd; uniform vec2 uTan; uniform float uAlpha, uBoost;
 varying vec3 vColor;
 void main() {
   float z = dot(aDir, uFwd);
   float fade = smoothstep(0.0, 0.12, aDir.z) * uAlpha; /* near the horizon the air dims them */
   if (z <= 0.0 || fade <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; vColor = vec3(0.0); return; }
   gl_Position = vec4(dot(aDir, uRight) / z / uTan.x, dot(aDir, uUp) / z / uTan.y, 0.0, 1.0);
-  gl_PointSize = aInfo.w;
+  gl_PointSize = aInfo.w + uBoost;
   vColor = aInfo.rgb * fade;
 }`;
 const SKY_STAR_FRAG = SKY_SHADER_PRECISION + `
 varying vec3 vColor;
 void main() {
   float r = length(gl_PointCoord - 0.5) * 2.0;
-  gl_FragColor = vec4(vColor * smoothstep(1.0, 0.2, r), 1.0);
+  /* A bright core with a soft halo; the sum saturates, so the brightest stars burn white */
+  float k = exp(-r * r * 2.6) * 2.2 * step(r, 1.0);
+  gl_FragColor = vec4(vColor * k, 1.0);
 }`;
+
+/* The lines of a constellation: the same camera; w = depth, so the GPU clips what
+   is behind it; the part under the horizon fades out.                      */
+const SKY_LINE_VERT = `
+attribute vec3 aDir;
+uniform vec3 uRight, uUp, uFwd; uniform vec2 uTan;
+varying float vUp;
+void main() {
+  vUp = aDir.z;
+  gl_Position = vec4(dot(aDir, uRight) / uTan.x, dot(aDir, uUp) / uTan.y, 0.0, dot(aDir, uFwd));
+}`;
+const SKY_LINE_FRAG = SKY_SHADER_PRECISION + `
+varying float vUp;
+void main() { gl_FragColor = vec4(0.55, 0.72, 1.0, 0.7 * smoothstep(0.0, 0.05, vUp)); }`;
 
 /* The clock the sky reads: tests and the manual's pictures replace it */
 let view3dSkyClock = () => new Date();
@@ -313,6 +370,7 @@ function skyCreateRenderer(canvas) {
     if (!view3dStars) view3dStars = skyDecodeStars(SKY_STARS);
     const stars = view3dStars;
     const sky = skyProgram(gl, SKY_VERT, SKY_FRAG), pts = skyProgram(gl, SKY_STAR_VERT, SKY_STAR_FRAG);
+    const lines = skyProgram(gl, SKY_LINE_VERT, SKY_LINE_FRAG);
     const quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -327,10 +385,11 @@ function skyCreateRenderer(canvas) {
     const dirBuf = gl.createBuffer();
     const uni = (prog, names) => Object.fromEntries(names.map(n => [n, gl.getUniformLocation(prog, n)]));
     return {
-      gl, stars, quad, infoBuf, dirBuf, sky, pts,
+      gl, stars, quad, infoBuf, dirBuf, sky, pts, lines, lineBuf: gl.createBuffer(),
       uSky: uni(sky, ["uRight", "uUp", "uFwd", "uTan", "uZenith", "uHorizon", "uGround", "uSun", "uMoon",
         "uCloudLit", "uCloudShade", "uClouds", "uCover", "uTime", "uSunVis", "uMoonVis"]),
-      uPts: uni(pts, ["uRight", "uUp", "uFwd", "uTan", "uAlpha"]),
+      uPts: uni(pts, ["uRight", "uUp", "uFwd", "uTan", "uAlpha", "uBoost"]),
+      uLines: uni(lines, ["uRight", "uUp", "uFwd", "uTan"]),
       vectors: new Float32Array(stars.n * 3)
     };
   } catch (err) {
@@ -358,6 +417,18 @@ function view3dSkyUpdateState(s, now) {
   skyStarVectors(r.stars, c.lat, c.lng, now, r.vectors);
   r.gl.bindBuffer(r.gl.ARRAY_BUFFER, r.dirBuf);
   r.gl.bufferData(r.gl.ARRAY_BUFFER, r.vectors, r.gl.DYNAMIC_DRAW);
+  view3dSkyUploadLines(s);
+}
+
+/* The lines of the constellation under the pointer, for the sky as it is now */
+function view3dSkyUploadLines(s) {
+  const con = s.hover && SKY_CONSTELLATIONS[s.hover.con];
+  s.lineCount = 0;
+  if (!con || !s.at) return;
+  const v = skyConstellationVectors(con.lines, s.at.lat, s.at.lng, view3dSkyClock());
+  s.r.gl.bindBuffer(s.r.gl.ARRAY_BUFFER, s.r.lineBuf);
+  s.r.gl.bufferData(s.r.gl.ARRAY_BUFFER, v, s.r.gl.DYNAMIC_DRAW);
+  s.lineCount = v.length / 3;
 }
 
 const skyCss = c => `rgb(${c.map(x => Math.round(skyClamp(x) * 255)).join(",")})`;
@@ -431,9 +502,27 @@ function view3dSkyDraw() {
     gl.bindBuffer(gl.ARRAY_BUFFER, r.infoBuf);
     gl.enableVertexAttribArray(b);
     gl.vertexAttribPointer(b, 4, gl.FLOAT, false, 0, 0);
+    gl.uniform1f(v.uBoost, 0);
     gl.drawArrays(gl.POINTS, 0, r.stars.n);
+    if (s.hover) { /* the star under the pointer, bigger */
+      gl.uniform1f(v.uBoost, 9);
+      gl.drawArrays(gl.POINTS, s.hover.index, 1);
+    }
     gl.disableVertexAttribArray(a);
     gl.disableVertexAttribArray(b);
+    if (s.hover && s.lineCount) {
+      gl.useProgram(r.lines);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      const q = r.uLines, la = gl.getAttribLocation(r.lines, "aDir");
+      gl.uniform3fv(q.uRight, basis.right); gl.uniform3fv(q.uUp, basis.up); gl.uniform3fv(q.uFwd, basis.fwd);
+      gl.uniform2fv(q.uTan, tan);
+      gl.bindBuffer(gl.ARRAY_BUFFER, r.lineBuf);
+      gl.enableVertexAttribArray(la);
+      gl.vertexAttribPointer(la, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.LINES, 0, s.lineCount);
+      gl.disableVertexAttribArray(la);
+    }
   }
 }
 
@@ -452,7 +541,7 @@ function view3dSkyStart(ui) {
   const r = skyCreateRenderer(canvas);
   if (!r) { canvas.remove(); return; }
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const s = view3d.sky = { canvas, r, mode: view3dSkyMode, still, frame: 0, timer: 0, state: null, at: null, stamp: 0, dirty: true, fogKey: "" };
+  const s = view3d.sky = { canvas, r, mode: view3dSkyMode, still, frame: 0, timer: 0, state: null, at: null, stamp: 0, dirty: true, fogKey: "", hover: null, lineCount: 0 };
   const { gl } = view3d;
   gl.on("render", view3dSkySchedule);
   gl.on("resize", view3dSkySchedule);
@@ -460,6 +549,43 @@ function view3dSkyStart(ui) {
      camera is still (every ten seconds if the user asked for less motion).   */
   s.timer = setInterval(view3dSkySchedule, still ? 10000 : 1000);
   if (gl.isStyleLoaded()) view3dSkyDraw(); else gl.once("style.load", () => { s.fogKey = ""; view3dSkyDraw(); });
+}
+
+/* The constellation's name in the language of the interface (Spanish, else English) */
+const skyConstellationName = con => (uiLang === "es" ? con.es : con.en);
+
+/* What the pointer at (x, y), in CSS pixels of the 3D box, is over: null, or the
+   text for the tip of a star. It also marks that star (drawn bigger) and its
+   constellation (its lines drawn) for the next frame. Only by night: by day the
+   stars are not there to be pointed at.                                      */
+function view3dSkyStarAt(x, y) {
+  const s = view3d && view3d.sky;
+  if (!s || !s.r || !s.state || s.state.palette.stars < 0.3) { view3dSkyClearHover(); return null; }
+  const w = s.canvas.clientWidth, h = s.canvas.clientHeight;
+  const basis = skyCameraBasis(view3d.gl.getBearing(), view3d.gl.getPitch());
+  const tanH = Math.tan(skyFovDeg(view3d.gl) * SKY_RAD / 2);
+  const i = skyPickStar(s.r.vectors, s.r.stars.n, basis, tanH, w / h, w, h, x, y, SKY_PICK_RADIUS_PX);
+  if (i < 0) { view3dSkyClearHover(); return null; }
+  const info = skyParseInfo(SKY_STARS.info[i]), con = SKY_CONSTELLATIONS[info.con];
+  if (!s.hover || s.hover.index !== i) {
+    s.hover = { index: i, con: info.con };
+    view3dSkyUploadLines(s);
+    view3dSkySchedule();
+  }
+  const mag = s.r.stars.mag[i].toFixed(1);
+  const first = info.proper ? `${info.proper} (${info.designation})` : info.designation;
+  const second = con
+    ? tr("Constelación {name} · magnitud {mag}", { name: skyConstellationName(con), mag })
+    : tr("Magnitud {mag}", { mag });
+  return first + "\n" + second;
+}
+
+function view3dSkyClearHover() {
+  const s = view3d && view3d.sky;
+  if (!s || !s.hover) return;
+  s.hover = null;
+  s.lineCount = 0;
+  view3dSkySchedule();
 }
 
 /* Called when the selector changes */

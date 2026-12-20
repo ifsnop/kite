@@ -181,6 +181,7 @@ const KEYWORDS = new Set(["if", "for", "while", "switch", "catch", "return", "ty
 const GLOBALS = new Set([
   "Option", /* the exaggeration list of the 3D view */
   "atob", /* the sky decodes its embedded star catalogue (76-view3d-sky.js) */
+  "OffscreenCanvas", "createImageBitmap", "ImageData", "DOMException", "Uint8ClampedArray", /* the terrain tiles of the 3D view (77-view3d-dem.js) */
   "AbortController", "Blob", "DOMParser", "Date", "Error", "Map", "Number",
   "Promise", "RegExp", "Set", "String", "URLSearchParams", "WeakMap",
   "cancelAnimationFrame", "clearInterval", "clearTimeout", "encodeURIComponent", "fetch",

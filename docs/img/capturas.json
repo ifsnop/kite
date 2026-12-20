@@ -417,6 +417,12 @@
       "version": "3.0.0",
       "build": "202612102235"
     },
+    "vista-3d-estrellas.png": {
+      "sha256": "5532ca710afe31ae18f54348550535a4bf3bbd599bc5c6cdb451fad959af510b",
+      "section": "7.19",
+      "version": "3.0.0",
+      "build": "202612162343"
+    },
     "vista-3d.png": {
       "sha256": "2171cf2361b43fc3939e773125c91a0db0df495a30089843ded42bc81f7984c0",
       "section": "7.19",
