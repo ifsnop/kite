@@ -497,6 +497,10 @@ const KMZ_MAX_UNCOMPRESSED_DEFAULT_MB = 500;
 const KMZ_MAX_UNCOMPRESSED_MIN_MB = 1, KMZ_MAX_UNCOMPRESSED_MAX_MB = 4096;
 let kmzMaxUncompressedMB = KMZ_MAX_UNCOMPRESSED_DEFAULT_MB;
 
+/* Declared uncompressed size of the entries of a zip (from its directory, nothing is inflated) */
+const zipUncompressedBytes = entries =>
+  entries.reduce((sum, f) => sum + ((f._data && f._data.uncompressedSize) || 0), 0);
+
 /* Abre un zip (un KMZ o el .zip de un shapefile) y aplica las cotas
    antes de descomprimir nada. `what` es cómo se le llama en el aviso. */
 async function loadZipChecked(file, what) {
@@ -510,11 +514,7 @@ async function loadZipChecked(file, what) {
   if (entries.length > CFG.KMZ_MAX_ENTRIES) {
     throw new Error(tr("el {what} tiene demasiadas entradas ({length} > {kmzMaxEntries})", { what, length: entries.length, kmzMaxEntries: CFG.KMZ_MAX_ENTRIES }));
   }
-  let uncompressed = 0;
-  for (const f of entries) {
-    const size = (f._data && f._data.uncompressedSize) || 0;
-    uncompressed += size;
-  }
+  const uncompressed = zipUncompressedBytes(entries);
   const maxBytes = kmzMaxUncompressedMB * 1024 * 1024;
   if (uncompressed > maxBytes) {
     throw new Error(tr("el {what} ocupa demasiado descomprimido ({size}; el l\u00EDmite es {limit}, ajustable en \uD83C\uDFF7\uFE0F Propiedades)",
@@ -534,6 +534,72 @@ async function kmzToKml(file, onPct) {
    el de un shapefile: se decide por lo que lleva dentro.             */
 function zipHasKml(zip) {
   return zip.file(/\.kml$/i).length > 0;
+}
+
+/* A .zip with no KML of its own but KMZ files inside (berta-web writes one: a
+   KMZ per product, in folders). Matching is on the entry names, never on the
+   content; the `__MACOSX` resource forks that macOS adds are not KMZ files.  */
+const zipKmzEntries = zip => zip.file(/\.kmz$/i).filter(f => !/(^|\/)__MACOSX\//.test(f.name))
+  .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+/* Imports every KMZ of a zip, keeping its folders: a row for the zip, a folder
+   for each directory inside it, and each KMZ's own tree inside its directory
+   (as if it had been dropped there). One KMZ that fails does not stop the rest
+   (it is told, with its path); a nested archive is opened with the same limits
+   as any other, and the declared uncompressed size of ALL of them together
+   cannot pass the limit either, so a zip of many KMZ cannot be a bomb.       */
+async function importKmzTreeFromZip(zip, zipName, insertBefore, dropTargetUl) {
+  const kmzs = zipKmzEntries(zip);
+  const ul = dropTargetUl || ensureRootUl();
+  const top = makeNode({ name: zipName.replace(/\.zip$/i, "") || zipName, isFile: true });
+  ul.insertBefore(top, insertBefore && insertBefore.parentElement === ul ? insertBefore : null);
+  refreshAncestorChecks(top);
+  const folders = new Map([["", nodeUl(top)]]);
+  const folderUl = parts => {
+    let key = "", parent = folders.get("");
+    for (const part of parts) {
+      key += part + "/";
+      if (!folders.has(key)) {
+        const folder = makeNode({ name: part, isFolder: true });
+        parent.appendChild(folder);
+        folder.classList.add("collapsed");
+        syncExpanded(folder);
+        folders.set(key, nodeUl(folder));
+      }
+      parent = folders.get(key);
+    }
+    return parent;
+  };
+  const maxBytes = kmzMaxUncompressedMB * 1024 * 1024;
+  let loaded = 0, total = 0;
+  for (const [i, entry] of kmzs.entries()) {
+    const parts = entry.name.split("/").filter(Boolean), fileName = parts.pop();
+    progress.set(100 * i / kmzs.length, tr("Cargando {name} ({i}/{n})\u2026", { name: entry.name, i: i + 1, n: kmzs.length }));
+    try {
+      const bytes = await entry.async("arraybuffer");
+      const inner = await loadZipChecked({ size: bytes.byteLength, arrayBuffer: async () => bytes }, "KMZ");
+      total += zipUncompressedBytes(Object.values(inner.files).filter(f => !f.dir));
+      if (total > maxBytes) {
+        throw new Error(tr("los KMZ del zip ocupan demasiado descomprimidos ({size}; el l\u00EDmite es {limit}, ajustable en \uD83C\uDFF7\uFE0F Propiedades)",
+          { size: fmtBytes(total), limit: fmtBytes(maxBytes) }));
+      }
+      const { kml } = await kmlFromZip(inner);
+      const target = folderUl(parts);
+      await addFileNode(fileName, "kml", kml, null, target, inner);
+      refreshChecksFrom(target);
+      loaded++;
+    } catch (err) {
+      if (err.cancelled) { navMessage(tr("Carga de \u00AB{name}\u00BB cancelada.", { name: entry.name }), { tone: "info" }); continue; }
+      navMessage(tr("No se pudo cargar \u00AB{name}\u00BB del zip \u00AB{zipName}\u00BB: {message}", { name: entry.name, zipName, message: err.message }));
+    }
+  }
+  progress.hide();
+  if (!loaded) {
+    top.remove();
+    if (rootUl && !rootUl.children.length) showEmptyMessage();
+    throw new Error(tr("no se pudo cargar ning\u00FAn KMZ del zip"));
+  }
+  scheduleSave();
 }
 
 /* El KML principal de un zip ya abierto: doc.kml, o el primero que haya */
@@ -611,7 +677,14 @@ async function handleDroppedFiles(files, insertBefore, dropTargetUl = null) {
           content = kmz.kml;
           zip = z;
         } else {
-          await importShapefilesFromZip(z, file.name, insertBefore, dropTargetUl);
+          /* No KML but KMZ files (in folders): their tree is kept. A zip
+             may bring shapefiles too: they go in as usual.              */
+          if (zipKmzEntries(z).length) {
+            await importKmzTreeFromZip(z, file.name, insertBefore, dropTargetUl);
+            if (z.file(/\.shp$/i).length) await importShapefilesFromZip(z, file.name, insertBefore, dropTargetUl);
+          } else {
+            await importShapefilesFromZip(z, file.name, insertBefore, dropTargetUl);
+          }
           continue;
         }
       }
