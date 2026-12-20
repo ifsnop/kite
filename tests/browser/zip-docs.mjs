@@ -1,6 +1,6 @@
-/* A .zip with KMZ files in folders (what berta-web writes): the folders of the
-   zip become folders of the tree and each KMZ goes in as if it had been dropped
-   there.
+/* A .zip with several documents (KML and KMZ files, in folders: what berta-web
+   writes): the folders of the zip become folders of the tree and each document goes
+   in as if it had been dropped there.
 
    1) The tree: a row for the zip, a folder per directory (nested ones too), the
       KMZ at the root of the zip beside them, and each KMZ's own Document folder
@@ -10,10 +10,13 @@
    4) A zip with nothing useful: the message names .kml, .kmz and .shp.
    5) The declared uncompressed size of ALL the KMZ together counts against the
       limit of Propiedades: each one alone passes, together they do not.
-   6) A zip with a KML of its own is still a KMZ with another name (unchanged). */
+   6) A zip with ONE KML of its own is still a KMZ with another name (unchanged), and
+      the macOS `__MACOSX/._doc.kml` fork beside it is not mistaken for the document.
+   7) Several KML (alone, or mixed with KMZ), in folders, are all loaded.
+   8) A zip with a single KMZ is loaded as a tree too (one row for the zip).       */
 import { launch, serve, openApp, reporter, READABLE } from "./_browser.mjs";
 
-const { ok, done } = reporter("BROWSER ZIP WITH KMZ TESTS OK");
+const { ok, done } = reporter("BROWSER ZIP WITH DOCUMENTS TESTS OK");
 const browser = await launch();
 const srv = await serve(READABLE, 8962);
 const { page, errors } = await openApp(browser, srv.url, { viewport: { width: 1400, height: 900 } });
@@ -41,6 +44,7 @@ const dropZip = (zipName, files) => page.evaluate(async ([zipName, files]) => {
     }
     const kml = `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${spec.doc}</name>`
       + `<Placemark><name>${spec.pt}</name><Point><coordinates>-3.7,40.4,0</coordinates></Point></Placemark>${pad}</Document></kml>`;
+    if (spec.plain) { zip.file(path, kml); continue; }
     const inner = new JSZip(); inner.file("doc.kml", kml);
     zip.file(path, await inner.generateAsync({ type: "uint8array", compression: "DEFLATE" }));
   }
@@ -89,7 +93,7 @@ ok(!!bad && /uno\/roto\.kmz/.test(bad) && /mezcla\.zip/.test(bad), "the bad one 
 const rowsBefore = (await shape()).length;
 await page.evaluate(() => { msgLog.length = 0; });
 await dropZip("todos-rotos.zip", { "a/x.kmz": "garbage", "a/y.kmz": "more garbage" });
-await page.waitForFunction(() => msgLog.some(m => /todos-rotos\.zip/.test(m.text) && /ningún KMZ/.test(m.text)));
+await page.waitForFunction(() => msgLog.some(m => /todos-rotos\.zip/.test(m.text) && /ningún KML ni KMZ/.test(m.text)));
 ok((await shape()).length === rowsBefore && !(await shape()).some(t => t.n === "todos-rotos"), "no row is left for a zip with no readable KMZ");
 
 /* ---------- 4. A zip with nothing useful ---------- */
@@ -118,6 +122,36 @@ await dropZip("kmz-disfrazado.zip", { "doc.kml": `<?xml version="1.0"?><kml xmln
 await page.waitForFunction(() => [...document.querySelectorAll("#tree li")].some(x => x._name === "Un solo KMZ"));
 tree = await shape();
 ok(tree.length === rows + 1 && tree.some(t => t.n === "Un solo KMZ") && !tree.some(t => t.n === "kmz-disfrazado"), "as before: its own tree, no extra row for the zip");
+
+/* The macOS fork of the document is not the document, even if it comes first in the archive */
+const rows2 = (await shape()).length;
+await dropZip("con-mac.zip", { "__MACOSX/._doc.kml": "AppleDouble resource fork, not XML",
+  "doc.kml": { plain: true, doc: "Con restos de Mac", pt: "Punto mac" } });
+await page.waitForFunction(() => [...document.querySelectorAll("#tree li")].some(x => x._name === "Con restos de Mac"));
+tree = await shape();
+ok(tree.length === rows2 + 1 && !tree.some(t => t.n === "con-mac"), "one KML plus a macOS fork is still one KMZ with another name: " + JSON.stringify(tree.map(t => t.n)));
+
+/* ---------- 7. Several KML, alone or with KMZ, in folders ---------- */
+await page.evaluate(() => { msgLog.length = 0; });
+await dropZip("varios-kml.zip", {
+  "Norte/a.kml": { plain: true, doc: "KML A", pt: "Punto kml A" },
+  "Sur/Costa/b.kml": { plain: true, doc: "KML B", pt: "Punto kml B" },
+  "Sur/c.kmz": { doc: "KMZ C", pt: "Punto kmz C" },
+  "d.kml": { plain: true, doc: "KML D", pt: "Punto kml D" }
+});
+await page.waitForFunction(() => [...document.querySelectorAll("#tree li")].some(x => x._name === "KML D"));
+tree = await shape();
+const several = tree.find(t => t.n === "varios-kml");
+ok(!!several && several.k.map(c => c.n).sort().join() === "KML D,Norte,Sur", "the zip row holds the folders and the KML of its root: " + JSON.stringify(several && several.k.map(c => c.n)));
+ok(!!find(several, "Norte", "KML A") && !!find(several, "Sur", "Costa", "KML B") && !!find(several, "Sur", "KMZ C"),
+  "every KML and KMZ is in the folder of its directory");
+ok((await msgs()).filter(m => /: 1 elemento\(s\) cargado\(s\)/.test(m)).length === 4, "four documents, four summaries: " + (await msgs()).join(" | "));
+
+/* ---------- 8. A zip with one KMZ only ---------- */
+await dropZip("solo-uno.zip", { "carpeta/unico.kmz": { doc: "Único", pt: "Punto único" } });
+await page.waitForFunction(() => [...document.querySelectorAll("#tree li")].some(x => x._name === "Único"));
+tree = await shape();
+ok(!!find(tree.find(t => t.n === "solo-uno"), "carpeta", "Único"), "a lone KMZ keeps its folder under a row for the zip");
 
 ok(errors.length === 0, "no errors: " + errors.join(" | "));
 await browser.close();
