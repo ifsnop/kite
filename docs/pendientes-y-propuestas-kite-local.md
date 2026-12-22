@@ -125,6 +125,8 @@ The 3D view (manual 7.19, `.claude/rules/view3d.md`) is read-only and draws geom
 - **3D terrain cost**: a first view asks the IGN for some 60 tiles (about 590 KB each as ASCII, 15 s at the shared 4 requests per second), and the cache lives only in memory. Left for later if it proves slow: 512 px tiles (a quarter of the requests), GeoTIFF instead of ASCII (131 KB), or keeping the tiles in IndexedDB.
 - **Nothing measured on a machine with a GPU** (only software WebGL), and no timing of a large tree inside the application; the scene is rebuilt from scratch on every change of the tree.
 - **No test of the path without WebGL 2.**
+- **The zenith cannot be seen.** Looking up shifts and opens the lens, which reaches some 36° above the horizon; further than that it would deform the picture. The way to go is a sky-only mode that hides the terrain (the sky is painted with our own camera, so it can look anywhere). Offered to the user on 2026-12-22, not asked for yet.
+- **The sky canvas is drawn at one pixel per CSS pixel**, so on a high-density screen the stars are scaled up and look softer.
 - **Later phases**: coverage volumes (floor and ceiling in the rings and sectors dialog, and how to export a floor to KML), the profile's line of sight and Fresnel ellipsoid in 3D, buildings, and the glTF models of a KMZ.
 
 ### 1.18 Radar coverage (`.scr`): what the first version leaves out

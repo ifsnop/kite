@@ -2495,7 +2495,8 @@
         <tr><td>Arrastrar (en la vista 3D)</td><td>Desplazar el mapa</td></tr>
         <tr><td>Rueda del rat&#243;n (en la vista 3D)</td><td>Acercar / alejar</td></tr>
         <tr><td>Doble clic (en la vista 3D)</td><td>Acercar</td></tr>
-        <tr><td>Ctrl + arrastrar, o arrastrar con el bot&#243;n derecho (en la vista 3D)</td><td>Girar e inclinar la c&#225;mara</td></tr>
+        <tr><td>Ctrl + arrastrar, o arrastrar con el bot&#243;n derecho (en la vista 3D)</td><td>Girar e inclinar la c&#225;mara; con la inclinaci&#243;n al tope, seguir subiendo mira hacia el cielo</td></tr>
+        <tr><td>May&#250;s + &#8593; / &#8595; (en la vista 3D, con el mapa enfocado)</td><td>Inclinar la c&#225;mara y, con la inclinaci&#243;n al tope, mirar hacia el cielo</td></tr>
       </table>
       <table class="keys">
         <tr><th colspan="2">Gr&#225;fica del perfil de una ruta</th></tr>
@@ -4343,6 +4344,8 @@ registerLang("en", "English", {
   "La vista es más grande de lo que Wikipedia permite buscar: se han buscado los artículos a menos de {distance} del punto.": "The view is larger than Wikipedia can search: articles were searched within {distance} of the point.",
   "No se pudo obtener el resumen de {n} artículo(s) ({reason}): solo llevan el enlace.": "Could not get the summary of {n} article(s) ({reason}): they only carry the link.",
   /* 68-whats-new.js */
+  "En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑).": "In the 3D view you can look up at the sky without being stuck to the ground: at the end of the tilt, keep dragging up (or press Shift + ↑).",
+  "Las estrellas de la vista 3D se ven más naturales: cada una con su brillo y su color, y solo las más brillantes con halo.": "The stars of the 3D view look more natural: each with its own brightness and colour, and only the brightest with a halo.",
   "Un .zip con varios KML (o con KML y KMZ mezclados) carga todos, cada uno en la carpeta de su directorio, y un .zip con un solo KML ya no se confunde con los restos de macOS.": "A .zip with several KML files (or KML and KMZ mixed) loads all of them, each in the folder of its directory, and a .zip with a single KML is no longer confused by macOS leftovers.",
   "Se puede cargar un .zip que contiene varios KMZ en carpetas, como el que produce berta-web: las carpetas del zip pasan a ser carpetas del árbol y cada KMZ entra en la suya.": "You can load a .zip that holds several KMZ files in folders, like the one berta-web produces: the folders of the zip become folders of the tree and each KMZ goes into its own.",
   "La vista 3D tiene cielo: de día con nubes y calima, de noche con las estrellas reales de la hora y el lugar, el sol y la luna. Se puede forzar día o noche.": "The 3D view has a sky: clouds and haze by day, and by night the real stars for the time and the place, the sun and the moon. You can force day or night.",
@@ -4677,7 +4680,9 @@ registerLang("en", "English", {
   "Acercar / alejar": "Zoom in / out",
   "Doble clic (en la vista 3D)": "Double-click (in the 3D view)",
   "Ctrl + arrastrar, o arrastrar con el botón derecho (en la vista 3D)": "Ctrl + drag, or drag with the right button (in the 3D view)",
-  "Girar e inclinar la cámara": "Turn and tilt the camera",
+  "Girar e inclinar la cámara; con la inclinación al tope, seguir subiendo mira hacia el cielo": "Turn and tilt the camera; at the end of the tilt, keep going up to look at the sky",
+  "Mayús + ↑ / ↓ (en la vista 3D, con el mapa enfocado)": "Shift + ↑ / ↓ (in the 3D view, with the map focused)",
+  "Inclinar la cámara y, con la inclinación al tope, mirar hacia el cielo": "Tilt the camera and, at the end of the tilt, look up at the sky",
   "Gráfica del perfil de una ruta": "Route profile chart",
   "Rueda del ratón sobre la gráfica": "Mouse wheel over the chart",
   "Acercar / alejar la distancia hacia el puntero (de la ruta entera a 0,1 m por píxel)": "Zoom the distance in / out towards the pointer (from the whole route to 0.1 m per pixel)",
@@ -6412,7 +6417,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202612210052";
+const BUILD = "202612221324";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -31426,6 +31431,10 @@ async function queryWikipediaAt(latlng) {
      the new version (tests/whatsnew.js fails if package.json's version
      has no entry).                                                     */
 const WHATS_NEW = [
+  { version: "next", items: [
+    N_("En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑)."),
+    N_("Las estrellas de la vista 3D se ven más naturales: cada una con su brillo y su color, y solo las más brillantes con halo.")
+  ] },
   { version: "3.3.0", items: [
     N_("Un .zip con varios KML (o con KML y KMZ mezclados) carga todos, cada uno en la carpeta de su directorio, y un .zip con un solo KML ya no se confunde con los restos de macOS.")
   ] },
@@ -33342,10 +33351,22 @@ const VIEW3D_DEM_CREDIT = '<a href="https://github.com/tilezen/joerd/blob/master
 const VIEW3D_DEM_URL = "kitedem://{z}/{x}/{y}"; /* the protocol of 77-view3d-dem.js, which asks the IGN or AWS */
 const VIEW3D_DEM_MAXZOOM = 14; /* the IGN MDT05 has a 5 m cell: a 3.6 m pixel (zoom 15) adds nothing */
 const VIEW3D_PITCH = 60;
-/* MapLibre accepts up to 180 but treats anything past 89.25 as 89.25 (its Mercator
-   horizon maths), and with terrain a camera asked past 90 ends near 90: 88 looks
-   almost at the horizon and leaves room for the sky. Measured in the real view. */
-const VIEW3D_MAX_PITCH = 88;
+/* Tilting also LOWERS the camera (it orbits the centre), and past the horizon
+   MapLibre does not go: 88 was a camera at ground level that still had half the
+   screen under the horizon. So the tilt stops here, with the camera three times
+   higher than at 88, and from here on the user looks UP (below).           */
+const VIEW3D_MAX_PITCH = 84;
+/* Looking up: 0 (not at all) to 1. The camera stays where it is and the lens is
+   shifted (top padding, as a fraction of the height, which takes the horizon
+   down the screen) and opened. At 1 the horizon is at 78 % of the height and the
+   top edge some 36 degrees above it; there is always some ground left.     */
+const VIEW3D_LOOK_SHIFT = 0.76;
+const VIEW3D_LOOK_FOV = 55;
+const VIEW3D_PITCH_PER_PX = 0.5;   /* MapLibre's own rate for the tilt */
+const VIEW3D_LOOK_PX = 120;        /* dragging this much goes from 0 to 1 */
+const VIEW3D_TURN_PER_PX = 0.2;    /* degrees of bearing while looking up */
+const VIEW3D_LOOK_KEY_STEP = 0.25; /* one press of Shift + up or down */
+const VIEW3D_LOOK_MS = 250;
 /* Black behind everything (asked for by the user, 2026-12-15): the 2D map
    background is light and, tilted, it made the horizon and the empty space
    past the base maps hard to tell from the data. Not the map's colour on
@@ -33369,6 +33390,26 @@ const view3dCamera = (center, zoom, bearing) =>
   ({ center: [center.lng, center.lat], zoom: Math.max(0, zoom - 1), bearing: view3dBearing(bearing) });
 const view2dCamera = (center, zoom, bearing) =>
   ({ center: [center.lat, center.lng], zoom: Math.round(zoom + 1), bearing: view3dBearing(bearing) });
+
+/* ---------- Tilt and look ----------
+   One single movement for the user: dragging up tilts and, once the tilt is at
+   its end, looks up; dragging down undoes it in the opposite order. `up` is in
+   pixels, negative downwards.                                             */
+function view3dTilt({ pitch, look }, up) {
+  const clamp = (x, hi) => Math.min(hi, Math.max(0, x));
+  if (up >= 0) {
+    const room = (VIEW3D_MAX_PITCH - pitch) / VIEW3D_PITCH_PER_PX, used = Math.min(up, room);
+    return { pitch: up >= room ? VIEW3D_MAX_PITCH : pitch + used * VIEW3D_PITCH_PER_PX,
+             look: clamp(look + (up - used) / VIEW3D_LOOK_PX, 1) };
+  }
+  const used = Math.min(-up, look * VIEW3D_LOOK_PX);
+  return { pitch: clamp(pitch - (-up - used) * VIEW3D_PITCH_PER_PX, VIEW3D_MAX_PITCH),
+           look: clamp(look - used / VIEW3D_LOOK_PX, 1) };
+}
+
+/* The lens for a look: top padding in pixels and vertical field of view */
+const view3dLens = (look, height, fov) =>
+  ({ top: Math.round(look * VIEW3D_LOOK_SHIFT * height), fov: fov + (VIEW3D_LOOK_FOV - fov) * look });
 
 /* ---------- Altitude ----------
    How the Z of one geometry is read: "ground" (draped on the terrain),
@@ -33605,6 +33646,99 @@ function view3dBases() {
     .map(st => ({ layer: st.layer, opacity: st.opacity, name: st.def.name }));
 }
 
+/* ---------- Looking up ----------
+   MapLibre does the tilt; this takes over where it ends. A drag that never gets
+   there is entirely MapLibre's, inertia included.                         */
+
+/* The one place that moves the lens. `camera` may carry pitch and bearing. */
+function view3dAim(look, camera = {}, eventData) {
+  const { gl } = view3d;
+  const { top, fov } = view3dLens(look, gl.getContainer().clientHeight, view3d.fov);
+  view3d.look = look;
+  gl.setVerticalFieldOfView(fov, eventData);
+  view3dSyncLens();
+  gl.jumpTo({ ...camera, padding: { top, bottom: 0, left: 0, right: 0 } }, eventData);
+}
+
+/* deck.gl copies MapLibre's centre, tilt and padding but NOT its field of view:
+   without this the volumes come loose from the terrain as the lens opens. */
+function view3dSyncLens() {
+  const { overlay, deckgl, gl } = view3d;
+  if (overlay) overlay.setProps({ views: new deckgl.MapView({ id: "mapbox", fovy: gl.transform.fov }) });
+}
+
+/* Animated, for what is not a drag (keys, compass, going somewhere else) */
+function view3dLookTo(look, done, eventData) {
+  cancelAnimationFrame(view3d.lookFrame);
+  const from = view3d.look, start = performance.now();
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const step = () => {
+    if (!view3d) return;
+    const t = still || from === look ? 1 : Math.min(1, (performance.now() - start) / VIEW3D_LOOK_MS);
+    view3dAim(t === 1 ? look : from + (look - from) * (1 - (1 - t) ** 3), {}, eventData);
+    if (t < 1) view3d.lookFrame = requestAnimationFrame(step);
+    else if (done) done();
+  };
+  step();
+}
+
+/* The listeners live as long as the box (it is built once) */
+function view3dLookEvents(box) {
+  let drag = null; /* { x, y, pitch, look, own }: the turning gesture under way */
+  const follow = (x, y, active, e) => {
+    if (!drag) drag = { x, y, pitch: 0, look: 0, own: false, live: false };
+    const dx = x - drag.x, up = drag.y - y;
+    Object.assign(drag, { x, y });
+    if (!drag.live) {
+      if (!active) return;
+      /* The pitch is followed here and not read back on each move: over a
+         mountain MapLibre holds the camera above the ground and the real one
+         may never reach the end                                             */
+      Object.assign(drag, { live: true, pitch: view3d.gl.getPitch(), look: view3d.look });
+    }
+    const was = drag.look;
+    Object.assign(drag, view3dTilt(drag, up));
+    if (!drag.own && !was && !drag.look) return;
+    drag.own = true; /* jumpTo cancels MapLibre's gesture: the rest of this drag is ours */
+    cancelAnimationFrame(view3d.lookFrame);
+    view3dAim(drag.look, { pitch: drag.pitch, bearing: view3d.gl.getBearing() - dx * VIEW3D_TURN_PER_PX }, { originalEvent: e });
+  };
+  window.addEventListener("mousemove", e => {
+    if (!view3d || !e.buttons) { drag = null; return; }
+    follow(e.clientX, e.clientY, view3d.gl.dragRotate.isActive(), e);
+  });
+  window.addEventListener("mousedown", () => { drag = null; }, true);
+  window.addEventListener("mouseup", () => { drag = null; });
+  /* Two fingers up or down, MapLibre's own gesture for the tilt */
+  box.addEventListener("touchmove", e => {
+    if (!view3d || e.touches.length !== 2) { drag = null; return; }
+    const [a, b] = e.touches;
+    follow(0, (a.clientY + b.clientY) / 2, view3d.gl.touchPitch.isActive(), e);
+  }, { passive: true });
+  for (const type of ["touchstart", "touchend", "touchcancel"]) {
+    box.addEventListener(type, () => { drag = null; }, { passive: true });
+  }
+  /* Shift + up / down tilts in MapLibre; at the end of the tilt it looks up */
+  box.querySelector("#map3d-canvas").addEventListener("keydown", e => {
+    if (!view3d || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    const dir = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
+    if (!dir || !(view3d.look > 0 || (dir > 0 && view3d.gl.getPitch() >= VIEW3D_MAX_PITCH - 0.01))) return;
+    e.preventDefault();
+    e.stopPropagation();
+    view3dLookTo(Math.min(1, Math.max(0, view3d.look + dir * VIEW3D_LOOK_KEY_STEP)), null, { originalEvent: e });
+  }, true);
+  /* The compass levels the camera: first the eyes come down, or the map would end
+     flat but shifted and wide-angle                                          */
+  const compass = e => view3d && view3d.look > 0 && e.target.closest(".maplibregl-ctrl-compass");
+  box.addEventListener("mousedown", e => { if (compass(e)) view3dLookTo(0, null, { originalEvent: e }); }, true);
+  box.addEventListener("click", e => {
+    if (!compass(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    view3dLookTo(0, () => view3d.gl.resetNorthPitch({}, { originalEvent: e }), { originalEvent: e });
+  }, true);
+}
+
 function view3dBuildUi() {
   if (view3dUi) return view3dUi;
   const box = document.getElementById("map3d");
@@ -33631,6 +33765,7 @@ function view3dBuildUi() {
     e.preventDefault();
     view3d.gl.resetNorth({}, { originalEvent: e });
   });
+  view3dLookEvents(box);
   ui.exaggeration.addEventListener("change", () => {
     view3dExaggeration = Number(ui.exaggeration.value);
     view3dApplyExaggeration();
@@ -33640,7 +33775,9 @@ function view3dBuildUi() {
     const m = map.getContainer();
     Object.assign(box.style, { left: m.offsetLeft + "px", top: m.offsetTop + "px",
       width: m.offsetWidth + "px", height: m.offsetHeight + "px" });
-    if (view3d) view3d.gl.resize();
+    if (!view3d) return;
+    view3d.gl.resize();
+    if (view3d.look) view3dAim(view3d.look); /* the shift is in pixels of the old height */
   };
   new ResizeObserver(fit).observe(map.getContainer());
   ui.fit = fit;
@@ -33694,7 +33831,7 @@ function enterView3d(maplibre, deckgl) {
       "NavigationControl.ResetBearing": tr("Poner el norte arriba")
     }
   });
-  view3d = { gl, deckgl, overlay: null, scene: null, bases, moved: false, timer: 0, frame: 0,
+  view3d = { gl, deckgl, look: 0, lookFrame: 0, fov: gl.transform.fov, overlay: null, scene: null, bases, moved: false, timer: 0, frame: 0,
              heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
   view3dLoading = 0;
   view3dSkyStart(ui);
@@ -33715,6 +33852,7 @@ function enterView3d(maplibre, deckgl) {
   gl.once("style.load", () => {
     view3d.overlay = new deckgl.MapboxOverlay({ interleaved: true, layers: [] });
     gl.addControl(view3d.overlay);
+    view3dSyncLens();
     refreshView3d();
   });
   ui.back.focus();
@@ -33735,10 +33873,11 @@ function leaveView3d() {
   if (view3dUi) { view3dUi.box.hidden = true; view3dUi.tip.hidden = true; }
   map.getContainer().inert = false;
   if (!view3d) return;
-  const { gl, moved, timer, frame } = view3d;
+  const { gl, moved, timer, frame, lookFrame } = view3d;
   const to = view2dCamera(gl.getCenter(), gl.getZoom(), gl.getBearing());
   clearTimeout(timer);
   cancelAnimationFrame(frame);
+  cancelAnimationFrame(lookFrame);
   view3dSkyStop();
   view3d = null;
   gl.remove();
@@ -33865,7 +34004,10 @@ function view3dFollow() {
   const center = map.getCenter(), zoom = map.getZoom();
   if (zoom === seen.zoom && map.latLngToContainerPoint(center).distanceTo(map.latLngToContainerPoint(seen.center)) < 2) return;
   view3d.seen = { center, zoom };
-  gl.easeTo(view3dCamera(center, zoom, map.getBearing()));
+  const to = view3dCamera(center, zoom, map.getBearing());
+  /* Someone looking at the sky has to see the place they asked for */
+  if (view3d.look) view3dLookTo(0, () => gl.easeTo(to));
+  else gl.easeTo(to);
   view3d.moved = false;
 }
 map.on("moveend", view3dFollow);
@@ -35783,10 +35925,15 @@ function skyStarColor(bv) {
   return t[t.length - 1][1];
 }
 
-/* Size in pixels and brightness (0..1) of a star of that magnitude */
+/* Diameter in pixels of the core and brightness (0..1) of a star of that
+   magnitude. Both follow the light we get from it (Sirius = 1), compressed as the
+   eye does: with all of them at full brightness (as it was for a while) the sky is
+   a set of equal dots, and in true proportion only a dozen would show. The floor
+   of the brightness keeps the faintest visible on any screen. The halo is for the
+   brightest ones only: see SKY_STAR_VERT.                                   */
 function skyStarLook(mag) {
-  const b = skyClamp((5.4 - mag) / 6.4);
-  return { size: 4.6 + 5.4 * b, brightness: 1 };
+  const light = Math.pow(10, -0.4 * (mag + 1.46));
+  return { size: 2.9 + 5.5 * Math.pow(light, 0.3), brightness: skyClamp(1.7 * Math.pow(light, 0.2), 0.5, 1) };
 }
 
 /* Orthonormal basis of the camera in (east, north, up) from MapLibre's bearing
@@ -35801,21 +35948,26 @@ function skyCameraBasis(bearingDeg, pitchDeg) {
   };
 }
 
+/* How far the view axis is from the centre of the screen, in normalised device
+   coordinates (up is positive), for MapLibre's padding: looking up shifts the
+   lens (see 72-view3d.js) and the sky has to shift with it.                 */
+const skyLensShift = (padding, height) => ((padding.bottom || 0) - (padding.top || 0)) / height;
+
 /* A direction on the screen, in normalised device coordinates (-1..1), or
    null behind the camera.                                                  */
-function skyProject(v, basis, tanHalf, aspect) {
+function skyProject(v, basis, tanHalf, aspect, shift = 0) {
   const dot = (u, w) => u[0] * w[0] + u[1] * w[1] + u[2] * w[2];
   const z = dot(v, basis.fwd);
   if (z <= 0) return null;
-  return [dot(v, basis.right) / z / (tanHalf * aspect), dot(v, basis.up) / z / tanHalf];
+  return [dot(v, basis.right) / z / (tanHalf * aspect), dot(v, basis.up) / z / tanHalf + shift];
 }
 
 /* Where the horizon cuts the screen, as a fraction of its height from the top
    (0 top, 1 bottom): it is a straight line because the camera never rolls.
    Below 0 or over 1, it is out of the picture.                              */
-function skyHorizonY(pitchDeg, fovDeg) {
+function skyHorizonY(pitchDeg, fovDeg, shift = 0) {
   const tanH = Math.tan(fovDeg * SKY_RAD / 2), up = Math.tan((90 - pitchDeg) * SKY_RAD);
-  return 0.5 - up / tanH / 2;
+  return 0.5 - (up / tanH + shift) / 2;
 }
 /* "proper name|designation|constellation" (see fetch-stars.js) */
 function skyParseInfo(text) {
@@ -35842,11 +35994,11 @@ function skyConstellationVectors(lines, lat, lng, date) {
    outside the screen). `vectors` are the star directions of skyStarVectors;
    -1 if there is none.                                                      */
 const SKY_PICK_MIN_UP = 0.05;
-function skyPickStar(vectors, n, basis, tanHalf, aspect, w, h, px, py, radius) {
+function skyPickStar(vectors, n, basis, tanHalf, aspect, w, h, px, py, radius, shift = 0) {
   let best = -1, bestD = radius;
   for (let i = 0; i < n; i++) {
     if (vectors[i * 3 + 2] < SKY_PICK_MIN_UP) continue;
-    const ndc = skyProject([vectors[i * 3], vectors[i * 3 + 1], vectors[i * 3 + 2]], basis, tanHalf, aspect);
+    const ndc = skyProject([vectors[i * 3], vectors[i * 3 + 1], vectors[i * 3 + 2]], basis, tanHalf, aspect, shift);
     if (!ndc) continue;
     const d = Math.hypot((ndc[0] + 1) / 2 * w - px, (1 - ndc[1]) / 2 * h - py);
     if (d < bestD) { bestD = d; best = i; }
@@ -35876,6 +36028,7 @@ const SKY_FRAG = SKY_SHADER_PRECISION + `
 varying vec2 v;
 uniform vec3 uRight, uUp, uFwd;
 uniform vec2 uTan;
+uniform float uShift;
 uniform vec3 uZenith, uHorizon, uGround, uSun, uMoon, uCloudLit, uCloudShade;
 uniform float uClouds, uCover, uTime, uSunVis, uMoonVis;
 
@@ -35892,7 +36045,7 @@ float fbm(vec2 p) {
 }
 
 void main() {
-  vec3 r = normalize(uFwd + v.x * uTan.x * uRight + v.y * uTan.y * uUp);
+  vec3 r = normalize(uFwd + v.x * uTan.x * uRight + (v.y - uShift) * uTan.y * uUp);
   float h = r.z;
   vec3 col;
   if (h < 0.0) {
@@ -35934,22 +36087,26 @@ void main() {
 /* The stars: one point each, placed by the same camera as the sky. */
 const SKY_STAR_VERT = `
 attribute vec3 aDir; attribute vec4 aInfo;
-uniform vec3 uRight, uUp, uFwd; uniform vec2 uTan; uniform float uAlpha, uBoost;
-varying vec3 vColor;
+uniform vec3 uRight, uUp, uFwd; uniform vec2 uTan; uniform float uAlpha, uBoost, uShift;
+varying vec3 vColor; varying float vSpread, vHalo;
 void main() {
   float z = dot(aDir, uFwd);
   float fade = smoothstep(0.0, 0.12, aDir.z) * uAlpha; /* near the horizon the air dims them */
-  if (z <= 0.0 || fade <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; vColor = vec3(0.0); return; }
-  gl_Position = vec4(dot(aDir, uRight) / z / uTan.x, dot(aDir, uUp) / z / uTan.y, 0.0, 1.0);
-  gl_PointSize = aInfo.w + uBoost;
+  if (z <= 0.0 || fade <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; vColor = vec3(0.0); vSpread = 1.0; vHalo = 0.0; return; }
+  gl_Position = vec4(dot(aDir, uRight) / z / uTan.x, dot(aDir, uUp) / z / uTan.y + uShift, 0.0, 1.0);
+  float core = aInfo.w + uBoost;
+  vHalo = smoothstep(5.2, 6.8, core); /* from about magnitude 1.5 up: some twenty stars */
+  vSpread = 1.0 + 2.0 * vHalo;        /* the point is this many times the core */
+  gl_PointSize = core * vSpread;
   vColor = aInfo.rgb * fade;
 }`;
 const SKY_STAR_FRAG = SKY_SHADER_PRECISION + `
-varying vec3 vColor;
+varying vec3 vColor; varying float vSpread, vHalo;
 void main() {
-  float r = length(gl_PointCoord - 0.5) * 2.0;
-  /* A bright core with a soft halo; the sum saturates, so the brightest stars burn white */
-  float k = exp(-r * r * 2.6) * 2.2 * step(r, 1.0);
+  float r = length(gl_PointCoord - 0.5) * 2.0, c = r * vSpread; /* c = 1 at the edge of the core */
+  /* The core barely saturates, so each star keeps its colour; the halo dies at the edge of the point */
+  float k = exp(-c * c * 2.2) * 1.5 + vHalo * 0.22 * exp(-c * 1.2) * (1.0 - r);
+  k *= step(r, 1.0);
   gl_FragColor = vec4(vColor * k, 1.0);
 }`;
 
@@ -35957,11 +36114,11 @@ void main() {
    is behind it; the part under the horizon fades out.                      */
 const SKY_LINE_VERT = `
 attribute vec3 aDir;
-uniform vec3 uRight, uUp, uFwd; uniform vec2 uTan;
+uniform vec3 uRight, uUp, uFwd; uniform vec2 uTan; uniform float uShift;
 varying float vUp;
 void main() {
   vUp = aDir.z;
-  gl_Position = vec4(dot(aDir, uRight) / uTan.x, dot(aDir, uUp) / uTan.y, 0.0, dot(aDir, uFwd));
+  gl_Position = vec4(dot(aDir, uRight) / uTan.x, dot(aDir, uUp) / uTan.y + uShift * dot(aDir, uFwd), 0.0, dot(aDir, uFwd));
 }`;
 const SKY_LINE_FRAG = SKY_SHADER_PRECISION + `
 varying float vUp;
@@ -36013,10 +36170,10 @@ function skyCreateRenderer(canvas) {
     const uni = (prog, names) => Object.fromEntries(names.map(n => [n, gl.getUniformLocation(prog, n)]));
     return {
       gl, stars, quad, infoBuf, dirBuf, sky, pts, lines, lineBuf: gl.createBuffer(),
-      uSky: uni(sky, ["uRight", "uUp", "uFwd", "uTan", "uZenith", "uHorizon", "uGround", "uSun", "uMoon",
+      uSky: uni(sky, ["uRight", "uUp", "uFwd", "uTan", "uShift", "uZenith", "uHorizon", "uGround", "uSun", "uMoon",
         "uCloudLit", "uCloudShade", "uClouds", "uCover", "uTime", "uSunVis", "uMoonVis"]),
-      uPts: uni(pts, ["uRight", "uUp", "uFwd", "uTan", "uAlpha", "uBoost"]),
-      uLines: uni(lines, ["uRight", "uUp", "uFwd", "uTan"]),
+      uPts: uni(pts, ["uRight", "uUp", "uFwd", "uTan", "uShift", "uAlpha", "uBoost"]),
+      uLines: uni(lines, ["uRight", "uUp", "uFwd", "uTan", "uShift"]),
       vectors: new Float32Array(stars.n * 3)
     };
   } catch (err) {
@@ -36091,7 +36248,7 @@ function view3dSkyDraw() {
   view3dSkyFog(s);
   const st = s.state, p = st.palette;
   const basis = skyCameraBasis(map.getBearing(), map.getPitch());
-  const tanH = Math.tan(skyFovDeg(map) * SKY_RAD / 2), tan = [tanH * w / h, tanH];
+  const tanH = Math.tan(skyFovDeg(map) * SKY_RAD / 2), tan = [tanH * w / h, tanH], shift = skyLensShift(map.getPadding(), h);
   gl.viewport(0, 0, w, h);
   gl.disable(gl.DEPTH_TEST);
   gl.disable(gl.BLEND);
@@ -36102,7 +36259,7 @@ function view3dSkyDraw() {
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   gl.uniform3fv(u.uRight, basis.right); gl.uniform3fv(u.uUp, basis.up); gl.uniform3fv(u.uFwd, basis.fwd);
-  gl.uniform2fv(u.uTan, tan);
+  gl.uniform2fv(u.uTan, tan); gl.uniform1f(u.uShift, shift);
   gl.uniform3fv(u.uZenith, p.zenith); gl.uniform3fv(u.uHorizon, p.horizon); gl.uniform3fv(u.uGround, p.ground);
   gl.uniform3fv(u.uSun, st.sun); gl.uniform3fv(u.uMoon, st.moon);
   gl.uniform3fv(u.uCloudLit, p.cloudLit); gl.uniform3fv(u.uCloudShade, p.cloudShade);
@@ -36120,7 +36277,7 @@ function view3dSkyDraw() {
     gl.blendFunc(gl.ONE, gl.ONE);
     const v = r.uPts;
     gl.uniform3fv(v.uRight, basis.right); gl.uniform3fv(v.uUp, basis.up); gl.uniform3fv(v.uFwd, basis.fwd);
-    gl.uniform2fv(v.uTan, tan);
+    gl.uniform2fv(v.uTan, tan); gl.uniform1f(v.uShift, shift);
     gl.uniform1f(v.uAlpha, p.stars);
     const a = gl.getAttribLocation(r.pts, "aDir"), b = gl.getAttribLocation(r.pts, "aInfo");
     gl.bindBuffer(gl.ARRAY_BUFFER, r.dirBuf);
@@ -36143,7 +36300,7 @@ function view3dSkyDraw() {
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       const q = r.uLines, la = gl.getAttribLocation(r.lines, "aDir");
       gl.uniform3fv(q.uRight, basis.right); gl.uniform3fv(q.uUp, basis.up); gl.uniform3fv(q.uFwd, basis.fwd);
-      gl.uniform2fv(q.uTan, tan);
+      gl.uniform2fv(q.uTan, tan); gl.uniform1f(q.uShift, shift);
       gl.bindBuffer(gl.ARRAY_BUFFER, r.lineBuf);
       gl.enableVertexAttribArray(la);
       gl.vertexAttribPointer(la, 3, gl.FLOAT, false, 0, 0);
@@ -36191,7 +36348,8 @@ function view3dSkyStarAt(x, y) {
   const w = s.canvas.clientWidth, h = s.canvas.clientHeight;
   const basis = skyCameraBasis(view3d.gl.getBearing(), view3d.gl.getPitch());
   const tanH = Math.tan(skyFovDeg(view3d.gl) * SKY_RAD / 2);
-  const i = skyPickStar(s.r.vectors, s.r.stars.n, basis, tanH, w / h, w, h, x, y, SKY_PICK_RADIUS_PX);
+  const i = skyPickStar(s.r.vectors, s.r.stars.n, basis, tanH, w / h, w, h, x, y, SKY_PICK_RADIUS_PX,
+    skyLensShift(view3d.gl.getPadding(), h));
   if (i < 0) { view3dSkyClearHover(); return null; }
   const info = skyParseInfo(SKY_STARS.info[i]), con = SKY_CONSTELLATIONS[info.con];
   if (!s.hover || s.hover.index !== i) {

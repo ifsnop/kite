@@ -12,7 +12,7 @@ const same = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: ${J
 
 const src = between("const VIEW3D_DEM_TILES", "let view3d = null;");
 const v = new Function("normalizePathStyle", "recordFeatures", "featureAltMode", src
-  + "\nreturn { view3dBearing, view3dCamera, view2dCamera, view3dAltKind, view3dRgba, view3dScene, view3dTileSource, view3dStyle, view3dTipPlace };")(
+  + "\nreturn { view3dBearing, view3dCamera, view2dCamera, view3dAltKind, view3dRgba, view3dScene, view3dTileSource, view3dStyle, view3dTipPlace, view3dTilt, view3dLens };")(
   s => ({ color: "#3388ff", weight: 2, fillOpacity: 0.35, fillColor: (s && s.color) || "#3388ff", ...s }),
   rec => (rec.t === "layer" ? rec.geo.features : null),
   f => f.kiteAlt || null);
@@ -23,6 +23,16 @@ ok(v.view3dBearing(90) === 270 && v.view3dBearing(-90) === 90, "the two bearings
 ok(v.view3dBearing(v.view3dBearing(37)) === 37, "and converting back gives the same");
 ok(v.view3dCamera({ lat: 0, lng: 0 }, 0, 0).zoom === 0, "zoom never below 0");
 same(v.view2dCamera({ lat: 40, lng: -3 }, 11.6, -90), { center: [40, -3], zoom: 13, bearing: 90 }, "back to 2D, whole zoom");
+
+/* ---------- 1b. Tilt and look: one movement, undone in the opposite order ---------- */
+same(v.view3dTilt({ pitch: 60, look: 0 }, 20), { pitch: 70, look: 0 }, "below the end only the tilt moves");
+same(v.view3dTilt({ pitch: 80, look: 0 }, 8 + 60), { pitch: 84, look: 0.5 }, "what is left over after the end of the tilt looks up");
+same(v.view3dTilt({ pitch: 84, look: 0.5 }, 500), { pitch: 84, look: 1 }, "looking up has an end");
+same(v.view3dTilt({ pitch: 84, look: 0.5 }, -30), { pitch: 84, look: 0.25 }, "down: first the look");
+same(v.view3dTilt({ pitch: 84, look: 0.5 }, -80), { pitch: 74, look: 0 }, "…then the tilt, in the same drag");
+same(v.view3dTilt({ pitch: 5, look: 0 }, -100), { pitch: 0, look: 0 }, "never below looking straight down");
+same(v.view3dLens(0, 800, 36.87), { top: 0, fov: 36.87 }, "not looking up: MapLibre's own lens");
+same(v.view3dLens(1, 800, 36.87), { top: 608, fov: 55 }, "looking up: shifted and opened");
 
 /* ---------- 2. Altitude ---------- */
 const Z = [[0, 0, 100], [1, 1, 200]], Z0 = [[0, 0, 0], [1, 1, 0]], NOZ = [[0, 0], [1, 1]];
@@ -134,7 +144,7 @@ ok(!kml.kmlExtrude(el("<Polygon><x><extrude>1</extrude></x></Polygon>")), "only 
 /* ---------- 6. The sky: sun, moon, stars, camera (76-view3d-sky.js, the pure part) ---------- */
 const skySrc = between("const SKY_STARS", "/* ================= Sky of the 3D view") + "\n" + between("/* sky:pure begin */", "/* sky:pure end */");
 const sky = new Function("atob", skySrc + "\nreturn { SKY_STARS, SKY_CONSTELLATIONS, skyParseInfo, skyConstellationVectors, skyPickStar, skyPalette, skyBodyEnu, skyState, skyGmstDeg, skyDecodeStars, skyStarVectors,"
-  + " skyStarColor, skyStarLook, skyCameraBasis, skyProject, skyHorizonY, skyElevation };")(atob);
+  + " skyStarColor, skyStarLook, skyCameraBasis, skyProject, skyLensShift, skyHorizonY, skyElevation };")(atob);
 const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m}: ${a} vs ${b}`);
 const deg = Math.PI / 180;
 
@@ -232,6 +242,14 @@ near(sky.skyProject(edge, cam, tanH, 1.6)[1], 1, 1e-9, "half the field of view a
 near(sky.skyHorizonY(90, 36.87), 0.5, 1e-9, "pitch 90: the horizon is at the middle");
 near(sky.skyHorizonY(80, 36.87), 0.2355, 0.001, "pitch 80: a fifth of the screen from the top");
 ok(sky.skyHorizonY(60, 36.87) < 0, "the default pitch of 60 does not show the sky at all");
+/* Looking up (72-view3d.js): the shifted, wider lens takes the horizon down and leaves some ground */
+const up1 = sky.skyLensShift({ top: 608, bottom: 0 }, 800);
+near(up1, -0.76, 1e-9, "top padding takes the view axis down the screen");
+near(sky.skyHorizonY(84, 55, up1), 0.78, 0.005, "looking up all the way: the horizon at 78 % of the height");
+const cam84 = sky.skyCameraBasis(20, 84), tan55 = Math.tan(55 * deg / 2);
+const at36 = [Math.sin(20 * deg) * Math.cos(36 * deg), Math.cos(20 * deg) * Math.cos(36 * deg), Math.sin(36 * deg)];
+ok(sky.skyProject(at36, cam84, tan55, 1.6, up1)[1] < 1, "…and a star 36 degrees up is on the screen");
+near(sky.skyProject(cam84.fwd, cam84, tan55, 1.6, up1)[1], up1, 1e-9, "the view axis is where the shift says");
 /* A star on the horizon, in the direction the camera faces, lands on the horizon line */
 const onHorizon = sky.skyProject([cam.fwd[0], cam.fwd[1], 0].map((x, i, a) => x / Math.hypot(a[0], a[1])), cam, tanH, 1.6);
 near((1 - onHorizon[1]) / 2, sky.skyHorizonY(80, 36.87), 1e-9, "the horizon line on the screen is where skyHorizonY says");
@@ -274,10 +292,14 @@ ok(sky.skyPickStar(Float32Array.from(star1.map(x => -x)), 1, pc, ptan, pw / ph, 
 const pair = Float32Array.from([...dirAt(pc, 15), ...dirAt(pc, 15.4)]);
 ok(sky.skyPickStar(pair, 2, pc, ptan, pw / ph, pw, ph, px, py - 8, 12) === 1, "of two, the nearer to the pointer");
 
+const shifted = sky.skyProject(Array.from(star1), pc, ptan, pw / ph, -0.5);
+ok(sky.skyPickStar(star1, 1, pc, ptan, pw / ph, pw, ph, (shifted[0] + 1) / 2 * pw, (1 - shifted[1]) / 2 * ph, 12, -0.5) === 0, "with the lens shifted the star is picked where it is drawn");
+
 /* Colour and size of a star */
 ok(sky.skyStarColor(-0.3)[2] > sky.skyStarColor(-0.3)[0] && sky.skyStarColor(1.6)[0] > sky.skyStarColor(1.6)[2], "hot stars are bluish, cool ones orange");
 ok(sky.skyStarLook(-1.4).size > sky.skyStarLook(3).size && sky.skyStarLook(3).size > sky.skyStarLook(5.2).size, "the brighter, the bigger");
-ok(sky.skyStarLook(-1.4).brightness <= 1 && sky.skyStarLook(5.2).brightness > 0.2, "brightness within the range");
+ok(sky.skyStarLook(-1.4).brightness === 1 && sky.skyStarLook(3).brightness < 0.85 && sky.skyStarLook(5.2).brightness >= 0.5
+  && sky.skyStarLook(5.2).brightness < sky.skyStarLook(3).brightness, "the fainter, the dimmer, with a floor that keeps it visible");
 
 /* ---------- 7. The terrain: IGN model by zoom, Terrarium encoding, filling (77-view3d-dem.js, the pure part) ---------- */
 const dem = new Function(between("/* dem:pure begin */", "/* dem:pure end */")

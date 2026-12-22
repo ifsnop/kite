@@ -83,16 +83,35 @@ with the rotation code), three.js/iTowns by hand.
   English, lines as RA/Dec degrees). The name follows `uiLang` (Spanish, else
   English) from the data, NOT through the `tr()` dictionary. d3-celestial is
   BSD-3-Clause: its notice is reproduced in the README (a binary redistribution
-  must). **Limit**: the max pitch is 88° (`VIEW3D_MAX_PITCH`): MapLibre accepts up to
-  180 but treats anything past 89.25 as 89.25, and with terrain a camera asked
-  past 90 ends near 90 (measured). At 88° the top edge is ≈ 17° above the
-  horizon; at the old 80° it was 8°, and most constellations were cut.
+  must). Size and brightness follow the magnitude (`skyStarLook`, compressed, with a floor)
+  and only the some twenty brightest get a halo: all at full brightness made
+  equal dots (reported by the user, 2026-12-22).
   **Traps**: the sky is only visible past pitch ≈ 72° (at the default 60 the
-  horizon is above the top edge): tests and captures must tilt to 78° or more. A
+  horizon is above the top edge): tests and captures must tilt to 78° or more, or use `view3dAim`. A
   WebGL canvas without `preserveDrawingBuffer` reads back blank outside the task
   that drew it: tests call `view3dSkyDraw()` and `readPixels` in the same
   `evaluate`. No WebGL for the sky → no canvas, black background as before.
   Software GL timings in the VM say nothing about GPU cost.
+- **Looking up** (asked for by the user, 2026-12-22: to see the sky «without being
+  stuck to the ground»). Tilting orbits the centre, so it LOWERS the camera, and
+  MapLibre treats anything past 89.25° as 89.25: at the old end of 88° the camera
+  was on the ground and half the screen was still under the horizon. Now the tilt
+  ends at 84° (`VIEW3D_MAX_PITCH`, three times higher than at 88°) and from there
+  the drag moves `view3d.look` (0..1): the camera does not turn, the LENS is
+  shifted (MapLibre's top `padding`, which takes the horizon down) and opened
+  (36.87° → 55°). At 1 the horizon is at 78 % of the height, with ≈ 36° of sky.
+  - `view3dAim(look, camera)` is the ONLY place that moves the lens; `view3dTilt`
+    (pure) makes tilt and look one reversible movement. A drag that never reaches
+    the end is entirely MapLibre's; past it, `jumpTo` cancels MapLibre's gesture
+    and the rest of that drag is ours (mouse, two fingers; keys apart).
+  - **deck.gl copies MapLibre's padding but NOT its field of view**: without
+    `view3dSyncLens` (a `MapView` with `fovy` and the id `mapbox`) the volumes
+    come loose from the terrain. The suite compares both projections.
+  - The sky reads the shift from `getPadding()` (`skyLensShift`): the background,
+    stars, lines and the pointer pick all need it.
+  - The look comes down by itself before the compass levels the camera or the 2D
+    map asks to go somewhere: the shifted wide lens makes no sense looking down.
+  - The 2D view brought back is not affected: the geographic centre never moves.
 - **Background**: black (`VIEW3D_BACKGROUND`, the `bg` layer of the style, and
   `#map3d` in `styles.css`), asked for by the user (2026-12-15): the light 2D
   map colour made the horizon and the empty space past the base maps hard to
