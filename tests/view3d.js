@@ -143,7 +143,7 @@ ok(!kml.kmlExtrude(el("<Polygon><x><extrude>1</extrude></x></Polygon>")), "only 
 
 /* ---------- 6. The sky: sun, moon, stars, camera (76-view3d-sky.js, the pure part) ---------- */
 const skySrc = between("const SKY_STARS", "/* ================= Sky of the 3D view") + "\n" + between("/* sky:pure begin */", "/* sky:pure end */");
-const sky = new Function("atob", skySrc + "\nreturn { SKY_STARS, SKY_CONSTELLATIONS, skyParseInfo, skyConstellationVectors, skyPickStar, skyPalette, skyBodyEnu, skyState, skyGmstDeg, skyDecodeStars, skyStarVectors,"
+const sky = new Function("atob", skySrc + "\nreturn { SKY_STARS, SKY_CONSTELLATIONS, skyParseInfo, skyConstellationVectors, skyPickStar, skyLightsFigure, skyPalette, skyBodyEnu, skyState, skyGmstDeg, skyDecodeStars, skyStarVectors,"
   + " skyStarColor, skyStarLook, skyCameraBasis, skyProject, skyLensShift, skyHorizonY, skyElevation };")(atob);
 const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m}: ${a} vs ${b}`);
 const deg = Math.PI / 180;
@@ -261,8 +261,10 @@ same(infos[0], { proper: "Sirius", designation: "α CMa", con: "CMa" }, "the fir
 const betel = infos.findIndex(i => i.proper === "Betelgeuse");
 ok(betel >= 0 && infos[betel].designation === "α Ori" && infos[betel].con === "Ori", "Betelgeuse: α Ori, in Orion");
 ok(infos.filter(i => i.proper).length > 350, "hundreds of stars have a proper name: " + infos.filter(i => i.proper).length);
-ok(infos.every(i => i.designation && (i.con === "" || SC[i.con])), "every star has a designation and its constellation exists");
-ok(infos.filter(i => i.con).length > cat.n * 0.85, "most stars know their constellation: " + infos.filter(i => i.con).length);
+ok(infos.every(i => i.designation && SC[i.con]), "every star has a designation and lies in a constellation that exists");
+const conOf = d => (infos.find(i => i.designation === d) || {}).con;
+ok(conOf("HR 3579") === "Lyn", "the old 10 UMa lies in the Lynx today: the limits decide, not the lists: " + conOf("HR 3579"));
+ok(conOf("α UMi") === "UMi" && conOf("δ Oct") === "Oct", "the two polar constellations are found too");
 ok(infos.filter(i => i.designation.startsWith("HR ")).every(i => !/[α-ω]/.test(i.designation)), "HR is only the fallback");
 ok(Object.keys(SC).length === 88, "the 88 constellations: " + Object.keys(SC).length);
 ok(Object.values(SC).every(c => c.es && c.en && c.lines.length && c.lines.every(l => l.length >= 2 && l.every(([ra, dec]) => ra >= 0 && ra < 360 && dec >= -90 && dec <= 90))),
@@ -271,6 +273,17 @@ ok(SC.Ori.es === "Orión" && SC.Ori.en === "Orion" && SC.UMa.es === "Osa Mayor" 
 /* The lines meet the stars: Betelgeuse is a vertex of Orion's figure */
 const bRa = cat.ra[betel] / deg, bDec = cat.dec[betel] / deg;
 ok(SC.Ori.lines.some(l => l.some(([ra, dec]) => Math.hypot((ra - bRa) * Math.cos(bDec * deg), dec - bDec) < 0.1)), "Betelgeuse is on a line of Orion");
+/* Which stars light the figure of their constellation */
+const lights = d => { const i = infos.findIndex(x => x.designation === d); return sky.skyLightsFigure(cat.ra[i], cat.dec[i], infos[i].con, SC); };
+ok(lights("α Ori") && lights("α CMa"), "a star of the figure lights it");
+ok(lights("β Tau"), "Elnath, shared with the figure of Auriga, lights its own: Taurus");
+ok(!lights("υ Leo") && !lights("66 Aur"), "a star far from its figure and nearer to another one lights nothing");
+ok(!sky.skyLightsFigure(0, 0, "", SC), "nor does a star without a constellation");
+const wrong = infos.filter((x, i) => {
+  const own = SC[x.con].lines.some(l => l.some(([ra, dec]) => Math.hypot((((ra - cat.ra[i] / deg + 540) % 360) - 180) * Math.cos(cat.dec[i]), dec - cat.dec[i] / deg) < 0.05));
+  return own && !sky.skyLightsFigure(cat.ra[i], cat.dec[i], x.con, SC);
+});
+ok(wrong.length === 0, "every star that is a vertex of its own figure lights it: " + wrong.map(x => x.designation));
 const segs = SC.Ori.lines.reduce((n, l) => n + l.length - 1, 0);
 const vecs = sky.skyConstellationVectors(SC.Ori.lines, 40, -3.7, date);
 ok(vecs.length === segs * 2 * 3, "two directions per segment: " + vecs.length);

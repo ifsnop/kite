@@ -336,23 +336,25 @@ ok(lowSun.top[2] > 80, "low sun: still a lit sky: " + lowSun.top);
    A night with the clock fixed; the suite looks for a star with a constellation that is
    inside the strip of sky (past the 3D bar and the buttons) and points at it.          */
 await setSky("night", "2026-12-16T21:30:00Z", 140);
-const findStar = () => page.evaluate(() => {
+const findStar = figure => page.evaluate(figure => {
   const s = view3d.sky, cv = s.canvas, r = cv.getBoundingClientRect();
   view3dSkyDraw();
   for (let bearing = 0; bearing < 360; bearing += 10) {
-    view3d.gl.jumpTo({ bearing, pitch: 80 });
+    /* the stars that light no figure are few: looking up there is room to find one */
+    view3dAim(figure ? 0 : 1, { bearing, pitch: figure ? 80 : 84 });
     view3dSkyDraw();
     const w = cv.clientWidth, h = cv.clientHeight;
     const basis = skyCameraBasis(view3d.gl.getBearing(), view3d.gl.getPitch()), tan = Math.tan(skyFovDeg(view3d.gl) * SKY_RAD / 2);
+    const shift = skyLensShift(view3d.gl.getPadding(), h);
     for (let i = 0; i < s.r.stars.n; i++) {
       const info = skyParseInfo(SKY_STARS.info[i]);
-      if (!info.con) continue;
       const v = [s.r.vectors[i * 3], s.r.vectors[i * 3 + 1], s.r.vectors[i * 3 + 2]];
       if (v[2] < 0.08) continue;
-      const n = skyProject(v, basis, tan, w / h);
+      const n = skyProject(v, basis, tan, w / h, shift);
       if (!n) continue;
       const x = (n[0] + 1) / 2 * w, y = (1 - n[1]) / 2 * h;
-      if (!(x > 120 && x < w - 100 && y > 70 && y < h * 0.2)) continue;
+      if (!(x > 120 && x < w - 100 && y > 70 && y < h * (figure ? 0.2 : 0.6))) continue;
+      if (skyLightsFigure(s.r.stars.ra[i], s.r.stars.dec[i], info.con, SKY_CONSTELLATIONS) !== figure) continue;
       /* a layer under the pointer has the tip to itself (the same test as the hover's) */
       const box = [[x + 3 - VIEW3D_HIT_PX, y + 2 - VIEW3D_HIT_PX], [x + 3 + VIEW3D_HIT_PX, y + 2 + VIEW3D_HIT_PX]];
       const layer = view3d.overlay.pickObject({ x: x + 3, y: y + 2, radius: VIEW3D_HIT_PX })
@@ -361,8 +363,8 @@ const findStar = () => page.evaluate(() => {
     }
   }
   return null;
-});
-const star = await findStar();
+}, figure);
+const star = await findStar(true);
 ok(star, "there is a star with a constellation in the strip of sky: " + JSON.stringify(star));
 const lumSum = () => page.evaluate(() => {
   view3dSkyDraw();
@@ -387,6 +389,15 @@ await page.waitForFunction(() => document.getElementById("map3d-tip").hidden, nu
 ok(await page.evaluate(() => !view3d.sky.hover && !view3d.sky.lineCount), "moving off the star clears the marks");
 const without = await lumSum();
 ok(withLines > without, `the lines and the marked star light up the sky: ${withLines} against ${without}`);
+/* A star nearer to the figure of another constellation: named, but no figure lights up */
+const loose = await findStar(false);
+ok(loose, "there is a star away from its figure in the strip of sky: " + JSON.stringify(loose));
+await page.mouse.move(loose.x + 1, loose.y + 1);
+await page.waitForFunction(i => view3d.sky.hover && view3d.sky.hover.index === i, loose.i, { timeout: 10000 });
+const looseTip = await page.evaluate(c => ({ text: document.getElementById("map3d-tip").textContent, lines: view3d.sky.lineCount, con: SKY_CONSTELLATIONS[c].es }), loose.info.con);
+ok(looseTip.text.includes("Constelación " + looseTip.con) && looseTip.lines === 0, "it says its constellation and draws no figure: " + JSON.stringify(looseTip));
+await page.mouse.move(100, 400);
+await page.evaluate(() => view3dAim(0, { pitch: 80 }));
 /* By day there are no stars to point at */
 await setSky("day", "2026-12-16T21:30:00Z", star.bearing);
 await page.mouse.move(star.x + 3, star.y + 2);
@@ -404,7 +415,8 @@ const level = a => a.look === 0 && a.top === 0 && Math.abs(a.fov - 36.87) < 0.01
 const turn = async (dx, dy) => {
   await page.mouse.move(800, 500);
   await page.mouse.down({ button: "right" });
-  for (let i = 1; i <= 10; i++) { await page.mouse.move(800 + dx * i / 10, 500 + dy * i / 10); await page.waitForTimeout(20); }
+  /* few steps: with software WebGL each one costs about a second */
+  for (let i = 1; i <= 5; i++) { await page.mouse.move(800 + dx * i / 5, 500 + dy * i / 5); await page.waitForTimeout(20); }
   await page.mouse.up({ button: "right" });
   await page.waitForFunction(() => !view3d.gl.isMoving(), null, { timeout: 10000 });
 };
@@ -428,10 +440,10 @@ const both = await page.evaluate(async () => {
 ok(Math.hypot(both.deck[0] - both.own[0], both.deck[1] - both.own[1]) < 2, "deck.gl and MapLibre put the same point at the same pixel: " + JSON.stringify(both));
 await turn(100, 0);
 ok(Math.abs((await aim()).bearing - a2.bearing) > 5 && (await aim()).look === 1, "sideways it turns and keeps looking up");
-await turn(0, 60);
+await turn(0, 80);
 const a3 = await aim();
 ok(a3.look > 0.3 && a3.look < 0.7 && Math.abs(a3.pitch - 84) < 0.01, "down: first the look comes down: " + JSON.stringify(a3));
-await turn(0, 100);
+await turn(0, 160);
 const a4 = await aim();
 ok(level(a4) && a4.pitch < 84, "…then the tilt, with the lens as it was: " + JSON.stringify(a4));
 /* The keys do the same */

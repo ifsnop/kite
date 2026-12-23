@@ -635,11 +635,12 @@ function view3dHideTip() {
 function view3dHover(e) {
   if (!view3d) return;
   if (e.originalEvent.buttons) { view3dHideTip(); return; }
+  view3d.pointer = e.point; /* the last one: a frame that is waiting must not answer for where the pointer was */
   if (view3d.frame) return;
   view3d.frame = requestAnimationFrame(() => {
     if (!view3d) return;
     view3d.frame = 0;
-    const { gl, overlay } = view3d, { x, y } = e.point;
+    const { gl, overlay } = view3d, { x, y } = view3d.pointer;
     const picked = overlay && overlay.pickObject({ x, y, radius: VIEW3D_HIT_PX });
     const drawn = () => gl.queryRenderedFeatures(
       [[x - VIEW3D_HIT_PX, y - VIEW3D_HIT_PX], [x + VIEW3D_HIT_PX, y + VIEW3D_HIT_PX]],

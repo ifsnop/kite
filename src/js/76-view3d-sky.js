@@ -220,6 +220,33 @@ function skyConstellationVectors(lines, lat, lng, date) {
   return skyStarVectors({ n: ra.length, ra: Float32Array.from(ra), dec: Float32Array.from(dec) }, lat, lng, date);
 }
 
+/* Does pointing at this star light the figure of its constellation? More than half
+   of the stars lie inside a constellation without being part of its drawing, and
+   some are nearer to the lines of a neighbour: lighting a figure on the other side
+   of it looked like a mistake. So: only if no other figure is nearer (the margin
+   is for the stars that two figures share, like Elnath).                     */
+const SKY_FIGURE_MARGIN = 0.1; /* degrees */
+function skyLightsFigure(raRad, decRad, con, constellations) {
+  if (!constellations[con]) return false;
+  const vec = (ra, dec) => [Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const star = vec(raRad, decRad);
+  /* Angle to the nearest point of the segment a-b: they are short, so the chord
+     put back on the sphere is as good as the arc                             */
+  const toSegment = (a, b) => {
+    const d = b.map((x, i) => x - a[i]), len = dot(d, d);
+    const t = len ? skyClamp(dot(star.map((x, i) => x - a[i]), d) / len) : 0;
+    const p = a.map((x, i) => x + d[i] * t);
+    return Math.acos(skyClamp(dot(star, p) / Math.hypot(...p), -1, 1)) / SKY_RAD;
+  };
+  const toFigure = lines => Math.min(...lines.map(line => {
+    const v = line.map(([ra, dec]) => vec(ra * SKY_RAD, dec * SKY_RAD));
+    return Math.min(...v.map((p, i) => toSegment(v[Math.max(0, i - 1)], p)));
+  }));
+  const own = toFigure(constellations[con].lines) - SKY_FIGURE_MARGIN;
+  return Object.keys(constellations).every(id => id === con || toFigure(constellations[id].lines) >= own);
+}
+
 /* The star under a pixel: the nearest one within `radius` pixels, among those
    above the horizon (a star that the air dims out is not offered, nor one
    outside the screen). `vectors` are the star directions of skyStarVectors;
@@ -437,7 +464,7 @@ function view3dSkyUpdateState(s, now) {
 
 /* The lines of the constellation under the pointer, for the sky as it is now */
 function view3dSkyUploadLines(s) {
-  const con = s.hover && SKY_CONSTELLATIONS[s.hover.con];
+  const con = s.hover && s.hover.figure && SKY_CONSTELLATIONS[s.hover.con];
   s.lineCount = 0;
   if (!con || !s.at) return;
   const v = skyConstellationVectors(con.lines, s.at.lat, s.at.lng, view3dSkyClock());
@@ -584,7 +611,8 @@ function view3dSkyStarAt(x, y) {
   if (i < 0) { view3dSkyClearHover(); return null; }
   const info = skyParseInfo(SKY_STARS.info[i]), con = SKY_CONSTELLATIONS[info.con];
   if (!s.hover || s.hover.index !== i) {
-    s.hover = { index: i, con: info.con };
+    const { ra, dec } = s.r.stars;
+    s.hover = { index: i, con: info.con, figure: skyLightsFigure(ra[i], dec[i], info.con, SKY_CONSTELLATIONS) };
     view3dSkyUploadLines(s);
     view3dSkySchedule();
   }

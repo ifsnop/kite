@@ -24,13 +24,15 @@
    LICENSE, reproduced in the manual's credits), pinned to ONE commit and
    checked against a SHA-256 each:
      constellations.json        names (Spanish and English) of the 89 figures
+     constellations.bounds.json the official (IAU) limits of each one
      constellations.lines.json  the lines of each figure, as RA/Dec of its stars
      starnames.json + stars.6.json  the IAU proper names (by Hipparcos number)
                                 and where each one is, to find it in the Yale list
    Per star, \`info\` holds "proper name|designation|constellation": the proper
    name only if one matches (same place within 0.05 deg and a similar magnitude),
    the designation from the Yale name field (Bayer letter or Flamsteed number,
-   else "HR n") and the IAU code of the constellation it lies in ("" if none).
+   else "HR n") and the IAU code of the constellation it lies in, which the limits
+   decide: a list of names keeps the historical one (10 UMa is in the Lynx today).
 
    NOT part of the build (it would make building depend on a network): run it by
    hand (`npm run stars`) when MAX_V changes. `--check` rewrites nothing and
@@ -48,6 +50,7 @@ const D3_COMMIT = "7e720a3de062059d4c5400a379146a601d9010e0";
 const D3_BASE = `https://raw.githubusercontent.com/ofrohn/d3-celestial/${D3_COMMIT}/data/`;
 const D3_FILES = {
   "constellations.json": "ab4ae692027cbc042c0d6791a84456a65eb7c55656107fd00c58ff6e55d4d8b2",
+  "constellations.bounds.json": "f2e2687af6b20b24567879f838c21874d412efcc93ecc1966be07e78431cc196",
   "constellations.lines.json": "294f66bef5d5cf50b1e17f16d2efa1d97a15131612c68dd935adef6e7373e13c",
   "starnames.json": "19c84bc885f8a97c3b8e1f6a380084c575a9758dedfe35256e911a823ec3a695",
   "stars.6.json": "0297b8fa3adfbce1dc26566f61c4abcc1df4f29c6a28729ca06b56d1c6d25602"
@@ -92,15 +95,59 @@ const GREEK = { Alp: "α", Bet: "β", Gam: "γ", Del: "δ", Eps: "ε", Zet: "ζ"
 const SUPERSCRIPT = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 function designation(star) {
   const f = star.nameField, flam = f.slice(0, 3).trim(), greek = GREEK[f.slice(3, 6).trim()], idx = f.slice(6, 7).trim();
-  const con = f.slice(7, 10).trim() || star.hipCon;
-  if (greek) return { text: `${greek}${idx ? SUPERSCRIPT[+idx] : ""} ${con}`, con };
-  if (flam) return { text: `${flam} ${con}`, con };
-  return { text: `HR ${star.hr}`, con };
+  const con = f.slice(7, 10).trim();
+  if (greek) return `${greek}${idx ? SUPERSCRIPT[+idx] : ""} ${con}`;
+  if (flam) return `${flam} ${con}`;
+  return `HR ${star.hr}`;
+}
+
+/* The constellation each star lies in, by the IAU limits. They run along
+   parallels and meridians, so the test is done on the RA/Dec plane, with the two
+   polar ones closed through their pole. The file rounds the limits a little: a
+   star that has a constellation in the lists keeps it unless it is clearly
+   (LIMIT_MARGIN degrees) inside another.                                     */
+const LIMIT_MARGIN = 0.2;
+function limits(d3) {
+  return d3["constellations.bounds.json"].features.map(f => {
+    const ring = [];
+    for (const [lon, lat] of f.geometry.coordinates[0]) {
+      let x = lon;
+      if (ring.length) x += 360 * Math.round((ring[ring.length - 1][0] - lon) / 360);
+      ring.push([x, lat]);
+    }
+    const first = ring[0][0], last = ring[ring.length - 1][0];
+    if (Math.abs(last - first) > 180) {
+      const pole = ring[0][1] > 0 ? 90 : -90;
+      ring.push([last, pole], [first, pole]);
+    }
+    return { con: f.id.slice(0, 3), ring }; /* the two parts of the Serpent are one */
+  });
+}
+function insideRing(x, y, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((xi > x) !== (xj > x) && y < (yj - yi) * (x - xi) / (xj - xi) + yi) inside = !inside;
+  }
+  return inside;
+}
+function placeInConstellations(stars, d3) {
+  const all = limits(d3);
+  const at = (ra, dec) => (all.find(l => [-360, 0, 360].some(turn => insideRing(ra + turn, dec, l.ring))) || {}).con;
+  for (const s of stars) {
+    const ra = s.ra * 15, listed = s.nameField.slice(7, 10).trim() || s.hipCon;
+    const con = at(ra, s.dec);
+    if (!con) throw new Error(`HR ${s.hr} is in no constellation`);
+    const dx = LIMIT_MARGIN / Math.cos(s.dec * Math.PI / 180);
+    const clear = [[dx, 0], [-dx, 0], [0, LIMIT_MARGIN], [0, -LIMIT_MARGIN]].every(([x, y]) => at(ra + x, s.dec + y) === con);
+    s.con = !listed || clear ? con : listed;
+    if (listed && s.con !== listed) console.log(`  HR ${s.hr}: ${listed} in the lists, lies in ${s.con}`);
+  }
 }
 
 /* Each Yale star is matched to its Hipparcos entry by position, which gives the
    IAU proper name (if any) and, for the ~400 stars whose Yale name field is
-   blank, the constellation it lies in.                                       */
+   blank, the constellation they are listed in.                                     */
 function matchHipparcos(stars, d3) {
   const names = d3["starnames.json"];
   const hip = d3["stars.6.json"].features.filter(f => names[f.id]).map(f => ({
@@ -150,7 +197,7 @@ function encode(stars) {
 function render(stars, cons) {
   const b64 = encode(stars);
   const info = [];
-  for (let i = 0; i < stars.length; i += 6) info.push("  " + stars.slice(i, i + 6).map(s => JSON.stringify(`${s.proper}|${designation(s).text}|${designation(s).con}`)).join(", "));
+  for (let i = 0; i < stars.length; i += 6) info.push("  " + stars.slice(i, i + 6).map(s => JSON.stringify(`${s.proper}|${designation(s)}|${s.con}`)).join(", "));
   const lines = b64.match(/.{1,120}/g).map(l => `  "${l}"`).join(" +\n");
   return `/* GENERATED by fetch-stars.js (npm run stars): do not edit by hand.
    The ${stars.length} brightest stars of the Yale Bright Star Catalogue (5th ed., Hoffleit &
@@ -182,6 +229,7 @@ ${Object.entries(cons).map(([id, c]) => `  ${id}: ${JSON.stringify(c)}`).join(",
     d3[name] = JSON.parse(buf.toString("utf8"));
   }
   matchHipparcos(stars, d3);
+  placeInConstellations(stars, d3);
   const out = render(stars, constellations(d3));
   if (process.argv.includes("--check")) {
     const same = fs.existsSync(OUT) && fs.readFileSync(OUT, "utf8") === out;

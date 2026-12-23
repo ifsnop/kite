@@ -77,15 +77,21 @@ with the rotation code), three.js/iTowns by hand.
   all from `fetch-stars.js`, sources PINNED to a d3-celestial commit with a
   SHA-256 each): `SKY_STARS.info[i]` = «proper|designation|constellation»
   (proper name by position against Hipparcos, 443 of 2068; designation from the
-  Yale name field, else «HR n»; constellation from the Yale field, else from the
-  Hipparcos list, else empty: 183 stars have none and then the tip shows only
-  the magnitude) and `SKY_CONSTELLATIONS` (88: Serpens is one; names in Spanish and
+  Yale name field, else «HR n»; constellation by the IAU limits, never empty: the
+  lists keep historical names, so HR 3579, the old 10 UMa, lit Ursa Major from the
+  middle of the Lynx; one within 0.2° of a limit keeps its listed one because the
+  limits are rounded) and `SKY_CONSTELLATIONS` (88: Serpens is one; names in Spanish and
   English, lines as RA/Dec degrees). The name follows `uiLang` (Spanish, else
   English) from the data, NOT through the `tr()` dictionary. d3-celestial is
   BSD-3-Clause: its notice is reproduced in the README (a binary redistribution
   must). Size and brightness follow the magnitude (`skyStarLook`, compressed, with a floor)
   and only the some twenty brightest get a halo: all at full brightness made
   equal dots (reported by the user, 2026-12-22).
+  **Which figure lights up** (reported by the user, 2026-12-23: «constellations that
+  have nothing to do with the star»): more than half of the stars are not part of
+  any drawing, and the lines of their own constellation can be 19° away, beyond
+  those of a neighbour. `skyLightsFigure`: own figure only, and only if no other is
+  nearer; otherwise the tip names the constellation and nothing is drawn.
   **Traps**: the sky is only visible past pitch ≈ 72° (at the default 60 the
   horizon is above the top edge): tests and captures must tilt to 78° or more, or use `view3dAim`. A
   WebGL canvas without `preserveDrawingBuffer` reads back blank outside the task
