@@ -524,6 +524,12 @@
     background: var(--surface); color: var(--text);
     border: 1px solid var(--border); border-radius: 6px; font-size: 12px;
   }
+  /* The tilt indicator, in the look of MapLibre's buttons (always light, as they are) */
+  #map3d-tilt { height: 42px; color: #333; font: 600 10px/1 system-ui, sans-serif; }
+  #map3d-tilt svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; }
+  #map3d-tilt .arc, #map3d-tilt .horizon { stroke: #bbb; stroke-width: 1.5; }
+  #map3d-tilt .horizon { stroke-dasharray: 2 2; }
+  #map3d-tilt .tip, #map3d-tilt circle { fill: currentColor; stroke: none; }
   #map3d-tip {
     /* `max-content`: the width must not depend on how close to the right
        edge it is, or the name is squeezed into a narrow column            */

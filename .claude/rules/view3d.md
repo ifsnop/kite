@@ -115,8 +115,13 @@ with the rotation code), three.js/iTowns by hand.
     come loose from the terrain. The suite compares both projections.
   - The sky reads the shift from `getPadding()` (`skyLensShift`): the background,
     stars, lines and the pointer pick all need it.
-  - The look comes down by itself before the compass levels the camera or the 2D
+  - The look comes down by itself before the tilt button looks straight down or the 2D
     map asks to go somewhere: the shifted wide lens makes no sense looking down.
+  - **Compass and tilt indicator** (asked for by the user, 2026-12-23): no
+    `visualizePitch`, which squashes the needle flat near the horizon. The compass
+    only turns (click = north up, the tilt and the look stay) and
+    `View3dTiltControl` shows the tilt from the side with its degrees
+    (`view3dGaze`: over 90 while looking up); its click looks straight down.
   - The 2D view brought back is not affected: the geographic centre never moves.
 - **Background**: black (`VIEW3D_BACKGROUND`, the `bg` layer of the style, and
   `#map3d` in `styles.css`), asked for by the user (2026-12-15): the light 2D

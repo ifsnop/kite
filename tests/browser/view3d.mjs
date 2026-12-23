@@ -454,14 +454,29 @@ await page.waitForFunction(() => view3d.look === 0.25, null, { timeout: 5000 });
 await page.keyboard.press("Shift+ArrowDown");
 await page.waitForFunction(() => view3d.look === 0, null, { timeout: 5000 });
 ok((await aim()).pitch > 83.9, "Shift + up looks up and Shift + down undoes it before tilting");
-/* A new size keeps the look; the compass and a place asked for in 2D end it */
+/* A new size keeps the look; the tilt button and a place asked for in 2D end it */
 await page.evaluate(() => view3dAim(1));
 await page.setViewportSize({ width: 1280, height: 600 });
 await page.waitForFunction(() => Math.abs(view3d.gl.getPadding().top - 0.76 * view3d.gl.getContainer().clientHeight) <= 1, null, { timeout: 5000 });
 await page.setViewportSize({ width: 1280, height: 800 });
+/* The compass is only a compass: it turns the north up, and its needle is never squashed */
+const dial = () => page.evaluate(() => ({ needle: document.querySelector("#map3d .maplibregl-ctrl-compass .maplibregl-ctrl-icon").style.transform,
+  deg: document.querySelector("#map3d-tilt span").textContent, gaze: document.querySelector("#map3d-tilt .gaze").getAttribute("transform"),
+  title: document.getElementById("map3d-tilt").title, name: document.getElementById("map3d-tilt").getAttribute("aria-label") }));
+await page.evaluate(() => view3d.gl.jumpTo({ bearing: 40 }));
+const d1 = await dial();
+ok(d1.needle === "rotate(-40deg)", "tilted to the end the needle only turns: " + d1.needle);
+ok(d1.deg === "106°" && d1.gaze === "rotate(-106 7 8)" && d1.title.includes("106°") && d1.name === d1.title, "the indicator points over the horizon: " + JSON.stringify(d1));
 await page.click("#map3d .maplibregl-ctrl-compass");
+await page.waitForFunction(() => Math.abs(view3d.gl.getBearing()) < 1e-6 && !view3d.gl.isMoving(), null, { timeout: 5000 });
+const north = await aim();
+ok(north.look === 1 && Math.abs(north.pitch - 84) < 0.01 && Math.abs(north.fov - 55) < 0.01, "the compass leaves the tilt and the look alone: " + JSON.stringify(north));
+await page.click("#map3d-tilt");
 await page.waitForFunction(() => view3d.gl.getPitch() === 0 && !view3d.gl.isMoving(), null, { timeout: 5000 });
-ok(level(await aim()), "the compass levels the camera and the lens: " + JSON.stringify(await aim()));
+ok(level(await aim()) && (await dial()).deg === "0°", "the indicator's click looks straight down, lens included: " + JSON.stringify(await aim()));
+await page.click("#map3d-tilt");
+await page.waitForFunction(() => Math.abs(view3d.gl.getPitch() - 60) < 1e-6 && !view3d.gl.isMoving(), null, { timeout: 5000 });
+ok((await dial()).deg === "60°", "…and another click tilts again");
 await page.evaluate(() => { view3dAim(1, { pitch: 84 }); map.setView([40.41, -3.70], 13, { animate: false }); });
 await page.waitForFunction(() => Math.abs(view3d.gl.getCenter().lng + 3.70) < 1e-3 && !view3d.gl.isMoving(), null, { timeout: 5000 });
 ok(level(await aim()), "going to a place brings the eyes down: " + JSON.stringify(await aim()));

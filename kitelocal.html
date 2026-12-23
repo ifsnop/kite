@@ -607,6 +607,12 @@
     background: var(--surface); color: var(--text);
     border: 1px solid var(--border); border-radius: 6px; font-size: 12px;
   }
+  /* The tilt indicator, in the look of MapLibre's buttons (always light, as they are) */
+  #map3d-tilt { height: 42px; color: #333; font: 600 10px/1 system-ui, sans-serif; }
+  #map3d-tilt svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; }
+  #map3d-tilt .arc, #map3d-tilt .horizon { stroke: #bbb; stroke-width: 1.5; }
+  #map3d-tilt .horizon { stroke-dasharray: 2 2; }
+  #map3d-tilt .tip, #map3d-tilt circle { fill: currentColor; stroke: none; }
   #map3d-tip {
     /* `max-content`: the width must not depend on how close to the right
        edge it is, or the name is squeezed into a narrow column            */
@@ -2497,6 +2503,7 @@
         <tr><td>Doble clic (en la vista 3D)</td><td>Acercar</td></tr>
         <tr><td>Ctrl + arrastrar, o arrastrar con el bot&#243;n derecho (en la vista 3D)</td><td>Girar e inclinar la c&#225;mara; con la inclinaci&#243;n al tope, seguir subiendo mira hacia el cielo</td></tr>
         <tr><td>May&#250;s + &#8593; / &#8595; (en la vista 3D, con el mapa enfocado)</td><td>Inclinar la c&#225;mara y, con la inclinaci&#243;n al tope, mirar hacia el cielo</td></tr>
+        <tr><td>Clic en el indicador de inclinaci&#243;n (en la vista 3D)</td><td>Ver desde arriba, o volver a inclinar la c&#225;mara</td></tr>
       </table>
       <table class="keys">
         <tr><th colspan="2">Gr&#225;fica del perfil de una ruta</th></tr>
@@ -4347,6 +4354,7 @@ registerLang("en", "English", {
   "En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑).": "In the 3D view you can look up at the sky without being stuck to the ground: at the end of the tilt, keep dragging up (or press Shift + ↑).",
   "Las estrellas de la vista 3D se ven más naturales: cada una con su brillo y su color, y solo las más brillantes con halo.": "The stars of the 3D view look more natural: each with its own brightness and colour, and only the brightest with a halo.",
   "Al señalar una estrella en la vista 3D ya no se enciende una constelación que no es la suya o que queda lejos de ella.": "Pointing at a star in the 3D view no longer lights up a constellation that is not its own or that is far from it.",
+  "En la vista 3D la brújula señala siempre el norte sin deformarse, y debajo hay un indicador nuevo con la inclinación de la cámara: púlsalo para ver desde arriba.": "In the 3D view the compass always points north without being squashed, and below it there is a new indicator with the tilt of the camera: click it to look from above.",
   "Un .zip con varios KML (o con KML y KMZ mezclados) carga todos, cada uno en la carpeta de su directorio, y un .zip con un solo KML ya no se confunde con los restos de macOS.": "A .zip with several KML files (or KML and KMZ mixed) loads all of them, each in the folder of its directory, and a .zip with a single KML is no longer confused by macOS leftovers.",
   "Se puede cargar un .zip que contiene varios KMZ en carpetas, como el que produce berta-web: las carpetas del zip pasan a ser carpetas del árbol y cada KMZ entra en la suya.": "You can load a .zip that holds several KMZ files in folders, like the one berta-web produces: the folders of the zip become folders of the tree and each KMZ goes into its own.",
   "La vista 3D tiene cielo: de día con nubes y calima, de noche con las estrellas reales de la hora y el lugar, el sol y la luna. Se puede forzar día o noche.": "The 3D view has a sky: clouds and haze by day, and by night the real stars for the time and the place, the sun and the moon. You can force day or night.",
@@ -4486,6 +4494,8 @@ registerLang("en", "English", {
   "No se pudo copiar el enlace.": "The link could not be copied.",
   "Hay una versión nueva de KITE Local en el servidor. Recarga la página cuando puedas (F5) para actualizar.": "There is a new version of KITE Local on the server. Reload the page when you can (F5) to update.",
   /* 72-view3d.js */
+  "Inclinación de la cámara: {n}° (0° mira hacia abajo y 90°, al horizonte). Clic: ver desde arriba": "Camera tilt: {n}° (0° looks straight down and 90°, at the horizon). Click: look from above",
+  "Inclinación de la cámara: 0° (mira hacia abajo). Clic: volver a inclinarla": "Camera tilt: 0° (looking straight down). Click: tilt it again",
   "Tiempo real": "Real time",
   "Día": "Day",
   "Noche": "Night",
@@ -4684,6 +4694,8 @@ registerLang("en", "English", {
   "Girar e inclinar la cámara; con la inclinación al tope, seguir subiendo mira hacia el cielo": "Turn and tilt the camera; at the end of the tilt, keep going up to look at the sky",
   "Mayús + ↑ / ↓ (en la vista 3D, con el mapa enfocado)": "Shift + ↑ / ↓ (in the 3D view, with the map focused)",
   "Inclinar la cámara y, con la inclinación al tope, mirar hacia el cielo": "Tilt the camera and, at the end of the tilt, look up at the sky",
+  "Clic en el indicador de inclinación (en la vista 3D)": "Click on the tilt indicator (in the 3D view)",
+  "Ver desde arriba, o volver a inclinar la cámara": "Look from above, or tilt the camera again",
   "Gráfica del perfil de una ruta": "Route profile chart",
   "Rueda del ratón sobre la gráfica": "Mouse wheel over the chart",
   "Acercar / alejar la distancia hacia el puntero (de la ruta entera a 0,1 m por píxel)": "Zoom the distance in / out towards the pointer (from the whole route to 0.1 m per pixel)",
@@ -6418,7 +6430,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202612230103";
+const BUILD = "202612230136";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -31435,7 +31447,8 @@ const WHATS_NEW = [
   { version: "next", items: [
     N_("En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑)."),
     N_("Las estrellas de la vista 3D se ven más naturales: cada una con su brillo y su color, y solo las más brillantes con halo."),
-    N_("Al señalar una estrella en la vista 3D ya no se enciende una constelación que no es la suya o que queda lejos de ella.")
+    N_("Al señalar una estrella en la vista 3D ya no se enciende una constelación que no es la suya o que queda lejos de ella."),
+    N_("En la vista 3D la brújula señala siempre el norte sin deformarse, y debajo hay un indicador nuevo con la inclinación de la cámara: púlsalo para ver desde arriba.")
   ] },
   { version: "3.3.0", items: [
     N_("Un .zip con varios KML (o con KML y KMZ mezclados) carga todos, cada uno en la carpeta de su directorio, y un .zip con un solo KML ya no se confunde con los restos de macOS.")
@@ -33413,6 +33426,11 @@ function view3dTilt({ pitch, look }, up) {
 const view3dLens = (look, height, fov) =>
   ({ top: Math.round(look * VIEW3D_LOOK_SHIFT * height), fov: fov + (VIEW3D_LOOK_FOV - fov) * look });
 
+/* Where the centre of the screen looks at: 0 straight down, 90 the horizon, over
+   90 the sky. It is the tilt until the lens is shifted (degrees)           */
+const view3dGaze = (pitch, top, height, fov) =>
+  pitch + Math.atan(top / height * Math.tan(fov * Math.PI / 360)) * 180 / Math.PI;
+
 /* ---------- Altitude ----------
    How the Z of one geometry is read: "ground" (draped on the terrain),
    "abs" (above sea level) or "agl" (above the terrain). Without a mode the
@@ -33669,7 +33687,7 @@ function view3dSyncLens() {
   if (overlay) overlay.setProps({ views: new deckgl.MapView({ id: "mapbox", fovy: gl.transform.fov }) });
 }
 
-/* Animated, for what is not a drag (keys, compass, going somewhere else) */
+/* Animated, for what is not a drag (keys, the tilt button, going somewhere else) */
 function view3dLookTo(look, done, eventData) {
   cancelAnimationFrame(view3d.lookFrame);
   const from = view3d.look, start = performance.now();
@@ -33729,16 +33747,48 @@ function view3dLookEvents(box) {
     e.stopPropagation();
     view3dLookTo(Math.min(1, Math.max(0, view3d.look + dir * VIEW3D_LOOK_KEY_STEP)), null, { originalEvent: e });
   }, true);
-  /* The compass levels the camera: first the eyes come down, or the map would end
-     flat but shifted and wide-angle                                          */
-  const compass = e => view3d && view3d.look > 0 && e.target.closest(".maplibregl-ctrl-compass");
-  box.addEventListener("mousedown", e => { if (compass(e)) view3dLookTo(0, null, { originalEvent: e }); }, true);
-  box.addEventListener("click", e => {
-    if (!compass(e)) return;
-    e.preventDefault();
-    e.stopPropagation();
-    view3dLookTo(0, () => view3d.gl.resetNorthPitch({}, { originalEvent: e }), { originalEvent: e });
-  }, true);
+}
+
+/* ---------- Tilt indicator ----------
+   The tilt seen from the side: the eye, the horizon and where it looks. MapLibre
+   can show the tilt on the compass, but by flattening it: near the horizon the
+   needle became a line and no longer said where the north was. So the compass
+   only turns, and this button says the tilt. A click looks straight down (what
+   the compass did besides), another one tilts again.                      */
+class View3dTiltControl {
+  onAdd(gl) {
+    this._gl = gl;
+    this._box = document.createElement("div");
+    this._box.className = "maplibregl-ctrl maplibregl-ctrl-group";
+    this._box.innerHTML = `<button type="button" id="map3d-tilt"><svg viewBox="0 0 29 27" width="29" height="27" aria-hidden="true">
+      <path class="arc" d="M7 24A16 16 0 0 0 22.4 3.6"/><path class="horizon" d="M10 8H26"/>
+      <g class="gaze"><path d="M7 8V19"/><path class="tip" d="M3.6 17.5h6.8L7 24z"/></g><circle cx="7" cy="8" r="2.6"/></svg><span></span></button>`;
+    this._button = this._box.firstChild;
+    this._button.addEventListener("click", e => {
+      const flat = !view3d.look && gl.getPitch() < 0.5;
+      view3dLookTo(0, () => gl.easeTo({ pitch: flat ? VIEW3D_PITCH : 0 }, { originalEvent: e }), { originalEvent: e });
+    });
+    this._update = () => {
+      const n = Math.round(view3dGaze(gl.getPitch(), gl.getPadding().top, gl.getContainer().clientHeight, gl.transform.fov));
+      if (n === this._shown) return;
+      this._shown = n;
+      this._box.querySelector(".gaze").setAttribute("transform", `rotate(${-n} 7 8)`);
+      this._box.querySelector("span").textContent = n + "°";
+      const text = n ? tr("Inclinación de la cámara: {n}° (0° mira hacia abajo y 90°, al horizonte). Clic: ver desde arriba", { n })
+        : tr("Inclinación de la cámara: 0° (mira hacia abajo). Clic: volver a inclinarla");
+      this._button.title = text;
+      this._button.setAttribute("aria-label", text);
+    };
+    gl.on("move", this._update);
+    gl.on("resize", this._update);
+    this._update();
+    return this._box;
+  }
+  onRemove() {
+    this._gl.off("move", this._update);
+    this._gl.off("resize", this._update);
+    this._box.remove();
+  }
 }
 
 function view3dBuildUi() {
@@ -33837,7 +33887,8 @@ function enterView3d(maplibre, deckgl) {
              heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
   view3dLoading = 0;
   view3dSkyStart(ui);
-  gl.addControl(new maplibre.NavigationControl({ visualizePitch: true }), "top-right");
+  gl.addControl(new maplibre.NavigationControl(), "top-right"); /* the compass stays flat: see View3dTiltControl */
+  gl.addControl(new View3dTiltControl(), "top-right");
   gl.addControl(new maplibre.AttributionControl({ compact: false,
     customAttribution: `v${VERSION} (${BUILD}) | <a href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a>` }), "bottom-right");
   /* Only what the USER moved goes back to the 2D map */

@@ -78,6 +78,11 @@ function view3dTilt({ pitch, look }, up) {
 const view3dLens = (look, height, fov) =>
   ({ top: Math.round(look * VIEW3D_LOOK_SHIFT * height), fov: fov + (VIEW3D_LOOK_FOV - fov) * look });
 
+/* Where the centre of the screen looks at: 0 straight down, 90 the horizon, over
+   90 the sky. It is the tilt until the lens is shifted (degrees)           */
+const view3dGaze = (pitch, top, height, fov) =>
+  pitch + Math.atan(top / height * Math.tan(fov * Math.PI / 360)) * 180 / Math.PI;
+
 /* ---------- Altitude ----------
    How the Z of one geometry is read: "ground" (draped on the terrain),
    "abs" (above sea level) or "agl" (above the terrain). Without a mode the
@@ -334,7 +339,7 @@ function view3dSyncLens() {
   if (overlay) overlay.setProps({ views: new deckgl.MapView({ id: "mapbox", fovy: gl.transform.fov }) });
 }
 
-/* Animated, for what is not a drag (keys, compass, going somewhere else) */
+/* Animated, for what is not a drag (keys, the tilt button, going somewhere else) */
 function view3dLookTo(look, done, eventData) {
   cancelAnimationFrame(view3d.lookFrame);
   const from = view3d.look, start = performance.now();
@@ -394,16 +399,48 @@ function view3dLookEvents(box) {
     e.stopPropagation();
     view3dLookTo(Math.min(1, Math.max(0, view3d.look + dir * VIEW3D_LOOK_KEY_STEP)), null, { originalEvent: e });
   }, true);
-  /* The compass levels the camera: first the eyes come down, or the map would end
-     flat but shifted and wide-angle                                          */
-  const compass = e => view3d && view3d.look > 0 && e.target.closest(".maplibregl-ctrl-compass");
-  box.addEventListener("mousedown", e => { if (compass(e)) view3dLookTo(0, null, { originalEvent: e }); }, true);
-  box.addEventListener("click", e => {
-    if (!compass(e)) return;
-    e.preventDefault();
-    e.stopPropagation();
-    view3dLookTo(0, () => view3d.gl.resetNorthPitch({}, { originalEvent: e }), { originalEvent: e });
-  }, true);
+}
+
+/* ---------- Tilt indicator ----------
+   The tilt seen from the side: the eye, the horizon and where it looks. MapLibre
+   can show the tilt on the compass, but by flattening it: near the horizon the
+   needle became a line and no longer said where the north was. So the compass
+   only turns, and this button says the tilt. A click looks straight down (what
+   the compass did besides), another one tilts again.                      */
+class View3dTiltControl {
+  onAdd(gl) {
+    this._gl = gl;
+    this._box = document.createElement("div");
+    this._box.className = "maplibregl-ctrl maplibregl-ctrl-group";
+    this._box.innerHTML = `<button type="button" id="map3d-tilt"><svg viewBox="0 0 29 27" width="29" height="27" aria-hidden="true">
+      <path class="arc" d="M7 24A16 16 0 0 0 22.4 3.6"/><path class="horizon" d="M10 8H26"/>
+      <g class="gaze"><path d="M7 8V19"/><path class="tip" d="M3.6 17.5h6.8L7 24z"/></g><circle cx="7" cy="8" r="2.6"/></svg><span></span></button>`;
+    this._button = this._box.firstChild;
+    this._button.addEventListener("click", e => {
+      const flat = !view3d.look && gl.getPitch() < 0.5;
+      view3dLookTo(0, () => gl.easeTo({ pitch: flat ? VIEW3D_PITCH : 0 }, { originalEvent: e }), { originalEvent: e });
+    });
+    this._update = () => {
+      const n = Math.round(view3dGaze(gl.getPitch(), gl.getPadding().top, gl.getContainer().clientHeight, gl.transform.fov));
+      if (n === this._shown) return;
+      this._shown = n;
+      this._box.querySelector(".gaze").setAttribute("transform", `rotate(${-n} 7 8)`);
+      this._box.querySelector("span").textContent = n + "°";
+      const text = n ? tr("Inclinación de la cámara: {n}° (0° mira hacia abajo y 90°, al horizonte). Clic: ver desde arriba", { n })
+        : tr("Inclinación de la cámara: 0° (mira hacia abajo). Clic: volver a inclinarla");
+      this._button.title = text;
+      this._button.setAttribute("aria-label", text);
+    };
+    gl.on("move", this._update);
+    gl.on("resize", this._update);
+    this._update();
+    return this._box;
+  }
+  onRemove() {
+    this._gl.off("move", this._update);
+    this._gl.off("resize", this._update);
+    this._box.remove();
+  }
 }
 
 function view3dBuildUi() {
@@ -502,7 +539,8 @@ function enterView3d(maplibre, deckgl) {
              heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
   view3dLoading = 0;
   view3dSkyStart(ui);
-  gl.addControl(new maplibre.NavigationControl({ visualizePitch: true }), "top-right");
+  gl.addControl(new maplibre.NavigationControl(), "top-right"); /* the compass stays flat: see View3dTiltControl */
+  gl.addControl(new View3dTiltControl(), "top-right");
   gl.addControl(new maplibre.AttributionControl({ compact: false,
     customAttribution: `v${VERSION} (${BUILD}) | <a href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a>` }), "bottom-right");
   /* Only what the USER moved goes back to the 2D map */

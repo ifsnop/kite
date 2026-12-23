@@ -12,7 +12,7 @@ const same = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: ${J
 
 const src = between("const VIEW3D_DEM_TILES", "let view3d = null;");
 const v = new Function("normalizePathStyle", "recordFeatures", "featureAltMode", src
-  + "\nreturn { view3dBearing, view3dCamera, view2dCamera, view3dAltKind, view3dRgba, view3dScene, view3dTileSource, view3dStyle, view3dTipPlace, view3dTilt, view3dLens };")(
+  + "\nreturn { view3dBearing, view3dCamera, view2dCamera, view3dAltKind, view3dRgba, view3dScene, view3dTileSource, view3dStyle, view3dTipPlace, view3dTilt, view3dLens, view3dGaze };")(
   s => ({ color: "#3388ff", weight: 2, fillOpacity: 0.35, fillColor: (s && s.color) || "#3388ff", ...s }),
   rec => (rec.t === "layer" ? rec.geo.features : null),
   f => f.kiteAlt || null);
@@ -33,6 +33,9 @@ same(v.view3dTilt({ pitch: 84, look: 0.5 }, -80), { pitch: 74, look: 0 }, "…th
 same(v.view3dTilt({ pitch: 5, look: 0 }, -100), { pitch: 0, look: 0 }, "never below looking straight down");
 same(v.view3dLens(0, 800, 36.87), { top: 0, fov: 36.87 }, "not looking up: MapLibre's own lens");
 same(v.view3dLens(1, 800, 36.87), { top: 608, fov: 55 }, "looking up: shifted and opened");
+
+ok(v.view3dGaze(60, 0, 800, 36.87) === 60, "the indicator says the tilt while the lens is centred");
+ok(Math.round(v.view3dGaze(84, 608, 800, 55)) === 106, "…and past the horizon while looking up: " + v.view3dGaze(84, 608, 800, 55));
 
 /* ---------- 2. Altitude ---------- */
 const Z = [[0, 0, 100], [1, 1, 200]], Z0 = [[0, 0, 0], [1, 1, 0]], NOZ = [[0, 0], [1, 1]];

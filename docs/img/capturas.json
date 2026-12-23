@@ -418,16 +418,16 @@
       "build": "202612210027"
     },
     "vista-3d-estrellas.png": {
-      "sha256": "0c82c695fe08ae97ef47fcbeb5615776ba009a92af9e1492ba01b44252693f50",
+      "sha256": "6b38ab89c66f6800bcecf496a4fef9cba17f0da06d98bebcc246b86cb5e09b13",
       "section": "7.19",
       "version": "3.3.0",
-      "build": "202612210052"
+      "build": "202612230103"
     },
     "vista-3d.png": {
-      "sha256": "8d6e8d4bda4e8dc56c44b02aefb1f422eb93878ef2c94f006a29c848ba6f835f",
+      "sha256": "c345c0aaa36eea84520fd0fb42c8373e24d2f79ad5636a02df61e47db3a42a04",
       "section": "7.19",
       "version": "3.3.0",
-      "build": "202612210027"
+      "build": "202612230103"
     },
     "vista-general.png": {
       "sha256": "3480267e0bed1aabe2e0071f31326091ec41bf9eca1d57b82bd8bfff3fa327ac",

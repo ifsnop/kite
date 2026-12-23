@@ -1313,6 +1313,15 @@ scenario("atajos.png", "8", async out => {
   await ctx.close();
 });
 
+/* The tiles of the 3D view after moving its camera. Right after the move MapLibre still
+   says «all loaded» (it has not asked for the new ones yet), and the picture came out
+   with a black foreground: wait for a frame first.                                   */
+async function settle3d(page) {
+  await page.waitForTimeout(1500);
+  await page.waitForFunction(() => view3d.gl.areTilesLoaded() && !view3d.gl.isMoving(), null, { timeout: 90000 });
+  await page.waitForTimeout(1500);
+}
+
 /* ===== 7.19 3D view ===== */
 /* Real terrain and OpenStreetMap; headless Chromium draws WebGL 2 in software */
 scenario("vista-3d.png", "7.19", async out => {
@@ -1342,8 +1351,7 @@ scenario("vista-3d.png", "7.19", async out => {
     sel.value = "day"; sel.dispatchEvent(new Event("change"));
     view3d.gl.jumpTo({ pitch: 78 });
   });
-  await page.waitForFunction(() => view3d.gl.areTilesLoaded() && !view3d.gl.isMoving(), null, { timeout: 90000 });
-  await page.waitForTimeout(1500);
+  await settle3d(page);
   await stamps(page);
   await fullShot(page, out);
   await ctx.close();
@@ -1384,7 +1392,7 @@ scenario("vista-3d-estrellas.png", "7.19", async out => {
     return best;
   });
   if (!star) throw new Error("no named star with a constellation in view");
-  await settle(page);
+  await settle3d(page);
   await page.mouse.move(star.x - 30, star.y + 40);
   await page.mouse.move(star.x + 2, star.y + 1);
   await page.waitForFunction(() => !document.getElementById("map3d-tip").hidden && document.getElementById("map3d-tip").classList.contains("star"), null, { timeout: 10000 });
