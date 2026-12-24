@@ -174,6 +174,7 @@ await page.evaluate(() => [...document.querySelectorAll("#tree li")].find(x => x
 await page.waitForFunction(() => view3d.scene.solids.some(s => s.name === "Apagado"), null, { timeout: 10000 });
 
 /* Leaving without having moved does not touch the 2D view */
+ok(await page.evaluate(() => document.getElementById("map3d-back").textContent) === "Cerrar Vista", "the way out says what it does");
 await page.click("#map3d-back");
 let now = await view2d();
 ok(await page.evaluate(() => !view3d && document.getElementById("map3d").hidden && !document.getElementById("map").inert),
@@ -336,23 +337,25 @@ ok(lowSun.top[2] > 80, "low sun: still a lit sky: " + lowSun.top);
    A night with the clock fixed; the suite looks for a star with a constellation that is
    inside the strip of sky (past the 3D bar and the buttons) and points at it.          */
 await setSky("night", "2026-12-16T21:30:00Z", 140);
-const findStar = () => page.evaluate(() => {
+const findStar = figure => page.evaluate(figure => {
   const s = view3d.sky, cv = s.canvas, r = cv.getBoundingClientRect();
   view3dSkyDraw();
   for (let bearing = 0; bearing < 360; bearing += 10) {
-    view3d.gl.jumpTo({ bearing, pitch: 80 });
+    /* the stars that light no figure are few: looking up there is room to find one */
+    view3dAim(figure ? 0 : 1, { bearing, pitch: figure ? 80 : 84 });
     view3dSkyDraw();
     const w = cv.clientWidth, h = cv.clientHeight;
     const basis = skyCameraBasis(view3d.gl.getBearing(), view3d.gl.getPitch()), tan = Math.tan(skyFovDeg(view3d.gl) * SKY_RAD / 2);
+    const shift = skyLensShift(view3d.gl.getPadding(), h);
     for (let i = 0; i < s.r.stars.n; i++) {
       const info = skyParseInfo(SKY_STARS.info[i]);
-      if (!info.con) continue;
       const v = [s.r.vectors[i * 3], s.r.vectors[i * 3 + 1], s.r.vectors[i * 3 + 2]];
       if (v[2] < 0.08) continue;
-      const n = skyProject(v, basis, tan, w / h);
+      const n = skyProject(v, basis, tan, w / h, shift);
       if (!n) continue;
       const x = (n[0] + 1) / 2 * w, y = (1 - n[1]) / 2 * h;
-      if (!(x > 120 && x < w - 100 && y > 70 && y < h * 0.2)) continue;
+      if (!(x > 120 && x < w - 100 && y > 70 && y < h * (figure ? 0.2 : 0.6))) continue;
+      if (skyLightsFigure(s.r.stars.ra[i], s.r.stars.dec[i], info.con, SKY_CONSTELLATIONS) !== figure) continue;
       /* a layer under the pointer has the tip to itself (the same test as the hover's) */
       const box = [[x + 3 - VIEW3D_HIT_PX, y + 2 - VIEW3D_HIT_PX], [x + 3 + VIEW3D_HIT_PX, y + 2 + VIEW3D_HIT_PX]];
       const layer = view3d.overlay.pickObject({ x: x + 3, y: y + 2, radius: VIEW3D_HIT_PX })
@@ -361,8 +364,8 @@ const findStar = () => page.evaluate(() => {
     }
   }
   return null;
-});
-const star = await findStar();
+}, figure);
+const star = await findStar(true);
 ok(star, "there is a star with a constellation in the strip of sky: " + JSON.stringify(star));
 const lumSum = () => page.evaluate(() => {
   view3dSkyDraw();
@@ -387,6 +390,15 @@ await page.waitForFunction(() => document.getElementById("map3d-tip").hidden, nu
 ok(await page.evaluate(() => !view3d.sky.hover && !view3d.sky.lineCount), "moving off the star clears the marks");
 const without = await lumSum();
 ok(withLines > without, `the lines and the marked star light up the sky: ${withLines} against ${without}`);
+/* A star nearer to the figure of another constellation: named, but no figure lights up */
+const loose = await findStar(false);
+ok(loose, "there is a star away from its figure in the strip of sky: " + JSON.stringify(loose));
+await page.mouse.move(loose.x + 1, loose.y + 1);
+await page.waitForFunction(i => view3d.sky.hover && view3d.sky.hover.index === i, loose.i, { timeout: 10000 });
+const looseTip = await page.evaluate(c => ({ text: document.getElementById("map3d-tip").textContent, lines: view3d.sky.lineCount, con: SKY_CONSTELLATIONS[c].es }), loose.info.con);
+ok(looseTip.text.includes("Constelación " + looseTip.con) && looseTip.lines === 0, "it says its constellation and draws no figure: " + JSON.stringify(looseTip));
+await page.mouse.move(100, 400);
+await page.evaluate(() => view3dAim(0, { pitch: 80 }));
 /* By day there are no stars to point at */
 await setSky("day", "2026-12-16T21:30:00Z", star.bearing);
 await page.mouse.move(star.x + 3, star.y + 2);
@@ -394,6 +406,83 @@ await page.mouse.move(star.x + 4, star.y + 2);
 await page.waitForTimeout(400);
 ok(await page.evaluate(() => document.getElementById("map3d-tip").hidden && !view3d.sky.hover), "by day nothing is offered under the pointer");
 await page.mouse.move(100, 400); /* off the map */
+
+/* ---------- Looking up: past the end of the tilt the lens shifts ---------- */
+await setSky("night", "2026-12-16T21:30:00Z", 180);
+await page.evaluate(() => view3d.gl.jumpTo({ pitch: 70 }));
+const aim = () => page.evaluate(() => ({ pitch: view3d.gl.getPitch(), look: view3d.look, top: view3d.gl.getPadding().top,
+  fov: view3d.gl.transform.fov, bearing: view3d.gl.getBearing(), lng: view3d.gl.getCenter().lng, lat: view3d.gl.getCenter().lat }));
+const level = a => a.look === 0 && a.top === 0 && Math.abs(a.fov - 36.87) < 0.01;
+const turn = async (dx, dy) => {
+  await page.mouse.move(800, 500);
+  await page.mouse.down({ button: "right" });
+  /* few steps: with software WebGL each one costs about a second */
+  for (let i = 1; i <= 5; i++) { await page.mouse.move(800 + dx * i / 5, 500 + dy * i / 5); await page.waitForTimeout(20); }
+  await page.mouse.up({ button: "right" });
+  await page.waitForFunction(() => !view3d.gl.isMoving(), null, { timeout: 10000 });
+};
+const a0 = await aim();
+await turn(0, -12);
+const a1 = await aim();
+ok(a1.pitch > a0.pitch && a1.pitch < 84 && level(a1), "a drag short of the end only tilts: " + JSON.stringify(a1));
+await turn(0, -250);
+const a2 = await aim();
+ok(a2.look === 1 && Math.abs(a2.pitch - 84) < 0.01 && a2.top > 400 && Math.abs(a2.fov - 55) < 0.01, "dragging on looks up: " + JSON.stringify(a2));
+ok(Math.abs(a2.lng - a0.lng) < 1e-6 && Math.abs(a2.lat - a0.lat) < 1e-6, "…without moving the centre");
+/* deck.gl does not read MapLibre's field of view: the volumes would come loose from the terrain */
+const both = await page.evaluate(async () => {
+  view3d.gl.triggerRepaint();
+  await new Promise(done => view3d.gl.once("render", done));
+  const at = view3d.gl.getCenter(), p = [at.lng + 0.01, at.lat + 0.01];
+  const deck = view3d.overlay._deck.getViewports()[0].project([...p, view3d.gl.queryTerrainElevation(p)]);
+  const own = view3d.gl.transform.locationToScreenPoint(maplibregl.LngLat.convert(p), view3d.gl.terrain);
+  return { deck: deck.slice(0, 2), own: [own.x, own.y] };
+});
+ok(Math.hypot(both.deck[0] - both.own[0], both.deck[1] - both.own[1]) < 2, "deck.gl and MapLibre put the same point at the same pixel: " + JSON.stringify(both));
+await turn(100, 0);
+ok(Math.abs((await aim()).bearing - a2.bearing) > 5 && (await aim()).look === 1, "sideways it turns and keeps looking up");
+await turn(0, 80);
+const a3 = await aim();
+ok(a3.look > 0.3 && a3.look < 0.7 && Math.abs(a3.pitch - 84) < 0.01, "down: first the look comes down: " + JSON.stringify(a3));
+await turn(0, 160);
+const a4 = await aim();
+ok(level(a4) && a4.pitch < 84, "…then the tilt, with the lens as it was: " + JSON.stringify(a4));
+/* The keys do the same */
+await page.evaluate(() => view3d.gl.jumpTo({ pitch: 84 }));
+await page.focus("#map3d-canvas canvas");
+await page.keyboard.press("Shift+ArrowUp");
+await page.waitForFunction(() => view3d.look === 0.25, null, { timeout: 5000 });
+await page.keyboard.press("Shift+ArrowDown");
+await page.waitForFunction(() => view3d.look === 0, null, { timeout: 5000 });
+ok((await aim()).pitch > 83.9, "Shift + up looks up and Shift + down undoes it before tilting");
+/* A new size keeps the look; the tilt button and a place asked for in 2D end it */
+await page.evaluate(() => view3dAim(1));
+await page.setViewportSize({ width: 1280, height: 600 });
+await page.waitForFunction(() => Math.abs(view3d.gl.getPadding().top - 0.76 * view3d.gl.getContainer().clientHeight) <= 1, null, { timeout: 5000 });
+await page.setViewportSize({ width: 1280, height: 800 });
+/* The compass is only a compass: it turns the north up, and its needle is never squashed */
+const dial = () => page.evaluate(() => ({ needle: document.querySelector("#map3d .maplibregl-ctrl-compass .maplibregl-ctrl-icon").style.transform,
+  deg: document.querySelector("#map3d-tilt span").textContent, gaze: document.querySelector("#map3d-tilt .gaze").getAttribute("transform"),
+  title: document.getElementById("map3d-tilt").title, name: document.getElementById("map3d-tilt").getAttribute("aria-label") }));
+await page.evaluate(() => view3d.gl.jumpTo({ bearing: 40 }));
+const d1 = await dial();
+ok(d1.needle === "rotate(-40deg)", "tilted to the end the needle only turns: " + d1.needle);
+ok(d1.deg === "106°" && d1.gaze === "rotate(-106 7 8)" && d1.title.includes("106°") && d1.name === d1.title, "the indicator points over the horizon: " + JSON.stringify(d1));
+await page.click("#map3d .maplibregl-ctrl-compass");
+await page.waitForFunction(() => Math.abs(view3d.gl.getBearing()) < 1e-6 && !view3d.gl.isMoving(), null, { timeout: 5000 });
+const north = await aim();
+ok(north.look === 1 && Math.abs(north.pitch - 84) < 0.01 && Math.abs(north.fov - 55) < 0.01, "the compass leaves the tilt and the look alone: " + JSON.stringify(north));
+await page.click("#map3d-tilt");
+await page.waitForFunction(() => view3d.gl.getPitch() === 0 && !view3d.gl.isMoving(), null, { timeout: 5000 });
+ok(level(await aim()) && (await dial()).deg === "0°", "the indicator's click looks straight down, lens included: " + JSON.stringify(await aim()));
+await page.click("#map3d-tilt");
+await page.waitForFunction(() => Math.abs(view3d.gl.getPitch() - 60) < 1e-6 && !view3d.gl.isMoving(), null, { timeout: 5000 });
+ok((await dial()).deg === "60°", "…and another click tilts again");
+await page.evaluate(() => { view3dAim(1, { pitch: 84 }); map.setView([40.41, -3.70], 13, { animate: false }); });
+await page.waitForFunction(() => Math.abs(view3d.gl.getCenter().lng + 3.70) < 1e-3 && !view3d.gl.isMoving(), null, { timeout: 5000 });
+ok(level(await aim()), "going to a place brings the eyes down: " + JSON.stringify(await aim()));
+await page.evaluate(() => { view3dSkySetMode("day"); document.getElementById("map3d-sky").value = "day"; });
+await page.mouse.move(100, 400);
 
 /* Leaving takes the sky down with it, and entering again makes ONE */
 await page.keyboard.press("Shift+Digit3");
@@ -461,8 +550,8 @@ const asks = fake.seen.filter(q => q.request === "GetCoverage").map(q => q.param
 ok(new Set(asks).size === asks.length, "one request per tile although terrain and hillshade both ask for it (" + asks.length + ")");
 const one = fake.seen.find(q => q.request === "GetCoverage").params;
 ok(one.get("scaleSize") === "x(256),y(256)" && /3857/.test(one.get("subsettingCrs")), "the box goes in Web Mercator resampled to 256 x 256: " + one.get("scaleSize"));
-ok(await page.evaluate(() => view3d.gl.getMaxPitch() === 88 && (view3d.gl.jumpTo({ pitch: 88 }), Math.abs(view3d.gl.getPitch() - 88) < 0.01)),
-  "the camera can tilt to 88 degrees");
+ok(await page.evaluate(() => view3d.gl.getMaxPitch() === 84 && (view3d.gl.jumpTo({ pitch: 88 }), Math.abs(view3d.gl.getPitch() - 84) < 0.01)),
+  "the tilt ends at 84 degrees (from there on the user looks up)");
 ok(/IGN/.test(await page.evaluate(() => document.querySelector("#map3d .maplibregl-ctrl-attrib").innerText)), "the IGN is credited on the map");
 await closeIgn();
 

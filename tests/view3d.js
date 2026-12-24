@@ -12,7 +12,7 @@ const same = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: ${J
 
 const src = between("const VIEW3D_DEM_TILES", "let view3d = null;");
 const v = new Function("normalizePathStyle", "recordFeatures", "featureAltMode", src
-  + "\nreturn { view3dBearing, view3dCamera, view2dCamera, view3dAltKind, view3dRgba, view3dScene, view3dTileSource, view3dStyle, view3dTipPlace };")(
+  + "\nreturn { view3dBearing, view3dCamera, view2dCamera, view3dAltKind, view3dRgba, view3dScene, view3dTileSource, view3dStyle, view3dTipPlace, view3dTilt, view3dLens, view3dGaze };")(
   s => ({ color: "#3388ff", weight: 2, fillOpacity: 0.35, fillColor: (s && s.color) || "#3388ff", ...s }),
   rec => (rec.t === "layer" ? rec.geo.features : null),
   f => f.kiteAlt || null);
@@ -23,6 +23,19 @@ ok(v.view3dBearing(90) === 270 && v.view3dBearing(-90) === 90, "the two bearings
 ok(v.view3dBearing(v.view3dBearing(37)) === 37, "and converting back gives the same");
 ok(v.view3dCamera({ lat: 0, lng: 0 }, 0, 0).zoom === 0, "zoom never below 0");
 same(v.view2dCamera({ lat: 40, lng: -3 }, 11.6, -90), { center: [40, -3], zoom: 13, bearing: 90 }, "back to 2D, whole zoom");
+
+/* ---------- 1b. Tilt and look: one movement, undone in the opposite order ---------- */
+same(v.view3dTilt({ pitch: 60, look: 0 }, 20), { pitch: 70, look: 0 }, "below the end only the tilt moves");
+same(v.view3dTilt({ pitch: 80, look: 0 }, 8 + 60), { pitch: 84, look: 0.5 }, "what is left over after the end of the tilt looks up");
+same(v.view3dTilt({ pitch: 84, look: 0.5 }, 500), { pitch: 84, look: 1 }, "looking up has an end");
+same(v.view3dTilt({ pitch: 84, look: 0.5 }, -30), { pitch: 84, look: 0.25 }, "down: first the look");
+same(v.view3dTilt({ pitch: 84, look: 0.5 }, -80), { pitch: 74, look: 0 }, "…then the tilt, in the same drag");
+same(v.view3dTilt({ pitch: 5, look: 0 }, -100), { pitch: 0, look: 0 }, "never below looking straight down");
+same(v.view3dLens(0, 800, 36.87), { top: 0, fov: 36.87 }, "not looking up: MapLibre's own lens");
+same(v.view3dLens(1, 800, 36.87), { top: 608, fov: 55 }, "looking up: shifted and opened");
+
+ok(v.view3dGaze(60, 0, 800, 36.87) === 60, "the indicator says the tilt while the lens is centred");
+ok(Math.round(v.view3dGaze(84, 608, 800, 55)) === 106, "…and past the horizon while looking up: " + v.view3dGaze(84, 608, 800, 55));
 
 /* ---------- 2. Altitude ---------- */
 const Z = [[0, 0, 100], [1, 1, 200]], Z0 = [[0, 0, 0], [1, 1, 0]], NOZ = [[0, 0], [1, 1]];
@@ -133,8 +146,8 @@ ok(!kml.kmlExtrude(el("<Polygon><x><extrude>1</extrude></x></Polygon>")), "only 
 
 /* ---------- 6. The sky: sun, moon, stars, camera (76-view3d-sky.js, the pure part) ---------- */
 const skySrc = between("const SKY_STARS", "/* ================= Sky of the 3D view") + "\n" + between("/* sky:pure begin */", "/* sky:pure end */");
-const sky = new Function("atob", skySrc + "\nreturn { SKY_STARS, SKY_CONSTELLATIONS, skyParseInfo, skyConstellationVectors, skyPickStar, skyPalette, skyBodyEnu, skyState, skyGmstDeg, skyDecodeStars, skyStarVectors,"
-  + " skyStarColor, skyStarLook, skyCameraBasis, skyProject, skyHorizonY, skyElevation };")(atob);
+const sky = new Function("atob", skySrc + "\nreturn { SKY_STARS, SKY_CONSTELLATIONS, skyParseInfo, skyConstellationVectors, skyPickStar, skyLightsFigure, skyPalette, skyBodyEnu, skyState, skyGmstDeg, skyDecodeStars, skyStarVectors,"
+  + " skyStarColor, skyStarLook, skyCameraBasis, skyProject, skyLensShift, skyHorizonY, skyElevation };")(atob);
 const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m}: ${a} vs ${b}`);
 const deg = Math.PI / 180;
 
@@ -232,6 +245,14 @@ near(sky.skyProject(edge, cam, tanH, 1.6)[1], 1, 1e-9, "half the field of view a
 near(sky.skyHorizonY(90, 36.87), 0.5, 1e-9, "pitch 90: the horizon is at the middle");
 near(sky.skyHorizonY(80, 36.87), 0.2355, 0.001, "pitch 80: a fifth of the screen from the top");
 ok(sky.skyHorizonY(60, 36.87) < 0, "the default pitch of 60 does not show the sky at all");
+/* Looking up (72-view3d.js): the shifted, wider lens takes the horizon down and leaves some ground */
+const up1 = sky.skyLensShift({ top: 608, bottom: 0 }, 800);
+near(up1, -0.76, 1e-9, "top padding takes the view axis down the screen");
+near(sky.skyHorizonY(84, 55, up1), 0.78, 0.005, "looking up all the way: the horizon at 78 % of the height");
+const cam84 = sky.skyCameraBasis(20, 84), tan55 = Math.tan(55 * deg / 2);
+const at36 = [Math.sin(20 * deg) * Math.cos(36 * deg), Math.cos(20 * deg) * Math.cos(36 * deg), Math.sin(36 * deg)];
+ok(sky.skyProject(at36, cam84, tan55, 1.6, up1)[1] < 1, "…and a star 36 degrees up is on the screen");
+near(sky.skyProject(cam84.fwd, cam84, tan55, 1.6, up1)[1], up1, 1e-9, "the view axis is where the shift says");
 /* A star on the horizon, in the direction the camera faces, lands on the horizon line */
 const onHorizon = sky.skyProject([cam.fwd[0], cam.fwd[1], 0].map((x, i, a) => x / Math.hypot(a[0], a[1])), cam, tanH, 1.6);
 near((1 - onHorizon[1]) / 2, sky.skyHorizonY(80, 36.87), 1e-9, "the horizon line on the screen is where skyHorizonY says");
@@ -243,8 +264,10 @@ same(infos[0], { proper: "Sirius", designation: "α CMa", con: "CMa" }, "the fir
 const betel = infos.findIndex(i => i.proper === "Betelgeuse");
 ok(betel >= 0 && infos[betel].designation === "α Ori" && infos[betel].con === "Ori", "Betelgeuse: α Ori, in Orion");
 ok(infos.filter(i => i.proper).length > 350, "hundreds of stars have a proper name: " + infos.filter(i => i.proper).length);
-ok(infos.every(i => i.designation && (i.con === "" || SC[i.con])), "every star has a designation and its constellation exists");
-ok(infos.filter(i => i.con).length > cat.n * 0.85, "most stars know their constellation: " + infos.filter(i => i.con).length);
+ok(infos.every(i => i.designation && SC[i.con]), "every star has a designation and lies in a constellation that exists");
+const conOf = d => (infos.find(i => i.designation === d) || {}).con;
+ok(conOf("HR 3579") === "Lyn", "the old 10 UMa lies in the Lynx today: the limits decide, not the lists: " + conOf("HR 3579"));
+ok(conOf("α UMi") === "UMi" && conOf("δ Oct") === "Oct", "the two polar constellations are found too");
 ok(infos.filter(i => i.designation.startsWith("HR ")).every(i => !/[α-ω]/.test(i.designation)), "HR is only the fallback");
 ok(Object.keys(SC).length === 88, "the 88 constellations: " + Object.keys(SC).length);
 ok(Object.values(SC).every(c => c.es && c.en && c.lines.length && c.lines.every(l => l.length >= 2 && l.every(([ra, dec]) => ra >= 0 && ra < 360 && dec >= -90 && dec <= 90))),
@@ -253,6 +276,17 @@ ok(SC.Ori.es === "Orión" && SC.Ori.en === "Orion" && SC.UMa.es === "Osa Mayor" 
 /* The lines meet the stars: Betelgeuse is a vertex of Orion's figure */
 const bRa = cat.ra[betel] / deg, bDec = cat.dec[betel] / deg;
 ok(SC.Ori.lines.some(l => l.some(([ra, dec]) => Math.hypot((ra - bRa) * Math.cos(bDec * deg), dec - bDec) < 0.1)), "Betelgeuse is on a line of Orion");
+/* Which stars light the figure of their constellation */
+const lights = d => { const i = infos.findIndex(x => x.designation === d); return sky.skyLightsFigure(cat.ra[i], cat.dec[i], infos[i].con, SC); };
+ok(lights("α Ori") && lights("α CMa"), "a star of the figure lights it");
+ok(lights("β Tau"), "Elnath, shared with the figure of Auriga, lights its own: Taurus");
+ok(!lights("υ Leo") && !lights("66 Aur"), "a star far from its figure and nearer to another one lights nothing");
+ok(!sky.skyLightsFigure(0, 0, "", SC), "nor does a star without a constellation");
+const wrong = infos.filter((x, i) => {
+  const own = SC[x.con].lines.some(l => l.some(([ra, dec]) => Math.hypot((((ra - cat.ra[i] / deg + 540) % 360) - 180) * Math.cos(cat.dec[i]), dec - cat.dec[i] / deg) < 0.05));
+  return own && !sky.skyLightsFigure(cat.ra[i], cat.dec[i], x.con, SC);
+});
+ok(wrong.length === 0, "every star that is a vertex of its own figure lights it: " + wrong.map(x => x.designation));
 const segs = SC.Ori.lines.reduce((n, l) => n + l.length - 1, 0);
 const vecs = sky.skyConstellationVectors(SC.Ori.lines, 40, -3.7, date);
 ok(vecs.length === segs * 2 * 3, "two directions per segment: " + vecs.length);
@@ -274,10 +308,14 @@ ok(sky.skyPickStar(Float32Array.from(star1.map(x => -x)), 1, pc, ptan, pw / ph, 
 const pair = Float32Array.from([...dirAt(pc, 15), ...dirAt(pc, 15.4)]);
 ok(sky.skyPickStar(pair, 2, pc, ptan, pw / ph, pw, ph, px, py - 8, 12) === 1, "of two, the nearer to the pointer");
 
+const shifted = sky.skyProject(Array.from(star1), pc, ptan, pw / ph, -0.5);
+ok(sky.skyPickStar(star1, 1, pc, ptan, pw / ph, pw, ph, (shifted[0] + 1) / 2 * pw, (1 - shifted[1]) / 2 * ph, 12, -0.5) === 0, "with the lens shifted the star is picked where it is drawn");
+
 /* Colour and size of a star */
 ok(sky.skyStarColor(-0.3)[2] > sky.skyStarColor(-0.3)[0] && sky.skyStarColor(1.6)[0] > sky.skyStarColor(1.6)[2], "hot stars are bluish, cool ones orange");
 ok(sky.skyStarLook(-1.4).size > sky.skyStarLook(3).size && sky.skyStarLook(3).size > sky.skyStarLook(5.2).size, "the brighter, the bigger");
-ok(sky.skyStarLook(-1.4).brightness <= 1 && sky.skyStarLook(5.2).brightness > 0.2, "brightness within the range");
+ok(sky.skyStarLook(-1.4).brightness === 1 && sky.skyStarLook(3).brightness < 0.85 && sky.skyStarLook(5.2).brightness >= 0.5
+  && sky.skyStarLook(5.2).brightness < sky.skyStarLook(3).brightness, "the fainter, the dimmer, with a floor that keeps it visible");
 
 /* ---------- 7. The terrain: IGN model by zoom, Terrarium encoding, filling (77-view3d-dem.js, the pure part) ---------- */
 const dem = new Function(between("/* dem:pure begin */", "/* dem:pure end */")

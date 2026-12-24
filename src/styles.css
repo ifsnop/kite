@@ -520,10 +520,18 @@
   #map3d-sky-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   #map3d-bar {
     position: absolute; top: 10px; left: 24px; z-index: 5;
+    max-width: calc(100% - 74px); /* leaves the zoom and compass buttons free */
     display: flex; align-items: center; gap: 10px; padding: 4px 10px 4px 4px;
     background: var(--surface); color: var(--text);
     border: 1px solid var(--border); border-radius: 6px; font-size: 12px;
   }
+  #map3d-back { white-space: nowrap; }
+  /* The tilt indicator, in the look of MapLibre's buttons (always light, as they are) */
+  #map3d-tilt { height: 42px; color: #333; font: 600 10px/1 system-ui, sans-serif; }
+  #map3d-tilt svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; }
+  #map3d-tilt .arc, #map3d-tilt .horizon { stroke: #bbb; stroke-width: 1.5; }
+  #map3d-tilt .horizon { stroke-dasharray: 2 2; }
+  #map3d-tilt .tip, #map3d-tilt circle { fill: currentColor; stroke: none; }
   #map3d-tip {
     /* `max-content`: the width must not depend on how close to the right
        edge it is, or the name is squeezed into a narrow column            */

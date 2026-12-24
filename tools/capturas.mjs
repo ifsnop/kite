@@ -1313,6 +1313,15 @@ scenario("atajos.png", "8", async out => {
   await ctx.close();
 });
 
+/* The tiles of the 3D view after moving its camera. Right after the move MapLibre still
+   says «all loaded» (it has not asked for the new ones yet), and the picture came out
+   with a black foreground: wait for a frame first.                                   */
+async function settle3d(page) {
+  await page.waitForTimeout(1500);
+  await page.waitForFunction(() => view3d.gl.areTilesLoaded() && !view3d.gl.isMoving(), null, { timeout: 90000 });
+  await page.waitForTimeout(1500);
+}
+
 /* ===== 7.19 3D view ===== */
 /* Real terrain and OpenStreetMap; headless Chromium draws WebGL 2 in software */
 scenario("vista-3d.png", "7.19", async out => {
@@ -1342,15 +1351,14 @@ scenario("vista-3d.png", "7.19", async out => {
     sel.value = "day"; sel.dispatchEvent(new Event("change"));
     view3d.gl.jumpTo({ pitch: 78 });
   });
-  await page.waitForFunction(() => view3d.gl.areTilesLoaded() && !view3d.gl.isMoving(), null, { timeout: 90000 });
-  await page.waitForTimeout(1500);
+  await settle3d(page);
   await stamps(page);
   await fullShot(page, out);
   await ctx.close();
 });
 
 /* ===== 7.19 3D view: a star under the pointer ===== */
-/* Night with a fixed clock; the brightest named star that has a constellation and is in the strip of sky at pitch 80 */
+/* Night with a fixed clock; the brightest named star that has a constellation and is in the sky while looking up */
 scenario("vista-3d-estrellas.png", "7.19", async out => {
   const { ctx, page } = await openApp({ route: page => page.route(/elevation-tiles-prod/, tileRoute) });
   await page.evaluate(() => { elevSources.mdt = null; }); /* the figure uses the AWS tile: reproducible, no IGN */
@@ -1366,25 +1374,25 @@ scenario("vista-3d-estrellas.png", "7.19", async out => {
     const s = view3d.sky, cv = s.canvas, r = cv.getBoundingClientRect();
     let best = null;
     for (let bearing = 0; bearing < 360; bearing += 5) {
-      view3d.gl.jumpTo({ bearing, pitch: 86 });
+      view3dAim(0.8, { bearing, pitch: VIEW3D_MAX_PITCH });
       view3dSkyDraw();
-      const w = cv.clientWidth, h = cv.clientHeight, basis = skyCameraBasis(bearing, 86), tan = Math.tan(skyFovDeg(view3d.gl) * SKY_RAD / 2);
+      const w = cv.clientWidth, h = cv.clientHeight, basis = skyCameraBasis(bearing, VIEW3D_MAX_PITCH), shift = skyLensShift(view3d.gl.getPadding(), h), tan = Math.tan(skyFovDeg(view3d.gl) * SKY_RAD / 2);
       for (let i = 0; i < s.r.stars.n && !(best && i > best.i); i++) {
         const info = skyParseInfo(SKY_STARS.info[i]);
         if (!info.con || !info.proper) continue;
         const v = [s.r.vectors[i * 3], s.r.vectors[i * 3 + 1], s.r.vectors[i * 3 + 2]];
         if (v[2] < 0.06) continue;
-        const n = skyProject(v, basis, tan, w / h);
+        const n = skyProject(v, basis, tan, w / h, shift);
         if (!n) continue;
         const x = (n[0] + 1) / 2 * w, y = (1 - n[1]) / 2 * h;
-        if (x > 120 && x < w - 160 && y > 70 && y < h * 0.34) { best = { i, bearing, x: r.left + x, y: r.top + y, info }; break; }
+        if (x > 120 && x < w - 160 && y > 120 && y < h * 0.55) { best = { i, bearing, x: r.left + x, y: r.top + y, info }; break; }
       }
     }
-    if (best) view3d.gl.jumpTo({ bearing: best.bearing, pitch: 86 });
+    if (best) view3dAim(0.8, { bearing: best.bearing, pitch: VIEW3D_MAX_PITCH });
     return best;
   });
   if (!star) throw new Error("no named star with a constellation in view");
-  await settle(page);
+  await settle3d(page);
   await page.mouse.move(star.x - 30, star.y + 40);
   await page.mouse.move(star.x + 2, star.y + 1);
   await page.waitForFunction(() => !document.getElementById("map3d-tip").hidden && document.getElementById("map3d-tip").classList.contains("star"), null, { timeout: 10000 });

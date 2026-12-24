@@ -18,10 +18,22 @@ const VIEW3D_DEM_CREDIT = '<a href="https://github.com/tilezen/joerd/blob/master
 const VIEW3D_DEM_URL = "kitedem://{z}/{x}/{y}"; /* the protocol of 77-view3d-dem.js, which asks the IGN or AWS */
 const VIEW3D_DEM_MAXZOOM = 14; /* the IGN MDT05 has a 5 m cell: a 3.6 m pixel (zoom 15) adds nothing */
 const VIEW3D_PITCH = 60;
-/* MapLibre accepts up to 180 but treats anything past 89.25 as 89.25 (its Mercator
-   horizon maths), and with terrain a camera asked past 90 ends near 90: 88 looks
-   almost at the horizon and leaves room for the sky. Measured in the real view. */
-const VIEW3D_MAX_PITCH = 88;
+/* Tilting also LOWERS the camera (it orbits the centre), and past the horizon
+   MapLibre does not go: 88 was a camera at ground level that still had half the
+   screen under the horizon. So the tilt stops here, with the camera three times
+   higher than at 88, and from here on the user looks UP (below).           */
+const VIEW3D_MAX_PITCH = 84;
+/* Looking up: 0 (not at all) to 1. The camera stays where it is and the lens is
+   shifted (top padding, as a fraction of the height, which takes the horizon
+   down the screen) and opened. At 1 the horizon is at 78 % of the height and the
+   top edge some 36 degrees above it; there is always some ground left.     */
+const VIEW3D_LOOK_SHIFT = 0.76;
+const VIEW3D_LOOK_FOV = 55;
+const VIEW3D_PITCH_PER_PX = 0.5;   /* MapLibre's own rate for the tilt */
+const VIEW3D_LOOK_PX = 120;        /* dragging this much goes from 0 to 1 */
+const VIEW3D_TURN_PER_PX = 0.2;    /* degrees of bearing while looking up */
+const VIEW3D_LOOK_KEY_STEP = 0.25; /* one press of Shift + up or down */
+const VIEW3D_LOOK_MS = 250;
 /* Black behind everything (asked for by the user, 2026-12-15): the 2D map
    background is light and, tilted, it made the horizon and the empty space
    past the base maps hard to tell from the data. Not the map's colour on
@@ -45,6 +57,31 @@ const view3dCamera = (center, zoom, bearing) =>
   ({ center: [center.lng, center.lat], zoom: Math.max(0, zoom - 1), bearing: view3dBearing(bearing) });
 const view2dCamera = (center, zoom, bearing) =>
   ({ center: [center.lat, center.lng], zoom: Math.round(zoom + 1), bearing: view3dBearing(bearing) });
+
+/* ---------- Tilt and look ----------
+   One single movement for the user: dragging up tilts and, once the tilt is at
+   its end, looks up; dragging down undoes it in the opposite order. `up` is in
+   pixels, negative downwards.                                             */
+function view3dTilt({ pitch, look }, up) {
+  const clamp = (x, hi) => Math.min(hi, Math.max(0, x));
+  if (up >= 0) {
+    const room = (VIEW3D_MAX_PITCH - pitch) / VIEW3D_PITCH_PER_PX, used = Math.min(up, room);
+    return { pitch: up >= room ? VIEW3D_MAX_PITCH : pitch + used * VIEW3D_PITCH_PER_PX,
+             look: clamp(look + (up - used) / VIEW3D_LOOK_PX, 1) };
+  }
+  const used = Math.min(-up, look * VIEW3D_LOOK_PX);
+  return { pitch: clamp(pitch - (-up - used) * VIEW3D_PITCH_PER_PX, VIEW3D_MAX_PITCH),
+           look: clamp(look - used / VIEW3D_LOOK_PX, 1) };
+}
+
+/* The lens for a look: top padding in pixels and vertical field of view */
+const view3dLens = (look, height, fov) =>
+  ({ top: Math.round(look * VIEW3D_LOOK_SHIFT * height), fov: fov + (VIEW3D_LOOK_FOV - fov) * look });
+
+/* Where the centre of the screen looks at: 0 straight down, 90 the horizon, over
+   90 the sky. It is the tilt until the lens is shifted (degrees)           */
+const view3dGaze = (pitch, top, height, fov) =>
+  pitch + Math.atan(top / height * Math.tan(fov * Math.PI / 360)) * 180 / Math.PI;
 
 /* ---------- Altitude ----------
    How the Z of one geometry is read: "ground" (draped on the terrain),
@@ -281,6 +318,131 @@ function view3dBases() {
     .map(st => ({ layer: st.layer, opacity: st.opacity, name: st.def.name }));
 }
 
+/* ---------- Looking up ----------
+   MapLibre does the tilt; this takes over where it ends. A drag that never gets
+   there is entirely MapLibre's, inertia included.                         */
+
+/* The one place that moves the lens. `camera` may carry pitch and bearing. */
+function view3dAim(look, camera = {}, eventData) {
+  const { gl } = view3d;
+  const { top, fov } = view3dLens(look, gl.getContainer().clientHeight, view3d.fov);
+  view3d.look = look;
+  gl.setVerticalFieldOfView(fov, eventData);
+  view3dSyncLens();
+  gl.jumpTo({ ...camera, padding: { top, bottom: 0, left: 0, right: 0 } }, eventData);
+}
+
+/* deck.gl copies MapLibre's centre, tilt and padding but NOT its field of view:
+   without this the volumes come loose from the terrain as the lens opens. */
+function view3dSyncLens() {
+  const { overlay, deckgl, gl } = view3d;
+  if (overlay) overlay.setProps({ views: new deckgl.MapView({ id: "mapbox", fovy: gl.transform.fov }) });
+}
+
+/* Animated, for what is not a drag (keys, the tilt button, going somewhere else) */
+function view3dLookTo(look, done, eventData) {
+  cancelAnimationFrame(view3d.lookFrame);
+  const from = view3d.look, start = performance.now();
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const step = () => {
+    if (!view3d) return;
+    const t = still || from === look ? 1 : Math.min(1, (performance.now() - start) / VIEW3D_LOOK_MS);
+    view3dAim(t === 1 ? look : from + (look - from) * (1 - (1 - t) ** 3), {}, eventData);
+    if (t < 1) view3d.lookFrame = requestAnimationFrame(step);
+    else if (done) done();
+  };
+  step();
+}
+
+/* The listeners live as long as the box (it is built once) */
+function view3dLookEvents(box) {
+  let drag = null; /* { x, y, pitch, look, own }: the turning gesture under way */
+  const follow = (x, y, active, e) => {
+    if (!drag) drag = { x, y, pitch: 0, look: 0, own: false, live: false };
+    const dx = x - drag.x, up = drag.y - y;
+    Object.assign(drag, { x, y });
+    if (!drag.live) {
+      if (!active) return;
+      /* The pitch is followed here and not read back on each move: over a
+         mountain MapLibre holds the camera above the ground and the real one
+         may never reach the end                                             */
+      Object.assign(drag, { live: true, pitch: view3d.gl.getPitch(), look: view3d.look });
+    }
+    const was = drag.look;
+    Object.assign(drag, view3dTilt(drag, up));
+    if (!drag.own && !was && !drag.look) return;
+    drag.own = true; /* jumpTo cancels MapLibre's gesture: the rest of this drag is ours */
+    cancelAnimationFrame(view3d.lookFrame);
+    view3dAim(drag.look, { pitch: drag.pitch, bearing: view3d.gl.getBearing() - dx * VIEW3D_TURN_PER_PX }, { originalEvent: e });
+  };
+  window.addEventListener("mousemove", e => {
+    if (!view3d || !e.buttons) { drag = null; return; }
+    follow(e.clientX, e.clientY, view3d.gl.dragRotate.isActive(), e);
+  });
+  window.addEventListener("mousedown", () => { drag = null; }, true);
+  window.addEventListener("mouseup", () => { drag = null; });
+  /* Two fingers up or down, MapLibre's own gesture for the tilt */
+  box.addEventListener("touchmove", e => {
+    if (!view3d || e.touches.length !== 2) { drag = null; return; }
+    const [a, b] = e.touches;
+    follow(0, (a.clientY + b.clientY) / 2, view3d.gl.touchPitch.isActive(), e);
+  }, { passive: true });
+  for (const type of ["touchstart", "touchend", "touchcancel"]) {
+    box.addEventListener(type, () => { drag = null; }, { passive: true });
+  }
+  /* Shift + up / down tilts in MapLibre; at the end of the tilt it looks up */
+  box.querySelector("#map3d-canvas").addEventListener("keydown", e => {
+    if (!view3d || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    const dir = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
+    if (!dir || !(view3d.look > 0 || (dir > 0 && view3d.gl.getPitch() >= VIEW3D_MAX_PITCH - 0.01))) return;
+    e.preventDefault();
+    e.stopPropagation();
+    view3dLookTo(Math.min(1, Math.max(0, view3d.look + dir * VIEW3D_LOOK_KEY_STEP)), null, { originalEvent: e });
+  }, true);
+}
+
+/* ---------- Tilt indicator ----------
+   The tilt seen from the side: the eye, the horizon and where it looks. MapLibre
+   can show the tilt on the compass, but by flattening it: near the horizon the
+   needle became a line and no longer said where the north was. So the compass
+   only turns, and this button says the tilt. A click looks straight down (what
+   the compass did besides), another one tilts again.                      */
+class View3dTiltControl {
+  onAdd(gl) {
+    this._gl = gl;
+    this._box = document.createElement("div");
+    this._box.className = "maplibregl-ctrl maplibregl-ctrl-group";
+    this._box.innerHTML = `<button type="button" id="map3d-tilt"><svg viewBox="0 0 29 27" width="29" height="27" aria-hidden="true">
+      <path class="arc" d="M7 24A16 16 0 0 0 22.4 3.6"/><path class="horizon" d="M10 8H26"/>
+      <g class="gaze"><path d="M7 8V19"/><path class="tip" d="M3.6 17.5h6.8L7 24z"/></g><circle cx="7" cy="8" r="2.6"/></svg><span></span></button>`;
+    this._button = this._box.firstChild;
+    this._button.addEventListener("click", e => {
+      const flat = !view3d.look && gl.getPitch() < 0.5;
+      view3dLookTo(0, () => gl.easeTo({ pitch: flat ? VIEW3D_PITCH : 0 }, { originalEvent: e }), { originalEvent: e });
+    });
+    this._update = () => {
+      const n = Math.round(view3dGaze(gl.getPitch(), gl.getPadding().top, gl.getContainer().clientHeight, gl.transform.fov));
+      if (n === this._shown) return;
+      this._shown = n;
+      this._box.querySelector(".gaze").setAttribute("transform", `rotate(${-n} 7 8)`);
+      this._box.querySelector("span").textContent = n + "°";
+      const text = n ? tr("Inclinación de la cámara: {n}° (0° mira hacia abajo y 90°, al horizonte). Clic: ver desde arriba", { n })
+        : tr("Inclinación de la cámara: 0° (mira hacia abajo). Clic: volver a inclinarla");
+      this._button.title = text;
+      this._button.setAttribute("aria-label", text);
+    };
+    gl.on("move", this._update);
+    gl.on("resize", this._update);
+    this._update();
+    return this._box;
+  }
+  onRemove() {
+    this._gl.off("move", this._update);
+    this._gl.off("resize", this._update);
+    this._box.remove();
+  }
+}
+
 function view3dBuildUi() {
   if (view3dUi) return view3dUi;
   const box = document.getElementById("map3d");
@@ -307,6 +469,7 @@ function view3dBuildUi() {
     e.preventDefault();
     view3d.gl.resetNorth({}, { originalEvent: e });
   });
+  view3dLookEvents(box);
   ui.exaggeration.addEventListener("change", () => {
     view3dExaggeration = Number(ui.exaggeration.value);
     view3dApplyExaggeration();
@@ -316,7 +479,9 @@ function view3dBuildUi() {
     const m = map.getContainer();
     Object.assign(box.style, { left: m.offsetLeft + "px", top: m.offsetTop + "px",
       width: m.offsetWidth + "px", height: m.offsetHeight + "px" });
-    if (view3d) view3d.gl.resize();
+    if (!view3d) return;
+    view3d.gl.resize();
+    if (view3d.look) view3dAim(view3d.look); /* the shift is in pixels of the old height */
   };
   new ResizeObserver(fit).observe(map.getContainer());
   ui.fit = fit;
@@ -370,11 +535,12 @@ function enterView3d(maplibre, deckgl) {
       "NavigationControl.ResetBearing": tr("Poner el norte arriba")
     }
   });
-  view3d = { gl, deckgl, overlay: null, scene: null, bases, moved: false, timer: 0, frame: 0,
+  view3d = { gl, deckgl, look: 0, lookFrame: 0, fov: gl.transform.fov, overlay: null, scene: null, bases, moved: false, timer: 0, frame: 0,
              heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
   view3dLoading = 0;
   view3dSkyStart(ui);
-  gl.addControl(new maplibre.NavigationControl({ visualizePitch: true }), "top-right");
+  gl.addControl(new maplibre.NavigationControl(), "top-right"); /* the compass stays flat: see View3dTiltControl */
+  gl.addControl(new View3dTiltControl(), "top-right");
   gl.addControl(new maplibre.AttributionControl({ compact: false,
     customAttribution: `v${VERSION} (${BUILD}) | <a href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a>` }), "bottom-right");
   /* Only what the USER moved goes back to the 2D map */
@@ -391,6 +557,7 @@ function enterView3d(maplibre, deckgl) {
   gl.once("style.load", () => {
     view3d.overlay = new deckgl.MapboxOverlay({ interleaved: true, layers: [] });
     gl.addControl(view3d.overlay);
+    view3dSyncLens();
     refreshView3d();
   });
   ui.back.focus();
@@ -411,10 +578,11 @@ function leaveView3d() {
   if (view3dUi) { view3dUi.box.hidden = true; view3dUi.tip.hidden = true; }
   map.getContainer().inert = false;
   if (!view3d) return;
-  const { gl, moved, timer, frame } = view3d;
+  const { gl, moved, timer, frame, lookFrame } = view3d;
   const to = view2dCamera(gl.getCenter(), gl.getZoom(), gl.getBearing());
   clearTimeout(timer);
   cancelAnimationFrame(frame);
+  cancelAnimationFrame(lookFrame);
   view3dSkyStop();
   view3d = null;
   gl.remove();
@@ -505,11 +673,12 @@ function view3dHideTip() {
 function view3dHover(e) {
   if (!view3d) return;
   if (e.originalEvent.buttons) { view3dHideTip(); return; }
+  view3d.pointer = e.point; /* the last one: a frame that is waiting must not answer for where the pointer was */
   if (view3d.frame) return;
   view3d.frame = requestAnimationFrame(() => {
     if (!view3d) return;
     view3d.frame = 0;
-    const { gl, overlay } = view3d, { x, y } = e.point;
+    const { gl, overlay } = view3d, { x, y } = view3d.pointer;
     const picked = overlay && overlay.pickObject({ x, y, radius: VIEW3D_HIT_PX });
     const drawn = () => gl.queryRenderedFeatures(
       [[x - VIEW3D_HIT_PX, y - VIEW3D_HIT_PX], [x + VIEW3D_HIT_PX, y + VIEW3D_HIT_PX]],
@@ -541,7 +710,10 @@ function view3dFollow() {
   const center = map.getCenter(), zoom = map.getZoom();
   if (zoom === seen.zoom && map.latLngToContainerPoint(center).distanceTo(map.latLngToContainerPoint(seen.center)) < 2) return;
   view3d.seen = { center, zoom };
-  gl.easeTo(view3dCamera(center, zoom, map.getBearing()));
+  const to = view3dCamera(center, zoom, map.getBearing());
+  /* Someone looking at the sky has to see the place they asked for */
+  if (view3d.look) view3dLookTo(0, () => gl.easeTo(to));
+  else gl.easeTo(to);
   view3d.moved = false;
 }
 map.on("moveend", view3dFollow);
