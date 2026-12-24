@@ -5,10 +5,10 @@
 | | |
 |---|---|
 | **Documento** | Estudio de seguridad — KITE Local (KML Interactive Tree Explorer) |
-| **Versión del documento** | 1.23 |
-| **Fecha** | 21 de diciembre de 2026 |
+| **Versión del documento** | 1.24 |
+| **Fecha** | 24 de diciembre de 2026 |
 | **Preparado por** | Diego Torres |
-| **Versión de la aplicación auditada** | v3.3.0 (202612210027) |
+| **Versión de la aplicación auditada** | v3.4.0 (202612240103) |
 | **Repositorio público del código fuente** | https://github.com/ifsnop/kite |
 
 ---
@@ -179,7 +179,7 @@ KITE Local reutiliza un número reducido de bibliotecas de software de terceros,
 
 La rotación del mapa no se obtiene de ninguna red externa: el código que la hace posible, derivado de una extensión de código abierto para la biblioteca de mapas que ya no recibía mantenimiento, está incorporado en la propia aplicación, reducido a las partes que se usan. Forma así parte del mismo archivo que se distribuye y que verifican las pruebas automatizadas (apartado 7), y su conservación de la autoría y la licencia originales queda indicada en el propio código.
 
-Tampoco se obtiene de ninguna red el cielo de la vista 3D: el catálogo de estrellas (unas 2 000 estrellas brillantes del catálogo Yale Bright Star) y los nombres y líneas de las constelaciones (d3-celestial, licencia BSD de tres cláusulas) están empotrados en la aplicación como datos, generados con un script de desarrollo que verifica la huella criptográfica (SHA-256) de cada archivo de origen (fijado a una revisión concreta) antes de usarlo. No se añade ningún servidor al Anexo A, y los datos no los interpreta código: son números que solo se dibujan.
+Tampoco se obtiene de ninguna red el cielo de la vista 3D: el catálogo de estrellas (unas 2 000 estrellas brillantes del catálogo Yale Bright Star) y los nombres, las líneas y los límites oficiales de las constelaciones (d3-celestial, licencia BSD de tres cláusulas) están empotrados en la aplicación como datos, generados con un script de desarrollo que verifica la huella criptográfica (SHA-256) de cada archivo de origen (fijado a una revisión concreta) antes de usarlo. No se añade ningún servidor al Anexo A, y los datos no los interpreta código: son números que solo se dibujan.
 
 ### 6.2 Política de seguridad de contenido con lista cerrada de orígenes
 
@@ -352,7 +352,7 @@ En la fecha de este documento, la batería está compuesta por 149 conjuntos de 
 - El filtro del árbol con teclado y ratón reales: filtra a partir de la tercera letra o con Intro, enseña lo que coincide (y, de una carpeta que coincide, lo que contiene, un nivel) sin cambiar lo guardado, salvo lo que el usuario eligió entre los resultados, que al quitar el filtro se queda a la vista; no construye ninguna fila de una carpeta sin desplegar cuando hay muchas coincidencias y construye solo las coincidentes cuando hay pocas, sin que una carpeta enorme que coincide impida ver las demás, y lo guardado a medio construir coincide con lo que muestra la aplicación, también tras recargar; se quita con la × o con Escape, y el teclado no aterriza en filas ocultas.
 - Movimiento y respuesta de la interfaz en un navegador real: con movimiento reducido nada se anima; sin él, los menús y las ventanas entran con una animación corta y cerrar es inmediato, los botones responden al pulsar y el separador del panel se arrastra con los gestos de puntero, con un solo redibujado del mapa por fotograma.
 - Con varios elementos seleccionados, la casilla de visibilidad de uno de ellos aplica el estado elegido a todos sin deshacer la selección, y su lupa encuadra el conjunto.
-- La vista 3D, que es de solo lectura: cómo se lee la altitud de cada geometría según su modo, que solo se dibuja lo activado, el tope de vértices y la lectura y exportación de `<extrude>`; y en un navegador real, que sus bibliotecas y el relieve no se piden antes de abrirla, que cada modo queda a su altura, que entrar y salir sin tocar la cámara no mueve el mapa, y que la única infracción de la política de contenido es la descrita en el apartado 6.2.
+- La vista 3D, que es de solo lectura: cómo se lee la altitud de cada geometría según su modo, que solo se dibuja lo activado, el tope de vértices y la lectura y exportación de `<extrude>`; y en un navegador real, que sus bibliotecas y el relieve no se piden antes de abrirla, que cada modo queda a su altura, que entrar y salir sin tocar la cámara no mueve el mapa, que al mirar hacia el cielo los volúmenes siguen casando con el terreno, que la brújula y el indicador de inclinación dicen hacia dónde mira la cámara, que una estrella solo enciende la constelación a la que pertenece, y que la única infracción de la política de contenido es la descrita en el apartado 6.2.
 
 ### 7.3 Integración continua
 
