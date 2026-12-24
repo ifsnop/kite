@@ -174,6 +174,7 @@ await page.evaluate(() => [...document.querySelectorAll("#tree li")].find(x => x
 await page.waitForFunction(() => view3d.scene.solids.some(s => s.name === "Apagado"), null, { timeout: 10000 });
 
 /* Leaving without having moved does not touch the 2D view */
+ok(await page.evaluate(() => document.getElementById("map3d-back").textContent) === "Cerrar Vista", "the way out says what it does");
 await page.click("#map3d-back");
 let now = await view2d();
 ok(await page.evaluate(() => !view3d && document.getElementById("map3d").hidden && !document.getElementById("map").inert),

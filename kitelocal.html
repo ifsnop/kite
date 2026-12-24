@@ -603,10 +603,12 @@
   #map3d-sky-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   #map3d-bar {
     position: absolute; top: 10px; left: 24px; z-index: 5;
+    max-width: calc(100% - 74px); /* leaves the zoom and compass buttons free */
     display: flex; align-items: center; gap: 10px; padding: 4px 10px 4px 4px;
     background: var(--surface); color: var(--text);
     border: 1px solid var(--border); border-radius: 6px; font-size: 12px;
   }
+  #map3d-back { white-space: nowrap; }
   /* The tilt indicator, in the look of MapLibre's buttons (always light, as they are) */
   #map3d-tilt { height: 42px; color: #333; font: 600 10px/1 system-ui, sans-serif; }
   #map3d-tilt svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; }
@@ -2293,7 +2295,7 @@
 <div id="map3d" hidden>
   <div id="map3d-canvas"></div>
   <div id="map3d-bar">
-    <button type="button" class="btn" id="map3d-back" title="Volver al mapa 2D (May&#250;s+3)" aria-label="Volver al mapa 2D">2D</button>
+    <button type="button" class="btn" id="map3d-back" title="Volver al mapa 2D (May&#250;s+3)">Cerrar Vista</button>
     <label>Relieve <select id="map3d-exaggeration" title="Exageraci&#243;n vertical: &#215;1 es la escala real"></select></label>
     <label>Cielo <select id="map3d-sky" title="El cielo de la vista 3D, que se ve al inclinar la c&#225;mara hacia el horizonte: seg&#250;n la hora y el lugar, o forzado a d&#237;a o a noche"></select></label>
     <span>Vista 3D: solo lectura</span>
@@ -4355,6 +4357,7 @@ registerLang("en", "English", {
   "Las estrellas de la vista 3D se ven más naturales: cada una con su brillo y su color, y solo las más brillantes con halo.": "The stars of the 3D view look more natural: each with its own brightness and colour, and only the brightest with a halo.",
   "Al señalar una estrella en la vista 3D ya no se enciende una constelación que no es la suya o que queda lejos de ella.": "Pointing at a star in the 3D view no longer lights up a constellation that is not its own or that is far from it.",
   "En la vista 3D la brújula señala siempre el norte sin deformarse, y debajo hay un indicador nuevo con la inclinación de la cámara: púlsalo para ver desde arriba.": "In the 3D view the compass always points north without being squashed, and below it there is a new indicator with the tilt of the camera: click it to look from above.",
+  "El botón para salir de la vista 3D dice ahora «Cerrar Vista» en lugar de «2D».": "The button to leave the 3D view now says «Close View» instead of «2D».",
   "Un .zip con varios KML (o con KML y KMZ mezclados) carga todos, cada uno en la carpeta de su directorio, y un .zip con un solo KML ya no se confunde con los restos de macOS.": "A .zip with several KML files (or KML and KMZ mixed) loads all of them, each in the folder of its directory, and a .zip with a single KML is no longer confused by macOS leftovers.",
   "Se puede cargar un .zip que contiene varios KMZ en carpetas, como el que produce berta-web: las carpetas del zip pasan a ser carpetas del árbol y cada KMZ entra en la suya.": "You can load a .zip that holds several KMZ files in folders, like the one berta-web produces: the folders of the zip become folders of the tree and each KMZ goes into its own.",
   "La vista 3D tiene cielo: de día con nubes y calima, de noche con las estrellas reales de la hora y el lugar, el sol y la luna. Se puede forzar día o noche.": "The 3D view has a sky: clouds and haze by day, and by night the real stars for the time and the place, the sun and the moon. You can force day or night.",
@@ -4576,6 +4579,7 @@ registerLang("en", "English", {
   "Colapsar todo": "Collapse all",
   "Sin conexión": "Offline",
   "Arrastre aquí sus archivos KML/KMZ (incl. ortofotos), GPX, JSON/TopoJSON, shapefiles (.shp con su .dbf y .prj, o en .zip), ortofotos COG (.tif) o carpetas exportadas (.kite.json)": "Drop your KML/KMZ files (incl. orthophotos), GPX, JSON/TopoJSON, shapefiles (.shp with its .dbf and .prj, or in a .zip), COG orthophotos (.tif) or exported folders (.kite.json) here",
+  "Cerrar Vista": "Close View",
   "Relieve": "Relief",
   "Cielo": "Sky",
   "Vista 3D: solo lectura": "3D view: read only",
@@ -4928,7 +4932,6 @@ registerLang("en", "English", {
   "Escribe esta altitud (en metros, como la columna Alt) en todos los puntos de la lista; no se guarda hasta pulsar Aceptar": "Writes this altitude (in metres, like the Alt column) into every point of the list; nothing is saved until you press Accept",
   "Árbol de capas": "Layer tree",
   "Buscar capas y carpetas…": "Search layers and folders…",
-  "Volver al mapa 2D": "Back to the 2D map",
   "Elegir color": "Choose color",
   "Unidad de la altura de origen": "Unit of the origin height",
   "Unidad de la altura de destino": "Unit of the target height",
@@ -6430,7 +6433,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202612230136";
+const BUILD = "202612240103";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -31448,7 +31451,8 @@ const WHATS_NEW = [
     N_("En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑)."),
     N_("Las estrellas de la vista 3D se ven más naturales: cada una con su brillo y su color, y solo las más brillantes con halo."),
     N_("Al señalar una estrella en la vista 3D ya no se enciende una constelación que no es la suya o que queda lejos de ella."),
-    N_("En la vista 3D la brújula señala siempre el norte sin deformarse, y debajo hay un indicador nuevo con la inclinación de la cámara: púlsalo para ver desde arriba.")
+    N_("En la vista 3D la brújula señala siempre el norte sin deformarse, y debajo hay un indicador nuevo con la inclinación de la cámara: púlsalo para ver desde arriba."),
+    N_("El botón para salir de la vista 3D dice ahora «Cerrar Vista» en lugar de «2D».")
   ] },
   { version: "3.3.0", items: [
     N_("Un .zip con varios KML (o con KML y KMZ mezclados) carga todos, cada uno en la carpeta de su directorio, y un .zip con un solo KML ya no se confunde con los restos de macOS.")
