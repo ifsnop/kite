@@ -294,7 +294,7 @@ This application currently uses or accesses:
 - [proj4js](https://proj4js.org/) (MIT) — reprojects shapefile coordinates from their `.prj`, and COG orthophotos per tile
 - [leaflet-rotate](https://github.com/Raruto/leaflet-rotate) (GPL-3.0) — incorporated into the source (see License); not requested at runtime
 - [Material Design Icons](https://pictogrammers.com/library/mdi/) (Pictogrammers, Apache-2.0) — embedded at build time through [Iconify](https://iconify.design/); not requested at runtime
-- The sky of the 3D view, embedded in the page (nothing is requested at runtime): the [Yale Bright Star Catalogue](http://tdc-www.harvard.edu/catalogs/bsc5.html) (5th ed., Hoffleit & Warren 1991, Harvard-Smithsonian CfA) for the stars, and [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3-Clause, notice below) for the IAU proper names, the names of the 88 constellations and their lines
+- The sky of the 3D view, embedded in the page (nothing is requested at runtime): the [Yale Bright Star Catalogue](http://tdc-www.harvard.edu/catalogs/bsc5.html) (5th ed., Hoffleit & Warren 1991, Harvard-Smithsonian CfA) for the stars, and [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3-Clause, notice below) for the IAU proper names, the names of the 88 constellations, their lines and their official limits
 - [OpenStreetMap](https://www.openstreetmap.org/)
 - [Nominatim](https://nominatim.org/)
 - Esri World Terrain and hillshade

@@ -4,7 +4,7 @@
 
 Este documento reúne en un solo sitio lo que **está pendiente** en KITE Local y las **ideas** que se han propuesto para seguir desarrollándolo. Antes estaba repartido entre las reglas del proyecto, el README y notas de varias conversaciones; aquí es la única lista. Quien quiera saber qué hace hoy la aplicación debe leer el [manual de usuario](manual-usuario-kite-local.md); quien quiera saber en qué se apoya la confianza en sus datos, el [estudio de seguridad](estudio-seguridad-kite-local.md).
 
-- **Última revisión:** 10 de diciembre de 2026 (versión 3.0.0 de la aplicación).
+- **Last reviewed:** 24 December 2026 (application version 3.4.0).
 - **Cómo se mantiene:** lo que se hace **se borra** de este documento en el mismo cambio que lo hace (y se cuenta en el manual y el README, si lo ve el usuario); una idea que se descarta pasa a «Descartado» con su motivo, para no volver a proponerla sin un caso nuevo. Una idea se convierte en pendiente cuando alguien decide hacerla. Ver `.claude/rules/docs-maintenance.md`.
 - **Qué NO es:** no es un compromiso de calendario. Hay ideas que quizá no se hagan nunca.
 
@@ -131,10 +131,10 @@ The 3D view (manual 7.19, `.claude/rules/view3d.md`) is read-only and draws geom
 
 ### 1.18 Radar coverage (`.scr`): what the first version leaves out
 
-The coverage of a PREDICT screening file (manual 7.20, `.claude/rules/screening.md`) is one radar at one flight level.
+The coverage of a PREDICT screening file (manual 7.20, `.claude/rules/screening.md`) is one radar at one flight level, or at several in steps.
 
 - **Only by drag and drop**: a `.scr` is not added from an address (🔗), and it is not drawn in the 3D view nor exported with a folder or the system clipboard (like a COG).
-- **One radar, one level**: no combination of several radars (maximum coverage, multiple coverage) and no list of levels at once.
+- **One radar at a time**: no combination of several radars (maximum coverage, multiple coverage).
 - **The panels are not exported**: no PNG or CSV of the horizon or of the line of sight (`toCsv` could serve both).
 - **No comparison with a GeoTIFF**: the plan's test of the outline against `tests/fixtures/sesolles_1000ft.tif` (IoU ≥ 0.995) is not automated; the pure core is checked against BERTA's intervals instead.
 - **The style dialog and the two panels can overlap** on a small window: all three move and can be closed.
