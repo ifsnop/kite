@@ -2,6 +2,7 @@
    shared clock, the trail, and that nothing of it reaches the saved layer.
    The arithmetic is in tests/tracktime.js. The page's clock is virtual: ×1 must
    be real time, and a machine under load must not change the answer.       */
+import fs from "node:fs";
 import { launch, serve, openApp, reporter, READABLE } from "./_browser.mjs";
 
 const { ok, done } = reporter("BROWSER TRACK TIME TESTS OK");
@@ -206,6 +207,46 @@ await page.setViewportSize(size);
 await page.evaluate(() => { pushUndo("x"); deleteNode(row("salida.gpx")); });
 await page.waitForFunction(() => trackTime === null && document.getElementById("time-bar").hidden);
 ok(true, "with no track left the bar closes");
+
+/* ---------- A KML with <gx:Track>, and the column of hours in the list of points ---------- */
+const KML = fs.readFileSync(new URL("../fixtures/vuelo-gx-track.kml", import.meta.url), "utf8");
+await page.evaluate(t => handleDroppedFiles([new File([t], "vuelo.kml")]), KML);
+r = await page.evaluate(async () => {
+  const all = () => [...document.querySelectorAll("#tree li")];
+  await ensureMaterialized(all().find(x => x._name === "Apagada"));
+  const one = n => { const f = trackPathOf(nodeLayer(row(n))).toGeoJSON(); return { type: f.geometry.type, props: f.properties, n: f.geometry.coordinates.length, btn: !!row(n).querySelector(".time-btn") }; };
+  return { a: one("EC-ABC"), x: one("EC-XYZ"), color: trackPathOf(nodeLayer(row("EC-ABC"))).options.color, said: document.getElementById("nav-msg").textContent };
+});
+ok(r.a.type === "LineString" && r.a.n === 3 && r.a.btn && r.a.props.matricula === "EC-ABC" && r.a.props.coordTimes.join().replace(/2026-09-12T|:00Z/g, "") === "07:00,07:02,07:03" && r.color === "#ff0000",
+  "<gx:Track>: a line with its style, data and hours; a point with no place goes with its hour: " + JSON.stringify(r));
+ok(/1 punto de un track sin coordenadas/.test(r.said), "and the summary says so: " + r.said);
+ok(r.x.type === "MultiLineString" && r.x.n === 2 && r.x.btn && r.x.props.coordTimes[1][1] === null, "<gx:MultiTrack>, switched off: one line of several stretches, with its button: " + JSON.stringify(r.x));
+await page.evaluate(() => { clearSelection(); press("EC-ABC"); });
+await settle();
+await slide(0.5);
+s = await state();
+ok(s.names.join() === "EC-ABC" && s.end === 180 && s.t === 90, "and it plays: " + JSON.stringify(s));
+
+const list = () => page.evaluate(() => document.getElementById("points-text").value.split("\n").map(l => l.split("\t")));
+const accept = async text => { await page.fill("#points-text", text.map(l => l.join("\t")).join("\n")); await page.click("#points-accept"); };
+await page.evaluate(() => { openStyleDialog(row("EC-ABC")); openPointsDialog(row("EC-ABC")); });
+let rows = await list();
+ok(rows[0].join() === "Lat,Lon,Alt,Hora" && rows[2][3] === "2026-09-12T07:00:00Z" && !await page.evaluate(() => document.getElementById("points-time-hint").hidden), "the list shows the hour of each point as the file has it: " + JSON.stringify(rows));
+rows[3][3] = "mañana";
+await accept(rows);
+ok(await page.evaluate(() => !document.getElementById("points-dialog").hidden && /línea 4 \(hora no válida/.test(document.getElementById("points-error").textContent)), "an hour that is not one is pointed out with its line");
+rows[3][3] = "2026-09-12T07:01:30Z";
+await accept(rows);
+const hours = () => page.evaluate(() => trackPathOf(nodeLayer(row("EC-ABC"))).feature.properties.coordTimes.map(t => t && t.slice(11, 19)).join());
+ok(await hours() === "07:00:00,07:01:30,07:03:00", "a corrected hour is kept: " + await hours());
+await page.evaluate(() => openPointsDialog(row("EC-ABC")));
+rows = await list();
+await accept(rows.filter((l, i) => i !== 3).map(l => l.slice(0, 3)));
+ok(await hours() === "07:00:00,07:03:00", "a list pasted without the column: the points that are still there keep theirs: " + await hours());
+await page.evaluate(() => { closeStyleDialog(true); openPointsDialog(row("Sin horas") || row("EC-XYZ")); });
+rows = await list();
+ok(rows.some(l => l.length === 1 && l[0] === "") && rows.at(-1)[3] === "", "a missing hour is a blank: " + JSON.stringify(rows));
+await page.click("#points-cancel");
 
 ok(errors.length === 0, "no page errors: " + errors.join(" | "));
 ok((await page.evaluate(() => window.__csp)).length === 0, "no CSP violations");

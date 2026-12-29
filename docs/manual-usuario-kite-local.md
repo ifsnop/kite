@@ -358,7 +358,7 @@ El botón «Cambiar…» junto al icono abre el catálogo completo de iconos dis
 
 ### 6.2 Estilo de un polígono o una línea
 
-Ancho, color y opacidad del contorno; un selector de cuatro opciones —«Contorno y relleno», «Solo contorno», «Solo relleno» y «Ninguno»— en vez de dos casillas sueltas, que deja **en gris** los controles de lo que no se dibuja (con «Solo contorno», los del relleno; con «Solo relleno», los del contorno; con «Ninguno», todos); color y opacidad del relleno; si el nombre se muestra siempre; y, en modo de solo lectura, el perímetro y el área en la unidad elegida. Un botón «Ver y editar…» abre además la lista completa de vértices como texto (uno por línea, con latitud, longitud y altitud separadas por tabulador), pensada para poder copiarla y pegarla directamente en una hoja de cálculo.
+Ancho, color y opacidad del contorno; un selector de cuatro opciones —«Contorno y relleno», «Solo contorno», «Solo relleno» y «Ninguno»— en vez de dos casillas sueltas, que deja **en gris** los controles de lo que no se dibuja (con «Solo contorno», los del relleno; con «Solo relleno», los del contorno; con «Ninguno», todos); color y opacidad del relleno; si el nombre se muestra siempre; y, en modo de solo lectura, el perímetro y el área en la unidad elegida. Un botón «Ver y editar…» abre además la lista completa de vértices como texto (uno por línea, con latitud, longitud y altitud separadas por tabulador, y la hora si es un track que la trae), pensada para poder copiarla y pegarla directamente en una hoja de cálculo.
 
 Esa misma ventana lleva, en un polígono, el campo **«Altitud de todos los puntos (m)»** con su botón **«Aplicar a todos»** (escribe esa altitud, en metros como la columna Alt, en todos los vértices de la lista de una vez; admite decimales y negativos, no cambia nada hasta pulsar «Aceptar», y se niega si la lista tiene una línea con error), la casilla **«Extruir hasta el suelo»** (ver el apartado 7.19: la vista 3D dibuja el polígono con paredes desde su altitud hasta el suelo, como un cubo; hace falta que los puntos tengan altitud, y la nota de abajo avisa si no) y el selector **«Modo de altitud»**, que dice cómo leer la altitud de sus vértices: **sobre el nivel del mar (AMSL)**, **sobre el terreno (AGL)**, **pegado al suelo** (la altitud no cuenta) o **sobre el fondo marino** (no sirve para un perfil de terreno). Un KML trae el modo de cada polígono en su `<altitudeMode>` (y `<gx:altitudeMode>`): KITE lo **conserva** y lo enseña aquí. Un polígono **sin modo** —uno de un GeoJSON, o de un KML sin esa etiqueta— enseña **AMSL**, que es lo que se supone de una altitud sin modo. Se puede cambiar: «Aceptar» lo guarda junto con el resto de la lista de puntos y «Cancelar» o la × no tocan nada; abrir la ventana y aceptar sin mover el selector tampoco añade ningún modo que el archivo no tuviera. Si ningún punto tiene una altitud distinta de 0, una nota avisa de que ese polígono no puede ser un obstáculo en un perfil (apartado 7.9). Con una línea o una ruta no hay selector. El modo no cambia las coordenadas ni las altitudes: solo dice cómo leerlas, y se escribe de vuelta en un KML exportado.
 
@@ -466,6 +466,8 @@ Cuando no se tiene el archivo en el disco pero sí su dirección web, el botón 
 *Figura 44. Tras descargar «remoto.kml», el diálogo confirma el tipo y el tamaño y habilita «Añadir al árbol».*
 
 Todo lo incorporado por esta vía queda dentro de una carpeta «Descargas», con una subcarpeta numerada por descarga («Descarga 1», «Descarga 2»…), para que varias descargas sucesivas no se mezclen entre sí.
+
+**Tracks de un KML.** Un recorrido con hora de un KML (`gx:Track`, el que guardan Google Earth y muchas aplicaciones de seguimiento) entra como una línea, con la altitud y la **hora de cada punto**; uno de varios tramos (`gx:MultiTrack`), como una sola línea de varias partes. Se puede recorrer en el tiempo (apartado 7.21). Un punto sin coordenadas válidas se omite, con su hora, y el resumen lo cuenta. La orientación de cada punto (`gx:angles`), el modelo 3D y los datos de sensores del track no se leen, y tampoco las fechas sueltas de otros elementos (`TimeStamp`, `TimeSpan`).
 
 **GPX.** Un archivo `.gpx` (los de los GPS de montaña y las aplicaciones de rutas, en sus versiones 1.0 y 1.1) entra en una carpeta con el nombre del archivo, con un nodo por cada **waypoint** (un marcador), **ruta** y **track** (una línea; si el track tiene varios segmentos, una línea de varias partes). Cada uno se llama como su `<name>` en el archivo, sin pasar por «Elegir nombre»; los waypoints sin nombre salen como «Elemento N». La altitud (`<ele>`) se conserva, y el resto de datos del archivo (descripción, comentario, símbolo, tipo, enlace y la hora de cada punto) queda en la pestaña «Atributos» del elemento. Un punto sin coordenadas válidas se omite y el resumen de la carga lo cuenta; si el archivo no trae ningún waypoint, ruta ni track, se rechaza con su motivo. Las extensiones propias de cada fabricante (colores, pulsaciones…) no se leen. Un track con horas se puede además recorrer en el tiempo (apartado 7.21).
 
@@ -828,7 +830,7 @@ Un archivo **`.scr` (PREDICT, «screening» versión 2)** describe, para cada az
 
 ### 7.21 Recorrer un track en el tiempo
 
-Un track de GPX guarda la hora de cada punto. Si las trae, su fila tiene un botón **⏱** que abre, arriba en el mapa, los controles para recorrerlo. De entrada **se ve el track completo**, como siempre; al pulsar ▶ se dibuja solo lo ya recorrido, con un punto en la posición de ese momento.
+Un track de GPX, o un recorrido con hora de un KML (`gx:Track`), guarda la hora de cada punto. Si las trae, su fila tiene un botón **⏱** que abre, arriba en el mapa, los controles para recorrerlo. De entrada **se ve el track completo**, como siempre; al pulsar ▶ se dibuja solo lo ya recorrido, con un punto en la posición de ese momento.
 
 ![Dos tracks recorridos a la vez, cada uno con su estela](img/track-tiempo.png)
 *Figura 74. Dos tracks a la vez, con una estela de 30 minutos: los puntos más antiguos, más tenues.*
@@ -839,7 +841,13 @@ Un track de GPX guarda la hora de cada punto. Si las trae, su fila tiene un bot�
 - **Estela.** «Todo el recorrido» dibuja la línea desde el inicio. Con una duración, de 30 segundos a 1 hora, se ven solo los puntos grabados en ese último rato, más pequeños y más tenues cuanto más antiguos. Si el mapa está muy alejado se dibujan menos puntos, para que no se amontonen.
 - **Varios tracks a la vez.** Selecciona varias filas y pulsa ⏱ en una de ellas. Comparten el reloj, del comienzo del primero al final del último, y cada uno va por donde estaba a esa hora, con su nombre al lado. También puedes pulsar ⏱ en otro track con los controles abiertos para añadirlo, y otra vez para quitarlo. El que todavía no ha empezado no se ve, y el que ya ha terminado se queda dibujado sin el punto (con estela, desaparece cuando pasa su duración). Uno que se desmarca en el árbol deja de dibujarse.
 - **Horas que faltan o están mal.** Un punto sin hora, o con una que no encaja con las de sus vecinos, recibe una intermedia según la distancia. Entre dos segmentos del track la posición espera al final del primero.
-- **Al editar los puntos** del track, los que se mueven conservan su hora y los nuevos quedan sin ella. Mientras se edita se ve el track completo.
+- **Revisar las horas.** La lista de puntos de la línea («Ver y editar…», apartado 6.2) tiene en un track una cuarta columna, **Hora**, con la de cada punto tal como viene en el archivo (con una Z al final es UTC). Se puede corregir ahí, escrita como `2026-09-12T07:20:00Z`, o dejar en blanco; una hora que no se entiende se señala con su línea y no se acepta la lista. Si se pega una lista sin esa columna, los puntos que siguen estando conservan su hora.
+
+![La lista de puntos de un track, con la hora de cada uno en la última columna](img/track-puntos-hora.png)
+*Figura 75. La lista de puntos de un track, con la columna de la hora.*
+
+- **Al editar los puntos** sobre el mapa, los que se mueven conservan su hora y los nuevos quedan sin ella. Mientras se edita se ve el track completo.
+- **Al exportar a KML**, un track con hora en todos sus puntos sale como `gx:Track`, así que Google Earth también lo puede recorrer. Si a algún punto le falta, sale como una línea normal con las horas entre sus datos.
 - **Al cerrar** con la **×** el track queda completo. El recorrido no cambia la capa ni se guarda. En la vista 3D se ve siempre el track completo.
 
 ## 8. Atajos de teclado
@@ -849,7 +857,7 @@ La misma información está disponible en cualquier momento con la tecla `?` o e
 Esa × es la norma de **todas** las ventanas de la aplicación: arriba a la derecha de la barra del título, siempre en el mismo sitio y con el mismo aspecto, y **equivale al botón «Cancelar»** de la ventana o, si no tiene, a «Cerrar» (con «Escape» pasa lo mismo). En las ventanas cuyo único botón sería «Cerrar» (la chuleta, los cálculos geodésicos y el perfil de una ruta) es además lo único: en vez de un pie con un solo botón, la × en la barra del título, que se ve siempre, y ese espacio para el contenido. Las demás conservan su pie con «Cancelar», «Aceptar», etc.
 
 ![Chuleta de atajos de teclado completa](img/atajos.png)
-*Figura 75. Chuleta de atajos de teclado (tecla `?`), pestaña «Navegación». Las otras tres son «Actuar», «Visor» y «Dibujar y editar».*
+*Figura 76. Chuleta de atajos de teclado (tecla `?`), pestaña «Navegación». Las otras tres son «Actuar», «Visor» y «Dibujar y editar».*
 
 **Moverse por el árbol**
 

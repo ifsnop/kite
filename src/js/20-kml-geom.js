@@ -449,6 +449,30 @@ function parseExtendedData(pm) {
   return n ? props : null;
 }
 
+/* The tracks of a placemark: <gx:Track>, or <gx:MultiTrack> with several. One
+   entry per LINE that comes out: the <gx:Track> elements it is made of. Only
+   direct children: a search of the whole subtree per placemark is what made the
+   import of a large KML slow.                                              */
+const kmlTrackEls = geomRoot => childrenByTag(geomRoot, "Track").map(t => [t])
+  .concat(childrenByTag(geomRoot, "MultiTrack").map(m => childrenByTag(m, "Track")));
+
+/* One <gx:Track> → { pts, times, bad }: its n-th <when> goes with its n-th
+   <gx:coord> ("lon lat alt", separated by spaces). A point with no usable
+   coordinates goes with its hour; one with no usable hour stays, with null. */
+function parseKmlTrack(trackEl) {
+  const whens = childrenByTag(trackEl, "when"), pts = [], times = [];
+  let bad = 0;
+  childrenByTag(trackEl, "coord").forEach((el, i) => {
+    const f = el.textContent.trim().split(/\s+/);
+    const pos = clampLatLng(Number(f[1]), Number(f[0]), f.length > 2 ? Number(f[2]) : undefined);
+    if (!pos) { bad++; return; }
+    const when = whens[i] ? whens[i].textContent.trim() : "";
+    pts.push(pos);
+    times.push(Number.isFinite(Date.parse(when)) ? when : null);
+  });
+  return { pts, times, bad };
+}
+
 /* Las geometrías de un Placemark, buscadas UNA vez: quien decide si
    construye la capa Leaflet o solo su GeoJSON (ver abajo) mira antes si
    hay algún <Point>, y la lectura no debe repetir la búsqueda (era de lo
@@ -458,12 +482,14 @@ function placemarkGeomEls(pm) {
   return {
     polygonEls: elsByTag(geomRoot, "Polygon"),
     lineEls: elsByTag(geomRoot, "LineString"),
-    pointEls: elsByTag(geomRoot, "Point")
+    pointEls: elsByTag(geomRoot, "Point"),
+    trackEls: kmlTrackEls(geomRoot)
   };
 }
 
 /* Lee las geometrías de un placemark y las convierte con `mk`
-   ({ poly(rings), line(pts), point(pt) }): la capa Leaflet de cada una
+   ({ poly(rings), line(pts), point(pt) }; un track de varios tramos llega a
+   `line` como lista de listas): la capa Leaflet de cada una
    (buildPlacemarkLayer) o su Feature GeoJSON (buildPlacemarkGeo). Cada
    geometría se lee por separado: una mala no tumba al resto del
    placemark ni, por tanto, a la importación entera. Devuelve
@@ -479,6 +505,7 @@ function collectPlacemarkParts(els, style, report, mk) {
      `kiteExt`, in that order), or null; kept apart because each builder
      (Leaflet layer, GeoJSON) stores them in its own place.              */
   const alts = [];
+  const times = []; /* `times[i]`: the hours of the points of `parts[i]` (coordTimes, as a GPX has them) */
   const altOf = (geomEl, mode = kmlAltitudeMode(geomEl)) => {
     const extrude = kmlExtrude(geomEl);
     if (!mode && !extrude) return null;
@@ -514,6 +541,18 @@ function collectPlacemarkParts(els, style, report, mk) {
       else fail(tr("línea con menos de dos puntos válidos"));
     } catch (err) { fail(tr("línea ilegible ({message})", { message: err.message })); }
   }
+  for (const trackEls of els.trackEls) {
+    try {
+      const segs = trackEls.map(parseKmlTrack);
+      if (report) report.badTrackPoints = (report.badTrackPoints || 0) + segs.reduce((n, s) => n + s.bad, 0);
+      const good = segs.filter(s => s.pts.length >= 2);
+      if (!good.length) { fail(tr("track con menos de dos puntos válidos")); continue; }
+      const one = good.length === 1;
+      if (good.some(s => s.times.some(Boolean))) times[parts.length] = one ? good[0].times : good.map(s => s.times);
+      alts.push(altOf(trackEls[0]));
+      parts.push(mk.line(one ? good[0].pts : good.map(s => s.pts)));
+    } catch (err) { fail(tr("track ilegible ({message})", { message: err.message })); }
+  }
   for (const ptEl of els.pointEls) {
     try {
       const el = firstByTag(ptEl, "coordinates");
@@ -522,13 +561,15 @@ function collectPlacemarkParts(els, style, report, mk) {
       else fail(tr("punto sin coordenadas válidas"));
     } catch (err) { fail(tr("punto ilegible ({message})", { message: err.message })); }
   }
-  return { parts, alts, reported };
+  return { parts, alts, times, reported };
 }
+/* The `properties` of a part: the placemark's data and, in a track, its hours */
+const placemarkProps = (data, coordTimes) => (coordTimes ? { ...data, coordTimes } : data || {});
 
 /* Crea las capas Leaflet de un placemark (polígonos, líneas y puntos).
    Devuelve { group, reported } (ver collectPlacemarkParts).           */
 function buildPlacemarkLayer(pm, style, report, els = placemarkGeomEls(pm)) {
-  const { parts: layers, alts, reported } = collectPlacemarkParts(els, style, report, {
+  const { parts: layers, alts, times, reported } = collectPlacemarkParts(els, style, report, {
     poly: rings => L.polygon(rings, style),
     line: pts => L.polyline(pts, style),
     point: pt => L.marker(pt)
@@ -541,8 +582,8 @@ function buildPlacemarkLayer(pm, style, report, els = placemarkGeomEls(pm)) {
      para los polígonos de GeoJSON, y un KML no tiene geometría en crudo. */
   const data = parseExtendedData(pm);
   layers.forEach((l, i) => {
-    if (!data && !alts[i]) return;
-    l.feature = { type: "Feature", properties: data || {}, ...alts[i] };
+    if (!data && !alts[i] && !times[i]) return;
+    l.feature = { type: "Feature", properties: placemarkProps(data, times[i]), ...alts[i] };
   });
 
   const group = L.featureGroup(layers);
@@ -585,9 +626,10 @@ function geoRing(ring) {
    (quien llama lo comprueba con `els.pointEls`): un marcador necesita
    su icono, que es de Leaflet.                                         */
 function buildPlacemarkGeo(pm, style, report, els) {
-  const { parts, alts, reported } = collectPlacemarkParts(els, style, report, {
+  const { parts, alts, times, reported } = collectPlacemarkParts(els, style, report, {
     poly: rings => ({ type: "Polygon", coordinates: rings.map(geoRing) }),
-    line: pts => ({ type: "LineString", coordinates: pts.map(geoPos) }),
+    line: pts => (Array.isArray(pts[0][0]) ? { type: "MultiLineString", coordinates: pts.map(s => s.map(geoPos)) }
+      : { type: "LineString", coordinates: pts.map(geoPos) }),
     point: () => null
   });
   if (!parts.length) return { geo: null, reported };
@@ -599,7 +641,7 @@ function buildPlacemarkGeo(pm, style, report, els) {
            /* Same key order as Leaflet's `toGeoJSON()` of a layer with its
               own `feature`: type, properties, kiteAlt, kiteExt, geometry */
            features: parts.map((geometry, i) =>
-             ({ type: "Feature", properties: data || {}, ...alts[i], geometry })) },
+             ({ type: "Feature", properties: placemarkProps(data, times[i]), ...alts[i], geometry })) },
     reported
   };
 }

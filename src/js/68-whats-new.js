@@ -18,10 +18,12 @@
      has no entry).                                                     */
 const WHATS_NEW = [
   { version: "next", items: [
-    N_("Un track de GPX con horas se puede recorrer en el tiempo con el botón ⏱ de su fila: a la velocidad real o hasta 300 veces más rápido, saltando al momento que quieras."),
+    N_("Un track con horas, de un GPX o de un KML, se puede recorrer en el tiempo con el botón ⏱ de su fila: a la velocidad real o hasta 300 veces más rápido, saltando al momento que quieras."),
     N_("Al recorrer un track se puede ver solo una estela con lo último que ha hecho, de 30 segundos a 1 hora, con los puntos más antiguos más tenues."),
     N_("Se pueden recorrer varios tracks a la vez, cada uno en su sitio a la misma hora: selecciónalos y pulsa ⏱ en uno de ellos."),
-    N_("Al añadir o borrar puntos de un track, los demás conservan su hora.")
+    N_("Al añadir o borrar puntos de un track, los demás conservan su hora."),
+    N_("Los recorridos con hora de un KML (los tracks de Google Earth) ya se cargan, y un track con todas sus horas se exporta a KML de la misma forma."),
+    N_("La lista de puntos de un track enseña la hora de cada uno, tal como viene en el archivo, y se puede corregir.")
   ] },
   { version: "3.4.0", items: [
     N_("En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑)."),

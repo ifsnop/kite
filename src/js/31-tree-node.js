@@ -811,7 +811,8 @@ function makeImportReport(fileName) {
     causes: new Map(),
     kinds: new Set(),
     notes: [],
-    seaFloor: 0, /* polígonos KML con altitud sobre el fondo marino (aviso único) */
+    seaFloor: 0, /* KML polygons with their altitude above the sea floor (one notice) */
+    badTrackPoints: 0, /* points of a <gx:Track> left out (one notice) */
     iconHrefs: new Set(), /* <IconStyle> images with no equivalent (one notice per file) */
     /* Una entidad que no ha entrado */
     warn(why) {
@@ -877,7 +878,7 @@ async function buildKmlRecords(el, styleIndex, inheritedVisible, prog, report, z
            reales del elemento; se guarda para poder consultarla       */
         const desc = text(child, "description") || null;
         let rec;
-        if (!visible && !els.pointEls.length && (els.polygonEls.length || els.lineEls.length)) {
+        if (!visible && !els.pointEls.length && (els.polygonEls.length || els.lineEls.length || els.trackEls.length)) {
           /* Apagado y sin marcadores: solo su GeoJSON, que es lo que se
              guarda. La capa Leaflet (millones de LatLng en un KML grande)
              se construye si alguien la enciende: ver defineLazyLayer.   */

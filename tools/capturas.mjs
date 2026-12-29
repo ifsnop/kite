@@ -1478,8 +1478,10 @@ scenario("track-tiempo.png", "7.21", async out => {
   const row = await rowRect(page, "Ana");
   await page.mouse.move(row.x + 90, row.y + row.height / 2);
   await fullShot(page, out);
+  await page.evaluate(() => { closeTrackTime(); openPointsDialog([...document.querySelectorAll("#tree li")].find(x => x._name === "Ana")); });
+  await dialog(page, path.join(IMG, "track-puntos-hora.png"), "points-dialog");
   await ctx.close();
-});
+}, ["track-puntos-hora.png"]);
 
 /* ===== Lanzador ===== */
 const wanted = SCENARIOS.filter(s => !ONLY.length || ONLY.includes(s.file.replace(/\.png$/, "")));

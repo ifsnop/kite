@@ -135,10 +135,10 @@
       "build": "202612240103"
     },
     "editor-puntos.png": {
-      "sha256": "5f7efce9d0ec124db6f18201f89c5c003d4c5b56efed6e3c3e2e61bfdae05fc9",
+      "sha256": "554b53fd7f825da41aaf8306426a758a829ec89e31ddd1ef6064996e59072064",
       "section": "6.2",
       "version": "3.4.0",
-      "build": "202612240103"
+      "build": "202612291121"
     },
     "elegir-nombre.png": {
       "sha256": "d1810655f12303ad06cb90ca0df55aa96b08d930a1a7ee48dc79d093c8328982",
@@ -411,11 +411,17 @@
       "version": "3.4.0",
       "build": "202612240103"
     },
-    "track-tiempo.png": {
-      "sha256": "f40f9bdcbe72f5b09c4bb68f670869b36fd069a702315cb3fa977ebe28db1550",
+    "track-puntos-hora.png": {
+      "sha256": "52abcf2279e2c7d27c0a7c26f03612a0f3f9c49cb208b7f012d6cbd58c67ac7c",
       "section": "7.21",
       "version": "3.4.0",
-      "build": "202612241028"
+      "build": "202612291121"
+    },
+    "track-tiempo.png": {
+      "sha256": "1348b921210f156a408fae90d0624bd578f2f68f9d91e94fd079f5612267325a",
+      "section": "7.21",
+      "version": "3.4.0",
+      "build": "202612291121"
     },
     "url-arcgis.png": {
       "sha256": "62d242a174a140ff07419f4d04f17925b76ae9f8b7923906cf2f5e949319249b",

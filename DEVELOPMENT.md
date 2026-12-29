@@ -42,7 +42,7 @@ This page is for people who work on the code: what is done and what is still ope
   with libgeotiff's parameter fallbacks and anything else rejected by name.
 - **Obstacles in a route profile**: polygons with altitude (the KML altitude mode is now kept, shown and editable) cross the route as blocks and show whether they block the start–end line; they are saved with the profile, together with its towers.
 - **3D view** (read-only, Shift+3): the switched-on layers at their altitude over the terrain, drawn by MapLibre GL and deck.gl, both loaded on demand; the KML altitude mode of lines and points and `<extrude>` are now read and exported; a sky that follows the sun (clouds by day, the real stars with names and constellations by night, and looking up past the end of the tilt); and a relief built from the IGN MDT chosen in Propiedades (MDT200, MDT25 or MDT05 by zoom, AWS Terrain Tiles as the fallback). Coverage volumes and the profile's line of sight in 3D are the next phases.
-- **GPX tracks in time**: the hours of the points, already kept by the import, played with a shared
+- **Tracks in time** (GPX, and `gx:Track` of a KML, read and exported): the hours of the points, shown and editable in the list of points, played with a shared
   clock (×0.5 to ×300, ×1 is real time), a slider and an optional fading trail, several tracks at once,
   on a canvas of its own; points edited afterwards keep their hours.
 - **An English interface**, with Spanish as the source language, and a

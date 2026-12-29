@@ -1847,6 +1847,7 @@
   #points-text {
     flex: 1 1 auto; min-height: 8em; width: 100%;
     resize: none; overflow: auto; white-space: pre;
+    tab-size: 16; /* wider than any value, so the header sits over its column */
     font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; line-height: 1.35;
     border: 1px solid var(--border); border-radius: 4px; padding: 6px; box-sizing: border-box;
   }

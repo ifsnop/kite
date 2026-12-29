@@ -124,7 +124,7 @@ const src = "let vertexSelHandle = null;\nlet activeTool = null;\n" + constDecl(
      fn("makeHandle"), fn("attachVertexDrag"),
      /* The hours of a GPX track follow its points (78-track-time.js) */
      "let trackTime = null;", constDecl("TRACK_SAME_POINT_DEG"), constDecl("TRACK_MATCH_AHEAD"),
-     fn("trackTimeLists"), fn("alignTrackTimes"), fn("keepTrackTimes"), fn("setTrackTimes"), fn("trackTimeEditing")]
+     fn("trackTimeLists"), fn("alignTrackTimes"), fn("keepTrackTimes"), fn("putTrackTimes"), fn("setTrackTimes"), fn("trackTimeEditing")]
     .join("\n");
 const api = new Function("L", "rootGroup", "navMessage", "invalidateGeo", "nodeLayer",
   "map", "document", "scheduleSave", "refreshOpenPolygonDialog", "clearVertexSelection", "convertVertexEditShape",

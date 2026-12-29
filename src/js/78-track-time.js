@@ -1,6 +1,6 @@
-/* ================= Tracks in time (GPX) =================
-   A GPX track keeps the hour of each of its points (`properties.coordTimes`,
-   36-gpx-import.js). The ⏱ button of its row opens a bar that plays it: only the
+/* ================= Tracks in time (GPX, and <gx:Track> of a KML) =================
+   A track keeps the hour of each of its points (`properties.coordTimes`:
+   36-gpx-import.js, 20-kml-geom.js). The ⏱ button of its row opens a bar that plays it: only the
    part already travelled is drawn, with a dot at the current position, or a
    TRAIL (the last seconds or minutes, as plots that fade with age). Several
    tracks share one clock.
@@ -16,6 +16,8 @@
 
 const TRACK_SPEEDS = [0.5, 1, 2, 5, 10, 60, 300]; /* 1 = real time */
 const TRACK_TRAILS = [0, 30, 60, 120, 300, 600, 1800, 3600]; /* seconds; 0 = the whole path so far */
+/* An hour as KML and GPX write it (a year, a month or a day are valid in KML) */
+const TRACK_ISO_RE = /^\d{4}(-\d\d(-\d\d(T\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)?)?)?)?$/;
 const TRACK_PLOT_GAP_PX = 5;   /* plots closer than this would melt into a line */
 const TRACK_PLOTS_MAX = 400;   /* per track and frame */
 const TRACK_FRAME_MS_MAX = 1000; /* a longer gap is a sleeping tab, not time that was seen */
@@ -184,11 +186,13 @@ function keepTrackTimes(path, newRings) {
   const lists = trackTimeLists(props.coordTimes, rings);
   if (!lists) return;
   const points = newRings.map(r => r.map(p => (Array.isArray(p) ? { lat: p[0], lng: p[1] } : p)));
-  const was = lists.flat(), flat = alignTrackTimes(rings.flat(), was, points.flat());
-  if (points.length === rings.length && flat.length === was.length && flat.every((t, i) => t === was[i])) return;
+  const flat = alignTrackTimes(rings.flat(), lists.flat(), points.flat());
   let k = 0;
-  const out = points.map(r => flat.slice(k, k += r.length));
-  setTrackTimes(path, out.length === 1 ? out[0] : out);
+  putTrackTimes(path, lists, points.map(r => flat.slice(k, k += r.length)));
+}
+/* One list per line; nothing is written if they are the ones it had */
+function putTrackTimes(path, was, lists) {
+  if (JSON.stringify(was) !== JSON.stringify(lists)) setTrackTimes(path, lists.length === 1 ? lists[0] : lists);
 }
 function setTrackTimes(path, coordTimes) {
   path.feature = { ...path.feature, properties: { ...path.feature.properties, coordTimes } };

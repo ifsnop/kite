@@ -1,5 +1,5 @@
 ---
-description: GPX tracks played in time (⏱) — user decisions, the shared clock, how the line is hidden and drawn on its own canvas, the trail, and the hours that follow edited points.
+description: GPX and KML tracks played in time (⏱) — user decisions, the shared clock, how the line is hidden and drawn on its own canvas, the trail, and the hours that follow edited points.
 paths:
   - "src/js/78-track-time.js"
   - "src/js/36-gpx-import.js"
@@ -13,7 +13,9 @@ Asked for by the user (2026-12-29). **Decided with the user**: the whole track
 is shown by default; ×1 is REAL time, with ×0.5, 2, 5, 10, 60 and 300; stop goes
 back to the start, end shows it complete; a slider to jump to a moment; a trail
 of selectable size whose oldest plots fade; several tracks at once. Left out:
-playback in 3D, waypoints by time, KML `gx:Track`, skipping long stops.
+playback in 3D, waypoints by time, skipping long stops. **Second request, same
+day**: tracks of a KML (`gx:Track`, see `import-parsing.md`) and a column with the
+hour in the list of points, to check the hours of the imported file.
 
 - **Nothing is saved and no geometry is touched.** The hours were already in the
   tree (`properties.coordTimes`, one list per line), so there is no new
@@ -41,6 +43,13 @@ playback in 3D, waypoints by time, KML `gx:Track`, skipping long stops.
   GeoJSON is taken too, and is hostile: other lengths or not dates → not playable.
 - **Trail plots are thinned by INDEX** (one in every 2^k): thinned by distance from
   the head, all of them would dance at every frame.
+- **The hour column of the points list** (`pointsToText(rings, hours)`,
+  `textToPoints(text, known)`): the string of the file AS IT IS, never converted or
+  reformatted, because it is there to be checked against the file. Only for a line
+  whose `coordTimes` match its points. What the file already had is accepted back
+  whatever its form; a new one must be ISO (`Date.parse` reads «12/09/2026» as
+  December). A list with no hour at all (pasted without the column) keeps each
+  point's own through `keepTrackTimes`.
 - **Editing points**: `keepTrackTimes(path, newRings)` BEFORE every `setLatLngs`
   that edits a path (map editing and the list): a moved point keeps its hour, a
   new one gets `null`. Always a new Feature. Cancel brings the list back from the
