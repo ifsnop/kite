@@ -467,7 +467,7 @@ Cuando no se tiene el archivo en el disco pero sí su dirección web, el botón 
 
 Todo lo incorporado por esta vía queda dentro de una carpeta «Descargas», con una subcarpeta numerada por descarga («Descarga 1», «Descarga 2»…), para que varias descargas sucesivas no se mezclen entre sí.
 
-**Tracks de un KML.** Un recorrido con hora de un KML (`gx:Track`, el que guardan Google Earth y muchas aplicaciones de seguimiento) entra como una línea, con la altitud y la **hora de cada punto**; uno de varios tramos (`gx:MultiTrack`), como una sola línea de varias partes. Se puede recorrer en el tiempo (apartado 7.21). Un punto sin coordenadas válidas se omite, con su hora, y el resumen lo cuenta. La orientación de cada punto (`gx:angles`), el modelo 3D y los datos de sensores del track no se leen, y tampoco las fechas sueltas de otros elementos (`TimeStamp`, `TimeSpan`).
+**Tracks de un KML.** Un recorrido con hora de un KML (`gx:Track`, el que guardan Google Earth y muchas aplicaciones de seguimiento) entra como una línea, con la altitud y la **hora de cada punto**; uno de varios tramos (`gx:MultiTrack`), como una sola línea de varias partes. Se puede recorrer en el tiempo (apartado 7.21). Un punto sin coordenadas válidas se omite, con su hora, y el resumen lo cuenta. Si a algún punto le falta la hora, entra igualmente y el resumen avisa de cuántos son. La orientación de cada punto (`gx:angles`), el modelo 3D y los datos de sensores del track no se leen, y tampoco las fechas sueltas de otros elementos (`TimeStamp`, `TimeSpan`).
 
 **GPX.** Un archivo `.gpx` (los de los GPS de montaña y las aplicaciones de rutas, en sus versiones 1.0 y 1.1) entra en una carpeta con el nombre del archivo, con un nodo por cada **waypoint** (un marcador), **ruta** y **track** (una línea; si el track tiene varios segmentos, una línea de varias partes). Cada uno se llama como su `<name>` en el archivo, sin pasar por «Elegir nombre»; los waypoints sin nombre salen como «Elemento N». La altitud (`<ele>`) se conserva, y el resto de datos del archivo (descripción, comentario, símbolo, tipo, enlace y la hora de cada punto) queda en la pestaña «Atributos» del elemento. Un punto sin coordenadas válidas se omite y el resumen de la carga lo cuenta; si el archivo no trae ningún waypoint, ruta ni track, se rechaza con su motivo. Las extensiones propias de cada fabricante (colores, pulsaciones…) no se leen. Un track con horas se puede además recorrer en el tiempo (apartado 7.21).
 
@@ -847,7 +847,8 @@ Un track de GPX, o un recorrido con hora de un KML (`gx:Track`), guarda la hora 
 *Figura 75. La lista de puntos de un track, con la columna de la hora.*
 
 - **Al editar los puntos** sobre el mapa, los que se mueven conservan su hora y los nuevos quedan sin ella. Mientras se edita se ve el track completo.
-- **Al exportar a KML**, un track con hora en todos sus puntos sale como `gx:Track`, así que Google Earth también lo puede recorrer. Si a algún punto le falta, sale como una línea normal con las horas entre sus datos.
+- **Al exportar a KML**, un track con horas sale como `gx:Track`, el formato que Google Earth recorre en el tiempo.
+- **Si a un punto le falta la hora**, para recorrer el track se calcula con las de los puntos anterior y siguiente, según la distancia a cada uno. Esa hora calculada no se guarda ni se exporta: el punto sigue sin hora, como en el archivo original. Google Earth puede no recorrer un track con puntos sin hora.
 - **Al cerrar** con la **×** el track queda completo. El recorrido no cambia la capa ni se guarda. En la vista 3D se ve siempre el track completo.
 
 ## 8. Atajos de teclado

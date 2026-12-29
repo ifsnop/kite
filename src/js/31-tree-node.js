@@ -813,6 +813,7 @@ function makeImportReport(fileName) {
     notes: [],
     seaFloor: 0, /* KML polygons with their altitude above the sea floor (one notice) */
     badTrackPoints: 0, /* points of a <gx:Track> left out (one notice) */
+    untimedTrackPoints: 0, /* points with no hour in a <gx:Track> that has others (one notice) */
     iconHrefs: new Set(), /* <IconStyle> images with no equivalent (one notice per file) */
     /* Una entidad que no ha entrado */
     warn(why) {

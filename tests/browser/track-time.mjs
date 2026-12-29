@@ -248,6 +248,8 @@ for (const [name, want] of [
   }
   if (name === "opentracks-empty-coords.kml") ok(/2 puntos de tracks sin coordenadas/.test(await said()), "the summary counts the points with no place: " + await said());
 }
+await drop("my-tracks-multitrack.kml", t => t.replace("<when>2013-06-15T16:30:27.000Z</when>", "<when/>"));
+ok(/1 punto de un track sin hora/.test(await said()) && (await tracks())[0][2], "a track that lacks an hour is noticed when loading, and can be played: " + (await said()).slice(-300));
 /* The same file with its track switched off: its row is built from the GeoJSON and not from a layer */
 await drop("my-tracks-multitrack.kml", t => t.replace('<Placemark id="tour">', '<Placemark id="tour"><visibility>0</visibility>'));
 r = await tracks();

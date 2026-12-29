@@ -555,7 +555,10 @@ function collectPlacemarkParts(els, style, report, mk) {
       const good = segs.filter(s => s.pts.length >= 2);
       if (!good.length) { fail(tr("track con menos de dos puntos válidos")); continue; }
       const one = good.length === 1;
-      if (good.some(s => s.times.some(Boolean))) times[parts.length] = one ? good[0].times : good.map(s => s.times);
+      if (good.some(s => s.times.some(Boolean))) {
+        times[parts.length] = one ? good[0].times : good.map(s => s.times);
+        if (report) report.untimedTrackPoints = (report.untimedTrackPoints || 0) + good.reduce((n, s) => n + s.times.filter(t => !t).length, 0);
+      }
       /* My Tracks and OpenTracks write the mode once, in the <gx:MultiTrack> */
       const up = trackEls[0].parentNode;
       alts.push(altOf(trackEls[0], kmlAltitudeMode(trackEls[0]) || (bareName(up) === "MultiTrack" ? kmlAltitudeMode(up) : null)));

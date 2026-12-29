@@ -182,7 +182,7 @@ Tracks with hours, from a GPX or a `gx:Track`, can already be played in time (ma
 - **A folder of points with a `<TimeStamp>` each**, the way some trackers write a route: joining them into one track means guessing which points belong together and in what order, so it should be asked for and not automatic.
 - **A layer with a period** (`TimeSpan`, `TimeStamp`): showing only what is valid at a date touches the data model and the performance with many layers, and serves fewer users.
 - Also left out of the playback: the 3D view (which shows the whole track), waypoints that appear at their hour, and skipping long stops.
-- **Exporting a track with some hour missing** to KML writes a `LineString` with the hours as data, and importing that file back does not play it; `.kite.json` and GeoJSON keep everything.
+- **What Google Earth does with a track that lacks an hour is not known.** KITE exports that point with an empty `<when/>`, as it comes in such a file, and reads it back; Google's reference allows every element of a track to be empty except `<when>`. To be tried with a real file.
 
 ### 3.7 Leer GeoPackage y proyectos de QGIS
 

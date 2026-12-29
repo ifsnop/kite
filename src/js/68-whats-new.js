@@ -22,7 +22,7 @@ const WHATS_NEW = [
     N_("Al recorrer un track se puede ver solo una estela con lo último que ha hecho, de 30 segundos a 1 hora, con los puntos más antiguos más tenues."),
     N_("Se pueden recorrer varios tracks a la vez, cada uno en su sitio a la misma hora: selecciónalos y pulsa ⏱ en uno de ellos."),
     N_("Al añadir o borrar puntos de un track, los demás conservan su hora."),
-    N_("Los recorridos con hora de un KML (los tracks de Google Earth) ya se cargan, y un track con todas sus horas se exporta a KML de la misma forma."),
+    N_("Los recorridos con hora de un KML (los tracks de Google Earth) ya se cargan, y un track con horas se exporta a KML de la misma forma. Si a algún punto le falta la hora, KITE avisa al cargarlo."),
     N_("La lista de puntos de un track enseña la hora de cada uno, tal como viene en el archivo, y se puede corregir.")
   ] },
   { version: "3.4.0", items: [

@@ -271,7 +271,10 @@ ok(!("kiteAlt" in gjMode[0].properties), "y no en properties (no es un atributo 
   ok(kml({ type: "LineString", coordinates: line }, ["Sat, 12 Sep 2026 07:00:00 GMT", T[1]]).includes("<when>2026-09-12T07:00:00.000Z</when>"), "an hour in another form goes out as ISO");
   text = kml({ type: "MultiLineString", coordinates: [line, line2] }, [T.slice(0, 2), T.slice(2)], { kiteAlt: "abs", kiteExt: true });
   ok(text.split("<gx:Track><extrude>1</extrude><altitudeMode>absolute</altitudeMode><when>").length === 3 && !text.includes("LineString"), "<extrude> in each stretch, before the mode as the schema asks: " + text);
-  for (const [why, times, extra] of [["an hour missing", [T[0], null]], ["other length", [T[0]]], ["not a date", [T[0], "<x>"]]]) {
+  text = kml({ type: "MultiLineString", coordinates: [line, line2] }, [[T[0], null], [null, null]]);
+  t = back(text);
+  ok(text.split("<when/>").length === 4 && !/coordTimes|LineString/.test(text) && JSON.stringify(t[0].map(s => s.times)) === JSON.stringify([[T[0], null], [null, null]]), "a point with no hour goes with an empty <when/> and comes back without it: " + text);
+  for (const [why, times, extra] of [["no hour at all", [null, null]], ["other length", [T[0]]], ["not a date", [T[0], "<x>"]]]) {
     text = kml({ type: "LineString", coordinates: line }, times, extra);
     ok(text.includes("<LineString>") && !text.includes("gx:Track") && text.includes('name="coordTimes"'), "stays a line with its hours as data: " + why);
   }

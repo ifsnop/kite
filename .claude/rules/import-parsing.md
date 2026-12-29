@@ -85,8 +85,12 @@ Asked for after `300.kmz` (BERTA-300), whose legend Google Earth showed and KITE
   no subtree search per placemark, which is what is slow in a large KML.
 - `collectPlacemarkParts` feeds both paths (Leaflet layer and lazy GeoJSON), which
   must give the same text: `tests/browser/lazy-layers.mjs`.
-- Export (`kmlTrack`, `35-export-formats.js`): `<gx:Track>` only if EVERY point has
-  an hour; otherwise a `<LineString>` with the hours in `<ExtendedData>`, as before.
+- Export (`kmlTrack`, `35-export-formats.js`): `<gx:Track>` if the line has
+  hours. **A point without one** (decided with the user): a notice when the KML is
+  loaded (`report.untimedTrackPoints`), its hour worked out by distance only to play
+  it, and an empty `<when/>` on export, never the worked-out hour. Google's reference
+  allows every element of a track to be empty except `<when>`, so what Google Earth
+  does with it is not known. With no hour at all, a `<LineString>` as always.
   `<extrude>` is allowed in a `<gx:Track>` (Google's `kml22gx.xsd`), before the mode;
   a `<gx:MultiTrack>` has no place for it, so each stretch carries it. Hours that are not ISO go out as ISO.
 - Not read: `gx:angles`, `<Model>`, `gx:SimpleArrayData`, `TimeStamp`, `TimeSpan`.

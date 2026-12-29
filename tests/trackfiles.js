@@ -114,4 +114,23 @@ const flight = one("flights-minneapolis.kml");
 eq([flight.properties.coordTimes[1], flight.kiteAlt, flight.kiteExt, flight.color], ["2010-05-01T13:00:04-05", "abs", true, "#ff0000"], "a flight: offset without minutes, absolute altitude, wall and style");
 eq(new Date(timeline(flight).start).toISOString(), "2010-05-01T18:00:00.000Z", "and that offset counts: 13:00 -05 is 18:00 UTC");
 
+/* ---------- A real track that loses an hour: noticed, worked out to play it, and never written ---------- */
+{
+  const name = "my-tracks-multitrack.kml", { text } = got[name], gone = "2013-06-15T16:30:27.000Z"; /* the 6th point of the first stretch */
+  ok(text.split(`<when>${gone}</when>`).length === 2, "the hour to take away is there once");
+  for (const empty of ["<when/>", "<when></when>"]) {
+    const r = read(name, text.replace(`<when>${gone}</when>`, empty)), f = r.tracks[0], first = f.properties.coordTimes[0];
+    eq([r.report.untimedTrackPoints, first[5], first[4], first[6]], [1, null, "2013-06-15T16:30:11.000Z", "2013-06-15T16:30:32.724Z"], "only that point is without its hour, and it is counted: " + empty);
+    /* By distance between the one before and the one after, worked out here on the plane (some metres) */
+    const l = f.geometry.coordinates[0], d = (a, b) => Math.hypot((a[0] - b[0]) * Math.cos(44.5494 * Math.PI / 180), a[1] - b[1]);
+    const from = Date.parse(first[4]), to = Date.parse(first[6]), want = from + (to - from) * d(l[4], l[5]) / (d(l[4], l[5]) + d(l[5], l[6]));
+    const tl = timeline(f);
+    ok(Math.abs(tl.t[5] - want) < 50, `to play it, its hour goes by distance: ${tl.t[5] - want} ms off`);
+    const out = K.recordsToKml([{ t: "layer", name: "T", checked: true, style: null, geo: { type: "FeatureCollection", features: [f] } }]).text;
+    ok(out.split("<when/>").length === 2 && !out.includes(new Date(tl.t[5]).toISOString()), "saved without it, as it came");
+    eq(read(name, out).tracks[0].properties.coordTimes, f.properties.coordTimes, "and read back the same");
+  }
+  eq(Object.keys(got).filter(n => got[n].report.untimedTrackPoints), [], "no notice for files with all their hours");
+}
+
 if (!failed) console.log("REAL TRACK FILES TESTS OK");
