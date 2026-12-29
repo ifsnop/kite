@@ -449,6 +449,13 @@ function parseExtendedData(pm) {
   return n ? props : null;
 }
 
+/* The hour of a point in the form `Date.parse` reads. ISO 8601 lets an offset go
+   without its minutes ("13:00:04-05", as the airport flight tracks that
+   OpenLayers ships write it) or without the colon, and `Date.parse` takes
+   neither. Only for reading it: what is stored is the string of the file.   */
+const trackIso = t => t.replace(/(T[\d:.]+[+-]\d\d)(\d\d)?$/, (m, a, min) => `${a}:${min || "00"}`);
+const trackMs = t => (typeof t === "string" ? Date.parse(trackIso(t)) : NaN);
+
 /* The tracks of a placemark: <gx:Track>, or <gx:MultiTrack> with several. One
    entry per LINE that comes out: the <gx:Track> elements it is made of. Only
    direct children: a search of the whole subtree per placemark is what made the
@@ -468,7 +475,7 @@ function parseKmlTrack(trackEl) {
     if (!pos) { bad++; return; }
     const when = whens[i] ? whens[i].textContent.trim() : "";
     pts.push(pos);
-    times.push(Number.isFinite(Date.parse(when)) ? when : null);
+    times.push(Number.isFinite(trackMs(when)) ? when : null);
   });
   return { pts, times, bad };
 }
@@ -549,7 +556,9 @@ function collectPlacemarkParts(els, style, report, mk) {
       if (!good.length) { fail(tr("track con menos de dos puntos válidos")); continue; }
       const one = good.length === 1;
       if (good.some(s => s.times.some(Boolean))) times[parts.length] = one ? good[0].times : good.map(s => s.times);
-      alts.push(altOf(trackEls[0]));
+      /* My Tracks and OpenTracks write the mode once, in the <gx:MultiTrack> */
+      const up = trackEls[0].parentNode;
+      alts.push(altOf(trackEls[0], kmlAltitudeMode(trackEls[0]) || (bareName(up) === "MultiTrack" ? kmlAltitudeMode(up) : null)));
       parts.push(mk.line(one ? good[0].pts : good.map(s => s.pts)));
     } catch (err) { fail(tr("track ilegible ({message})", { message: err.message })); }
   }

@@ -59,7 +59,7 @@ function buildTrackTimeline(rings, coordTimes) {
   const lists = trackTimeLists(coordTimes, rings);
   if (!lists) return null;
   const segs = rings.map((ring, i) => {
-    const t = Float64Array.from(lists[i], v => (typeof v === "string" ? Date.parse(v) : NaN));
+    const t = Float64Array.from(lists[i], trackMs);
     return { ring, t, at: t.find(Number.isFinite) };
   }).filter(s => s.ring.length);
   /* A line with no hour at all goes with the one before it in the file */

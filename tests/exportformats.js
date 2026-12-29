@@ -8,7 +8,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 const L = { latLng: (lat, lng) => ({ lat, lng }) };
 const prelude = [constDecl("EARTH_R"), constDecl("toRad"), constDecl("toDeg"), fn("destPoint"), fn("arcPoints"),
   fn("normalizePathStyle"), fn("stringifyPropValue"), constDecl("ALT_MODES"), constDecl("featureAltMode"), constDecl("LEAFLET_PIN"),
-  constDecl("TRACK_ISO_RE"), fn("trackTimeLists")].join("\n");
+  constDecl("TRACK_ISO_RE"), constDecl("trackIso"), constDecl("trackMs"), fn("trackTimeLists")].join("\n");
 const region = between("const EXPORT_PATH_SEP", "/* ---------- Descarga");
 const x = new Function("L", `${prelude}\n${region}\n${fn("skippedMessage")}
 return { haversineM, geoToFeatures, recordFeatures, exportRoot, simpleStyle, putProp, recordsToGeoJson,
@@ -269,7 +269,9 @@ ok(!("kiteAlt" in gjMode[0].properties), "y no en properties (no es un atributo 
   t = back(text);
   ok(text.includes("<gx:MultiTrack>") && t.length === 1 && t[0].length === 2 && t[0][1].times[1] === T[3] && t[0][1].pts[0].length === 2, "several stretches: one <gx:MultiTrack>: " + JSON.stringify(t));
   ok(kml({ type: "LineString", coordinates: line }, ["Sat, 12 Sep 2026 07:00:00 GMT", T[1]]).includes("<when>2026-09-12T07:00:00.000Z</when>"), "an hour in another form goes out as ISO");
-  for (const [why, times, extra] of [["an hour missing", [T[0], null]], ["other length", [T[0]]], ["not a date", [T[0], "<x>"]], ["<extrude>", T.slice(0, 2), { kiteExt: true }]]) {
+  text = kml({ type: "MultiLineString", coordinates: [line, line2] }, [T.slice(0, 2), T.slice(2)], { kiteAlt: "abs", kiteExt: true });
+  ok(text.split("<gx:Track><extrude>1</extrude><altitudeMode>absolute</altitudeMode><when>").length === 3 && !text.includes("LineString"), "<extrude> in each stretch, before the mode as the schema asks: " + text);
+  for (const [why, times, extra] of [["an hour missing", [T[0], null]], ["other length", [T[0]]], ["not a date", [T[0], "<x>"]]]) {
     text = kml({ type: "LineString", coordinates: line }, times, extra);
     ok(text.includes("<LineString>") && !text.includes("gx:Track") && text.includes('name="coordTimes"'), "stays a line with its hours as data: " + why);
   }

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx
+  version="1.0"
+  creator="GPSBabel - http://www.gpsbabel.org"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns="http://www.topografix.com/GPX/1/0"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/0 http://www.topografix.com/GPX/1/0/gpx.xsd">
+<time>2010-12-14T06:17:04Z</time>
+<bounds minlat="46.430350000" minlon="13.738842000" maxlat="46.435641000" maxlon="13.748333000"/>
+<trk>
+<trkseg>
+<trkpt lat="46.434981000" lon="13.748273000">
+  <ele>1614.678000</ele>
+  <time>1901-12-13T20:45:52.2073437Z</time>
+</trkpt>
+<trkpt lat="46.434890000" lon="13.748193000">
+  <ele>1636.776000</ele>
+  <time>1901-12-13T20:45:52.207Z</time>
+</trkpt>
+<trkpt lat="46.434911000" lon="13.748063000">
+  <ele>1632.935520</ele>
+  <time>1901-12-13T20:45:52.2073437Z</time>
+</trkpt>
+<trkpt lat="46.434871000" lon="13.747903000">
+  <ele>1631.502960</ele>
+  <time>1901-12-13T20:45:52.2073437Z</time>
+</trkpt>
+<trkpt lat="46.434951000" lon="13.747993000">
+  <ele>1629.095040</ele>
+  <time>1901-12-13T20:45:52.2073437Z</time>
+</trkpt>
+<trkpt lat="46.435041000" lon="13.748043000">
+  <ele>1628.119680</ele>
+  <time>1901-12-13T20:45:52.2073437Z</time>
+</trkpt>
+<trkpt lat="46.435511000" lon="13.748163000">
+  <ele>1626.199440</ele>
+  <time>1901-12-13T20:45:52.2073437Z</time>
+</trkpt>
+<trkpt lat="46.435461000" lon="13.748003000">
+  <ele>1627.174800</ele>
+  <time>1901-12-13T20:45:52.2073437Z</time>
+</trkpt>
+<trkpt lat="46.434991000" lon="13.746923000">
+  <ele>1652.168400</ele>
+  <time>1901-12-13T20:45:52.2073437Z</time>
+</trkpt>
+<trkpt lat="46.434691000" lon="13.746203000">
+  <ele>1684.842960</ele>
+  <time>1901-12-13T20:45:52.2073437Z</time>
+</trkpt>
+<trkpt lat="46.434691000" lon="13.745963000">
+  <ele>1688.226240</ele>
+  <time>1901-12-13T20:45:52.2073437Z</time>
+</trkpt>
+<trkpt lat="46.434721000" lon="13.745803000">
+  <ele>1688.226240</ele>
+  <time>1901-12-13T20:45:52.2073437Z</time>
+</trkpt>
+</trkseg>
+</trk>
+</gpx>

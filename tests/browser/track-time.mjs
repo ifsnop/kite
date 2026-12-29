@@ -1,4 +1,4 @@
-/* GPX tracks in time (78-track-time.js) in the page: the ⏱ button, the bar, the
+/* GPX and KML tracks in time (78-track-time.js) in the page: the ⏱ button, the bar, the
    shared clock, the trail, and that nothing of it reaches the saved layer.
    The arithmetic is in tests/tracktime.js. The page's clock is virtual: ×1 must
    be real time, and a machine under load must not change the answer.       */
@@ -208,45 +208,83 @@ await page.evaluate(() => { pushUndo("x"); deleteNode(row("salida.gpx")); });
 await page.waitForFunction(() => trackTime === null && document.getElementById("time-bar").hidden);
 ok(true, "with no track left the bar closes");
 
-/* ---------- A KML with <gx:Track>, and the column of hours in the list of points ---------- */
-const KML = fs.readFileSync(new URL("../fixtures/vuelo-gx-track.kml", import.meta.url), "utf8");
-await page.evaluate(t => handleDroppedFiles([new File([t], "vuelo.kml")]), KML);
-r = await page.evaluate(async () => {
-  const all = () => [...document.querySelectorAll("#tree li")];
-  await ensureMaterialized(all().find(x => x._name === "Apagada"));
-  const one = n => { const f = trackPathOf(nodeLayer(row(n))).toGeoJSON(); return { type: f.geometry.type, props: f.properties, n: f.geometry.coordinates.length, btn: !!row(n).querySelector(".time-btn") }; };
-  return { a: one("EC-ABC"), x: one("EC-XYZ"), color: trackPathOf(nodeLayer(row("EC-ABC"))).options.color, said: document.getElementById("nav-msg").textContent };
+/* ---------- Files of real programs (tests/fixtures/tracks), through the page's own XML parser ---------- */
+const FILES = new URL("../fixtures/tracks/", import.meta.url);
+const drop = (name, change = t => t) => page.evaluate(([t, n]) => handleDroppedFiles([new File([t], n)]), [change(fs.readFileSync(new URL(name, FILES), "utf8")), name]);
+/* What the last file dropped has: [name, points of each stretch, ⏱ button, seconds it lasts] of each track */
+const tracks = () => page.evaluate(async () => {
+  const out = [];
+  const visit = async li => {
+    await ensureMaterialized(li);
+    const path = nodeLayer(li) && trackPathOf(nodeLayer(li));
+    if (path instanceof L.Polyline) {
+      const { rings } = pathRings(path), tl = buildTrackTimeline(rings, path.feature.properties.coordTimes);
+      out.push([li._name, rings.map(r => r.length).join(), !!li.querySelector(":scope > .node-row .time-btn"), tl && (tl.end - tl.start) / 1000]);
+    }
+    for (const c of childRows(nodeUl(li))) await visit(c);
+  };
+  await visit(childRows(rootUl).at(-1));
+  return out;
 });
-ok(r.a.type === "LineString" && r.a.n === 3 && r.a.btn && r.a.props.matricula === "EC-ABC" && r.a.props.coordTimes.join().replace(/2026-09-12T|:00Z/g, "") === "07:00,07:02,07:03" && r.color === "#ff0000",
-  "<gx:Track>: a line with its style, data and hours; a point with no place goes with its hour: " + JSON.stringify(r));
-ok(/1 punto de un track sin coordenadas/.test(r.said), "and the summary says so: " + r.said);
-ok(r.x.type === "MultiLineString" && r.x.n === 2 && r.x.btn && r.x.props.coordTimes[1][1] === null, "<gx:MultiTrack>, switched off: one line of several stretches, with its button: " + JSON.stringify(r.x));
-await page.evaluate(() => { clearSelection(); press("EC-ABC"); });
+const said = () => page.evaluate(() => document.getElementById("nav-msg").textContent);
+for (const [name, want] of [
+  ["garmin-mapsource-3-tracks.gpx", [["Tag 1", "12", true, 112], ["Tag 2", "12", true, 142], ["Tag 3", "12", true, 78]]],
+  ["expertgps-9-segments.gpx", [["BIG LOOP", "5,5,5,3,2,3,5,5", true, 9753]]],
+  ["strava-heart-rate.gpx", [["Greeting SF with a dumb, dumb route", "20", true, 19]]],
+  ["gpsbabel-with-and-without-hours.gpx", [["03-OCT-10 #2", "10", false, null], ["ACTIVE LOG", "10", true, 859], ["ACTIVE LOG #2", "10", true, 1154]]],
+  ["gpsbabel-same-hour.gpx", [["Elemento 1", "12", true, null]]],
+  ["my-tracks-coord-first.kml", [["8/8/2013 17:20", "16", true, 16]]],
+  ["opentracks-pause.kml", [["2020-11-28 18:06", "3,3", true, 58.469]]],
+  ["opentracks-empty-coords.kml", [["Wurmlinger Kapelle", "2", true, 11052.022]]],
+  ["flights-minneapolis.kml", [["E170", "12", true, 51], ["B752", "6", true, 20], ["TEX2", "12", true, 50]]]
+]) {
+  await drop(name);
+  const got = await tracks();
+  ok(JSON.stringify(got) === JSON.stringify(want), `${name}: ${JSON.stringify(got)}`);
+  if (name === "gpsbabel-same-hour.gpx") { /* the receiver had no clock: the hours are there, and there is nothing to play */
+    await page.evaluate(() => press("Elemento 1"));
+    await page.waitForFunction(() => /Sin horas suficientes/.test(document.getElementById("nav-msg").textContent));
+    ok(await page.evaluate(() => trackTime === null && document.getElementById("time-bar").hidden), "one same hour for every point: ⏱ says so and opens nothing");
+  }
+  if (name === "opentracks-empty-coords.kml") ok(/2 puntos de tracks sin coordenadas/.test(await said()), "the summary counts the points with no place: " + await said());
+}
+/* The same file with its track switched off: its row is built from the GeoJSON and not from a layer */
+await drop("my-tracks-multitrack.kml", t => t.replace('<Placemark id="tour">', '<Placemark id="tour"><visibility>0</visibility>'));
+r = await tracks();
+ok(JSON.stringify(r) === '[["6/15/2013 9:30am","8,2,2,2,10",true,812]]', "my-tracks-multitrack.kml, switched off: " + JSON.stringify(r));
+
+r = await page.evaluate(() => { const p = trackPathOf(nodeLayer(row("E170"))); clearSelection(); press("E170"); return { color: p.options.color, alt: p.feature.kiteAlt, first: p.feature.properties.coordTimes[0] }; });
+ok(r.color === "#ff0000" && r.alt === "abs" && r.first === "2010-05-01T13:00:00-05", "a flight keeps its style, altitude mode and the hour as written: " + JSON.stringify(r));
 await settle();
 await slide(0.5);
 s = await state();
-ok(s.names.join() === "EC-ABC" && s.end === 180 && s.t === 90, "and it plays: " + JSON.stringify(s));
+ok(s.names.join() === "E170" && s.end === 51 && s.t === 25.5, "and it plays: " + JSON.stringify(s));
 
 const list = () => page.evaluate(() => document.getElementById("points-text").value.split("\n").map(l => l.split("\t")));
 const accept = async text => { await page.fill("#points-text", text.map(l => l.join("\t")).join("\n")); await page.click("#points-accept"); };
-await page.evaluate(() => { openStyleDialog(row("EC-ABC")); openPointsDialog(row("EC-ABC")); });
+await page.evaluate(() => { openStyleDialog(row("E170")); openPointsDialog(row("E170")); });
 let rows = await list();
-ok(rows[0].join() === "Lat,Lon,Alt,Hora" && rows[2][3] === "2026-09-12T07:00:00Z" && !await page.evaluate(() => document.getElementById("points-time-hint").hidden), "the list shows the hour of each point as the file has it: " + JSON.stringify(rows));
+ok(rows[0].join() === "Lat,Lon,Alt,Hora" && rows[2][3] === "2010-05-01T13:00:00-05" && rows.length === 14 && !await page.evaluate(() => document.getElementById("points-time-hint").hidden), "the list shows the hour of each point as the file has it: " + JSON.stringify(rows));
 rows[3][3] = "mañana";
 await accept(rows);
 ok(await page.evaluate(() => !document.getElementById("points-dialog").hidden && /línea 4 \(hora no válida/.test(document.getElementById("points-error").textContent)), "an hour that is not one is pointed out with its line");
-rows[3][3] = "2026-09-12T07:01:30Z";
+rows[3][3] = "2010-05-01T13:00:06-05";
 await accept(rows);
-const hours = () => page.evaluate(() => trackPathOf(nodeLayer(row("EC-ABC"))).feature.properties.coordTimes.map(t => t && t.slice(11, 19)).join());
-ok(await hours() === "07:00:00,07:01:30,07:03:00", "a corrected hour is kept: " + await hours());
-await page.evaluate(() => openPointsDialog(row("EC-ABC")));
+const hours = () => page.evaluate(() => trackPathOf(nodeLayer(row("E170"))).feature.properties.coordTimes.slice(0, 3).map(t => t && t.slice(11, 19)).join());
+ok(await hours() === "13:00:00,13:00:06,13:00:09", "a corrected hour is kept: " + await hours());
+await page.evaluate(() => openPointsDialog(row("E170")));
 rows = await list();
 await accept(rows.filter((l, i) => i !== 3).map(l => l.slice(0, 3)));
-ok(await hours() === "07:00:00,07:03:00", "a list pasted without the column: the points that are still there keep theirs: " + await hours());
-await page.evaluate(() => { closeStyleDialog(true); openPointsDialog(row("Sin horas") || row("EC-XYZ")); });
+ok(await hours() === "13:00:00,13:00:09,13:00:13", "a list pasted without the column: the points that are still there keep theirs: " + await hours());
+await page.evaluate(() => openPointsDialog(row("E170")));
 rows = await list();
-ok(rows.some(l => l.length === 1 && l[0] === "") && rows.at(-1)[3] === "", "a missing hour is a blank: " + JSON.stringify(rows));
+rows[3][3] = "";
+await accept(rows);
+await page.evaluate(() => openPointsDialog(row("E170")));
+rows = await list();
+ok(rows[3][3] === "" && rows[4][3] === "2010-05-01T13:00:13-05", "an hour taken away is a blank: " + JSON.stringify(rows));
 await page.click("#points-cancel");
+await page.evaluate(() => closeStyleDialog(true));
 
 ok(errors.length === 0, "no page errors: " + errors.join(" | "));
 ok((await page.evaluate(() => window.__csp)).length === 0, "no CSP violations");

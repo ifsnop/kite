@@ -225,15 +225,16 @@ function kmlGeometry(g, mode = null, extrude = false) {
    with several stretches), the form Google Earth plays and 20-kml-geom.js reads
    back. null for any other: with an hour missing it stays a <LineString> and the
    hours go in <ExtendedData>, since a track cannot say «this one has none».
-   Nor can it say <extrude>, which has no place in a track.                 */
+   <extrude> goes in each <gx:Track> (<gx:MultiTrack> has no place for it),
+   before the mode: the order of Google's schema, kml22gx.xsd.              */
 function kmlTrack(g, props, mode, extrude) {
-  if (extrude || !g || !props || (g.type !== "LineString" && g.type !== "MultiLineString")) return null;
+  if (!g || !props || (g.type !== "LineString" && g.type !== "MultiLineString")) return null;
   const lines = g.type === "LineString" ? [g.coordinates] : g.coordinates;
   if (!Array.isArray(lines) || !lines.every(l => Array.isArray(l) && l.length && l.every(kmlPos))) return null;
   const lists = trackTimeLists(props.coordTimes, lines);
-  if (!lists || !lists.every(l => l.every(t => typeof t === "string" && Number.isFinite(Date.parse(t))))) return null;
-  const when = t => `<when>${TRACK_ISO_RE.test(t) ? t : new Date(t).toISOString()}</when>`;
-  const xs = lines.map((l, i) => `<gx:Track>${kmlAltTags(mode, false)}${lists[i].map(when).join("")}`
+  if (!lists || !lists.every(l => l.every(t => Number.isFinite(trackMs(t))))) return null;
+  const when = t => `<when>${TRACK_ISO_RE.test(trackIso(t)) ? trackIso(t) : new Date(t).toISOString()}</when>`;
+  const xs = lines.map((l, i) => `<gx:Track>${kmlAltTags(mode, extrude)}${lists[i].map(when).join("")}`
     + `${l.map(p => `<gx:coord>${kmlPos(p).replaceAll(",", " ")}</gx:coord>`).join("")}</gx:Track>`);
   return xs.length === 1 ? xs[0] : `<gx:MultiTrack>${xs.join("")}</gx:MultiTrack>`;
 }

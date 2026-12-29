@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx
+  version="1.0"
+  creator="GPSBabel - http://www.gpsbabel.org"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns="http://www.topografix.com/GPX/1/0"
+  xsi:schemaLocation="http://www.topografix.com/GPX/1/0 http://www.topografix.com/GPX/1/0/gpx.xsd">
+<time>2010-10-04T05:13:19Z</time>
+<bounds minlat="45.367775448" minlon="14.003989119" maxlat="45.463080872" maxlon="14.167956915"/>
+<wpt lat="45.380593557" lon="14.144484317">
+  <name>001</name>
+  <cmt>02-OCT-10 16:01:13</cmt>
+  <desc>02-OCT-10 16:01:13</desc>
+  <sym>Flag, Blue</sym>
+</wpt>
+<wpt lat="45.452596452" lon="14.018189488">
+  <name>002</name>
+  <cmt>03-OCT-10 15:03:30</cmt>
+  <desc>03-OCT-10 15:03:30</desc>
+  <sym>Flag, Blue</sym>
+</wpt>
+<trk>
+  <type>jkljkl</type>
+  <name>03-OCT-10</name>
+<trkseg>
+</trkseg>
+</trk>
+<trk>
+  <type>...</type>
+  <name>03-OCT-10 #2</name>
+<number>1</number>
+<trkseg>
+<trkpt lat="45.380600095" lon="14.144491442">
+  <ele>733.623291</ele>
+</trkpt>
+<trkpt lat="45.380618451" lon="14.144523293">
+  <ele>735.545898</ele>
+</trkpt>
+<trkpt lat="45.380617781" lon="14.144638544">
+  <ele>728.335938</ele>
+</trkpt>
+<trkpt lat="45.380517785" lon="14.144836357">
+  <ele>728.816650</ele>
+</trkpt>
+<trkpt lat="45.380486855" lon="14.144968791">
+  <ele>729.297119</ele>
+</trkpt>
+<trkpt lat="45.380319636" lon="14.145076163">
+  <ele>729.297119</ele>
+</trkpt>
+<trkpt lat="45.380161973" lon="14.145248914">
+  <ele>731.219971</ele>
+</trkpt>
+<trkpt lat="45.379958879" lon="14.145682175">
+  <ele>733.142578</ele>
+</trkpt>
+<trkpt lat="45.379669452" lon="14.145983336">
+  <ele>734.104004</ele>
+</trkpt>
+<trkpt lat="45.379410200" lon="14.146441743">
+  <ele>735.065430</ele>
+</trkpt>
+</trkseg>
+</trk>
+<trk>
+  <name>ACTIVE LOG</name>
+<number>2</number>
+<trkseg>
+<trkpt lat="45.452595614" lon="14.018194014">
+  <ele>753.330322</ele>
+  <time>2010-10-03T09:36:30Z</time>
+</trkpt>
+<trkpt lat="45.452636182" lon="14.017964350">
+  <ele>768.711426</ele>
+  <time>2010-10-03T09:48:33Z</time>
+</trkpt>
+<trkpt lat="45.452705752" lon="14.017862258">
+  <ele>767.750000</ele>
+  <time>2010-10-03T09:48:44Z</time>
+</trkpt>
+<trkpt lat="45.452775825" lon="14.017443918">
+  <ele>765.346924</ele>
+  <time>2010-10-03T09:49:48Z</time>
+</trkpt>
+<trkpt lat="45.452784458" lon="14.017309388">
+  <ele>765.346924</ele>
+  <time>2010-10-03T09:50:01Z</time>
+</trkpt>
+<trkpt lat="45.452776663" lon="14.017174188">
+  <ele>765.827637</ele>
+  <time>2010-10-03T09:50:12Z</time>
+</trkpt>
+<trkpt lat="45.452792002" lon="14.017032199">
+  <ele>766.308105</ele>
+  <time>2010-10-03T09:50:22Z</time>
+</trkpt>
+<trkpt lat="45.452820668" lon="14.016906554">
+  <ele>764.385498</ele>
+  <time>2010-10-03T09:50:31Z</time>
+</trkpt>
+<trkpt lat="45.452836258" lon="14.016769258">
+  <ele>766.788818</ele>
+  <time>2010-10-03T09:50:40Z</time>
+</trkpt>
+<trkpt lat="45.452874228" lon="14.016633471">
+  <ele>765.827637</ele>
+  <time>2010-10-03T09:50:49Z</time>
+</trkpt>
+</trkseg>
+</trk>
+<trk>
+  <name>ACTIVE LOG #2</name>
+<number>3</number>
+<trkseg>
+<trkpt lat="45.461436091" lon="14.010305721">
+  <ele>960.494385</ele>
+  <time>2010-10-03T10:57:10Z</time>
+</trkpt>
+<trkpt lat="45.461316481" lon="14.010221148">
+  <ele>953.284424</ele>
+  <time>2010-10-03T11:13:49Z</time>
+</trkpt>
+<trkpt lat="45.461264011" lon="14.010331957">
+  <ele>954.245850</ele>
+  <time>2010-10-03T11:14:14Z</time>
+</trkpt>
+<trkpt lat="45.461202487" lon="14.010431198">
+  <ele>955.207031</ele>
+  <time>2010-10-03T11:14:28Z</time>
+</trkpt>
+<trkpt lat="45.461133923" lon="14.010506049">
+  <ele>956.168457</ele>
+  <time>2010-10-03T11:15:03Z</time>
+</trkpt>
+<trkpt lat="45.461089751" lon="14.010622893">
+  <ele>957.129883</ele>
+  <time>2010-10-03T11:15:17Z</time>
+</trkpt>
+<trkpt lat="45.461079776" lon="14.010756249">
+  <ele>958.571777</ele>
+  <time>2010-10-03T11:15:33Z</time>
+</trkpt>
+<trkpt lat="45.461054631" lon="14.010880888">
+  <ele>960.494385</ele>
+  <time>2010-10-03T11:15:50Z</time>
+</trkpt>
+<trkpt lat="45.461015739" lon="14.010996725">
+  <ele>963.378418</ele>
+  <time>2010-10-03T11:16:07Z</time>
+</trkpt>
+<trkpt lat="45.460955305" lon="14.011101080">
+  <ele>965.301025</ele>
+  <time>2010-10-03T11:16:24Z</time>
+</trkpt>
+</trkseg>
+</trk>
+</gpx>

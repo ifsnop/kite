@@ -2,8 +2,8 @@
    hours that a real receiver writes badly, the position between points, the
    plots of the trail, and the hours that follow the points after an edit.
    The bar and the canvas are in tests/browser/track-time.mjs.              */
-const { between } = require("./_extract");
-const T = new Function(between("/* ===== Track time: pure part ===== */", "/* ===== Track time: layers and drawing ===== */")
+const { between, constDecl } = require("./_extract");
+const T = new Function(constDecl("trackIso") + constDecl("trackMs") + between("/* ===== Track time: pure part ===== */", "/* ===== Track time: layers and drawing ===== */")
   + "\nreturn { trackTimeLists, longestNonDecreasing, buildTrackTimeline, trackIndexAt, trackPositionAt, trackTrailPlots, alignTrackTimes, TRACK_SPEEDS, TRACK_PLOTS_MAX, TRACK_PLOT_GAP_PX };")();
 let failed = false;
 const ok = (c, m) => { if (!c) { failed = true; console.error("FAIL: " + m); process.exitCode = 1; } };
@@ -39,6 +39,9 @@ tl = T.buildTrackTimeline([line(5, 6), line(0, 1)], [[iso(100), iso(110)], [iso(
 eq([secs(tl), [...tl.first]], [[0, 10, 100, 110], [1, 0, 1, 0]], "lines go in the order of their hours, not of the file");
 tl = T.buildTrackTimeline([line(0, 1), line(2, 3), line(4, 5)], [[iso(0), iso(10)], [null, null], [iso(50), iso(60)]]);
 ok(secs(tl).every((t, i, a) => i === 0 || t >= a[i - 1]) && secs(tl)[2] === 10, "a line with no hours goes with the one before: " + secs(tl));
+
+tl = T.buildTrackTimeline([line(0, 1, 2)], [["2026-09-12T02:00:00-05", "2026-09-12T02:00:10-0500", "2026-09-12T02:00:20.0-05:00"]]);
+eq(secs(tl), [0, 10, 20], "an offset without its minutes or its colon is still an hour");
 
 /* What cannot be played, or comes wrong from outside */
 for (const [why, rings, times] of [

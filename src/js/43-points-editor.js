@@ -98,7 +98,7 @@ function textToPoints(text, known = null) {
     let time = known && f[3] ? f[3] : null;
     if (time && !known.has(time)) {
       time = time.replace(/^(\d{4}-\d\d-\d\d) +(?=\d)/, "$1T");
-      if (!TRACK_ISO_RE.test(time) || !Number.isFinite(Date.parse(time))) {
+      if (!TRACK_ISO_RE.test(trackIso(time)) || !Number.isFinite(trackMs(time))) {
         errors.push({ line: i + 1, text: raw, why: tr("hora no válida; se escribe como 2026-09-12T07:20:00Z") });
         return;
       }

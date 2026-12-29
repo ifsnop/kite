@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"
+xmlns:gx="http://www.google.com/kml/ext/2.2"
+xmlns:atom="http://www.w3.org/2005/Atom">
+<Document>
+<open>1</open>
+<visibility>1</visibility>
+<name><![CDATA[6/15/2013 9:30am]]></name>
+<atom:author><atom:name><![CDATA[Created by Google My Tracks on Android.]]></atom:name></atom:author>
+<Style id="track">
+<LineStyle><color>7f0000ff</color><width>4</width></LineStyle>
+<IconStyle>
+<scale>1.3</scale>
+<Icon><href>http://earth.google.com/images/kml-icons/track-directional/track-0.png</href></Icon>
+</IconStyle>
+</Style>
+<Style id="start"><IconStyle>
+<scale>1.3</scale>
+<Icon><href>http://maps.google.com/mapfiles/kml/paddle/grn-circle.png</href></Icon>
+<hotSpot x="32" y="1" xunits="pixels" yunits="pixels"/>
+</IconStyle></Style>
+<Style id="end"><IconStyle>
+<scale>1.3</scale>
+<Icon><href>http://maps.google.com/mapfiles/kml/paddle/red-circle.png</href></Icon>
+<hotSpot x="32" y="1" xunits="pixels" yunits="pixels"/>
+</IconStyle></Style>
+<Style id="statistics"><IconStyle>
+<scale>1.3</scale>
+<Icon><href>http://maps.google.com/mapfiles/kml/pushpin/ylw-pushpin.png</href></Icon>
+<hotSpot x="20" y="2" xunits="pixels" yunits="pixels"/>
+</IconStyle></Style>
+<Style id="waypoint"><IconStyle>
+<scale>1.3</scale>
+<Icon><href>http://maps.google.com/mapfiles/kml/pushpin/blue-pushpin.png</href></Icon>
+<hotSpot x="20" y="2" xunits="pixels" yunits="pixels"/>
+</IconStyle></Style>
+<Schema id="schema">
+<gx:SimpleArrayField name="power" type="int">
+<displayName><![CDATA[Power (W)]]></displayName>
+</gx:SimpleArrayField>
+<gx:SimpleArrayField name="cadence" type="int">
+<displayName><![CDATA[Cadence (rpm)]]></displayName>
+</gx:SimpleArrayField>
+<gx:SimpleArrayField name="heart_rate" type="int">
+<displayName><![CDATA[Heart rate (bpm)]]></displayName>
+</gx:SimpleArrayField>
+</Schema>
+<Placemark>
+<name><![CDATA[6/15/2013 9:30am (Start)]]></name>
+<description><![CDATA[]]></description>
+<TimeStamp><when>2013-06-15T16:30:06.000Z</when></TimeStamp>
+<styleUrl>#start</styleUrl>
+<Point>
+<coordinates>-123.262919,44.5494,64.0999984741211</coordinates>
+</Point>
+</Placemark>
+<Placemark id="tour">
+<name><![CDATA[6/15/2013 9:30am]]></name>
+<description><![CDATA[]]></description>
+<styleUrl>#track</styleUrl>
+<gx:MultiTrack>
+<altitudeMode>absolute</altitudeMode>
+<gx:interpolate>1</gx:interpolate>
+<gx:Track>
+<when>2013-06-15T16:30:06.000Z</when>
+<gx:coord>-123.262919 44.5494 64.0999984741211</gx:coord>
+<when>2013-06-15T16:30:07.000Z</when>
+<gx:coord>-123.262938 44.54938 63.599998474121094</gx:coord>
+<when>2013-06-15T16:30:08.000Z</when>
+<gx:coord>-123.262948 44.549365 62.599998474121094</gx:coord>
+<when>2013-06-15T16:30:10.000Z</when>
+<gx:coord>-123.262917 44.549377 55.900001525878906</gx:coord>
+<when>2013-06-15T16:30:11.000Z</when>
+<gx:coord>-123.262903 44.549384 54.20000076293945</gx:coord>
+<when>2013-06-15T16:30:27.000Z</when>
+<gx:coord>-123.262879 44.549387 52.79999923706055</gx:coord>
+<when>2013-06-15T16:30:32.724Z</when>
+<gx:coord>-123.262902 44.549355 53.5</gx:coord>
+<when>2013-06-15T16:30:45.567Z</when>
+<gx:coord>-123.262907 44.549361 53.900001525878906</gx:coord>
+<ExtendedData>
+<SchemaData schemaUrl="#schema">
+</SchemaData>
+</ExtendedData>
+</gx:Track>
+<gx:Track>
+<when>2013-06-15T16:32:59.652Z</when>
+<gx:coord>-123.264834 44.554542 58.599998474121094</gx:coord>
+<when>2013-06-15T16:33:06.089Z</when>
+<gx:coord>-123.264752 44.555593 60.400001525878906</gx:coord>
+<ExtendedData>
+<SchemaData schemaUrl="#schema">
+</SchemaData>
+</ExtendedData>
+</gx:Track>
+<gx:Track>
+<when>2013-06-15T16:34:23.000Z</when>
+<gx:coord>-123.267574 44.560484 59.599998474121094</gx:coord>
+<when>2013-06-15T16:34:37.000Z</when>
+<gx:coord>-123.269399 44.560361 64.80000305175781</gx:coord>
+<ExtendedData>
+<SchemaData schemaUrl="#schema">
+</SchemaData>
+</ExtendedData>
+</gx:Track>
+<gx:Track>
+<when>2013-06-15T16:38:47.000Z</when>
+<gx:coord>-123.275786 44.561896 71.0</gx:coord>
+<when>2013-06-15T16:41:08.740Z</when>
+<gx:coord>-123.277532 44.561496 51.0</gx:coord>
+<ExtendedData>
+<SchemaData schemaUrl="#schema">
+</SchemaData>
+</ExtendedData>
+</gx:Track>
+<gx:Track>
+<when>2013-06-15T16:42:29.000Z</when>
+<gx:coord>-123.274445 44.560771 59.29999923706055</gx:coord>
+<when>2013-06-15T16:43:25.000Z</when>
+<gx:coord>-123.274083 44.560035 58.5</gx:coord>
+<when>2013-06-15T16:43:31.000Z</when>
+<gx:coord>-123.274067 44.560022 62.400001525878906</gx:coord>
+<when>2013-06-15T16:43:32.000Z</when>
+<gx:coord>-123.274058 44.559991 63.5</gx:coord>
+<when>2013-06-15T16:43:33.000Z</when>
+<gx:coord>-123.274036 44.559956 63.099998474121094</gx:coord>
+<when>2013-06-15T16:43:34.000Z</when>
+<gx:coord>-123.274013 44.559905 64.5999984741211</gx:coord>
+<when>2013-06-15T16:43:35.000Z</when>
+<gx:coord>-123.273973 44.559867 66.5999984741211</gx:coord>
+<when>2013-06-15T16:43:36.000Z</when>
+<gx:coord>-123.273917 44.559844 67.69999694824219</gx:coord>
+<when>2013-06-15T16:43:37.000Z</when>
+<gx:coord>-123.273808 44.559858 67.0999984741211</gx:coord>
+<when>2013-06-15T16:43:38.000Z</when>
+<gx:coord>-123.273711 44.559871 66.0999984741211</gx:coord>
+<ExtendedData>
+<SchemaData schemaUrl="#schema">
+</SchemaData>
+</ExtendedData>
+</gx:Track>
+</gx:MultiTrack>
+</Placemark>
+<Placemark>
+<name><![CDATA[6/15/2013 9:30am (End)]]></name>
+<description><![CDATA[Created by Google My Tracks on Android.
+
+Name: 6/15/2013 9:30am
+Activity type: -
+Description: -
+Total distance: 29.35 km (18.2 mi)
+Total time: 9:30:27
+Moving time: 6:38:47
+Average speed: 3.09 km/h (1.9 mi/h)
+Average moving speed: 4.42 km/h (2.7 mi/h)
+Max speed: 93.60 km/h (58.2 mi/h)
+Average pace: 19.44 min/km (31.3 min/mi)
+Average moving pace: 13.59 min/km (21.9 min/mi)
+Fastest pace: 0.64 min/km (1.0 min/mi)
+Max elevation: 1706 m (5597 ft)
+Min elevation: 46 m (151 ft)
+Elevation gain: 484 m (1587 ft)
+Max grade: 12 %
+Min grade: -6 %
+Recorded: 6/15/2013 9:30am
+]]></description>
+<TimeStamp><when>2013-06-16T02:00:27.972Z</when></TimeStamp>
+<styleUrl>#end</styleUrl>
+<Point>
+<coordinates>-121.945939,44.435615,1125.4000244140625</coordinates>
+</Point>
+</Placemark>
+</Document>
+</kml>

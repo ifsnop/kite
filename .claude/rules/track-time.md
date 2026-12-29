@@ -4,6 +4,8 @@ paths:
   - "src/js/78-track-time.js"
   - "src/js/36-gpx-import.js"
   - "tests/tracktime.js"
+  - "tests/trackfiles.js"
+  - "tests/fixtures/tracks/**"
   - "tests/browser/track-time.mjs"
 ---
 
@@ -41,6 +43,12 @@ hour in the list of points, to check the hours of the imported file.
   (`longestNonDecreasing`), so one point a year ahead loses its own hour and not
   all that follow; the rest are shared out by distance. `coordTimes` from any
   GeoJSON is taken too, and is hostile: other lengths or not dates → not playable.
+- **An hour is READ with `trackMs`, never with `Date.parse`**: real files write
+  offsets without minutes (`-05`), which `Date.parse` refuses, and the whole track
+  lost its hours. What is stored stays the string of the file.
+- **Test files are REAL ones** (asked for by the user): `tests/fixtures/tracks`,
+  with origin, licence and what was cut in its README. Never one written here to
+  stand for what a program does; inline strings only for borderline cases.
 - **Trail plots are thinned by INDEX** (one in every 2^k): thinned by distance from
   the head, all of them would dance at every frame.
 - **The hour column of the points list** (`pointsToText(rings, hours)`,

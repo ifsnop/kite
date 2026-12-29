@@ -14,7 +14,7 @@ const constsSrc = between("const POINTS_HEADER", "/* Anillos de una capa");
    se extraen tal cual, con el mismo valor de partida "dec" que trae el
    archivo real, para que estas pruebas sigan viendo el formato decimal
    de siempre salvo que se pruebe explícitamente el modo GMS.          */
-const src = clampSrc + constsSrc + constDecl("TRACK_ISO_RE") + "\n" + 'let coordFormat = "dec";\n' +
+const src = clampSrc + constsSrc + constDecl("TRACK_ISO_RE") + constDecl("trackIso") + constDecl("trackMs") + "\n" + 'let coordFormat = "dec";\n' +
   [fn("dmsParts"), fn("formatCoord"), fn("parseCoordRaw"), fn("parseCoord"), fn("pointsToText"), fn("textToPoints")].join("\n");
 const api = new Function(src +
   "\nreturn {pointsToText, textToPoints, POINTS_HEADER, setCoordFormat: v => { coordFormat = v; }};")();
