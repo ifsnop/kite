@@ -216,7 +216,7 @@
   .leaflet-bar a, .dlg-pin, .info-tab-btn, .info-tab-pin { transition: transform .1s ease-out, filter .1s ease-out; }
   .btn:not(:disabled):active, .dlg-close:active, #nav-toggle:active, .base-toggle:active,
   .color-btn:not(:disabled):active, .ctx-menu-item:not(:disabled):active,
-  .leaflet-bar a:not(.leaflet-disabled):active, .dlg-pin:active, .info-tab-btn:active, .info-tab-pin:active {
+  .leaflet-bar a:not(.leaflet-disabled):active, .dlg-pin:active, .info-tab-btn:active, .info-tab-pin:active, .time-buttons button:active {
     transform: scale(.97);
     filter: brightness(.94);
     transition-duration: 0s;
@@ -591,6 +591,30 @@
      #dfe8ef de aquí; setMapBackground (10-map.js) la fija cuando el
      usuario elige otro color desde el panel de mapas base.            */
   #map { flex: 1; background: var(--map-bg, #dfe8ef); }
+
+  /* Tracks in time (78-track-time.js): the canvas over the layers, under the
+     controls (800); the bar over the map, under the 3D view (1050).        */
+  .track-time-canvas { position: absolute; inset: 0; z-index: 500; pointer-events: none; }
+  .track-time-canvas[hidden], #time-bar[hidden] { display: none; }
+  #time-bar {
+    position: fixed; z-index: 1040; transform: translateX(-50%); width: 660px; box-sizing: border-box; padding: 6px 10px 8px;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 1px 6px var(--shadow-soft); font-size: 12px;
+  }
+  #time-bar .time-head, #time-bar .time-row { display: flex; align-items: center; gap: 6px 10px; }
+  #time-bar .time-row { flex-wrap: wrap; }
+  #time-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  #time-now { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #time-slider { flex: 1 1 150px; min-width: 100px; accent-color: var(--accent); }
+  .time-buttons { display: inline-flex; gap: 4px; }
+  .time-buttons button {
+    display: grid; place-items: center; width: 30px; height: 28px; padding: 0; cursor: pointer;
+    background: var(--bg); color: inherit; border: 1px solid var(--border); border-radius: 6px;
+  }
+  .time-buttons button:hover { border-color: var(--accent); color: var(--accent); }
+  .time-buttons svg { fill: currentColor; }
+  #time-play[data-mode="pause"] .play, #time-play:not([data-mode="pause"]) .pause { display: none; }
+  .actions .time-btn.on { color: var(--accent); outline: 1px solid currentColor; border-radius: 4px; }
 
   /* 3D view (72-view3d.js): placed over #map by script. Above Leaflet's
      controls (1000), below the panel toggle (1100) and the windows.    */
@@ -2197,7 +2221,7 @@
     .btn:not(:disabled):active, .dlg-close:active, .base-toggle:active,
     .color-btn:not(:disabled):active, .ctx-menu-item:not(:disabled):active,
     .leaflet-bar a:not(.leaflet-disabled):active, .dlg-pin:active,
-    .info-tab-btn:active, .info-tab-pin:active { transform: none; }
+    .info-tab-btn:active, .info-tab-pin:active, .time-buttons button:active { transform: none; }
     /* Not `none`: that would drop the centring of the panel toggle too */
     #nav-toggle:active { transform: translateY(-50%); }
     html.theme-switching, html.theme-switching * { transition: none !important; }
@@ -2290,6 +2314,25 @@
 
 <!-- ================= Ventana del visor ================= -->
 <div id="map"></div>
+
+<!-- Tracks in time (78-track-time.js): over the map, but not inside it (the map takes the arrow keys) -->
+<div id="time-bar" role="group" aria-label="Recorrido en el tiempo" hidden>
+  <div class="time-head">
+    <span id="time-name"></span><span id="time-now"></span>
+    <button type="button" class="dlg-close" id="time-close" title="Cerrar" aria-label="Cerrar">&#215;</button>
+  </div>
+  <div class="time-row">
+    <span class="time-buttons">
+      <button type="button" id="time-start" title="Ir al inicio" aria-label="Ir al inicio"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg></button>
+      <button type="button" id="time-play" title="Reproducir" aria-label="Reproducir"><svg class="play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><svg class="pause" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      <button type="button" id="time-stop" title="Parar y volver al inicio" aria-label="Parar y volver al inicio"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg></button>
+      <button type="button" id="time-end" title="Ir al final (muestra el track completo)" aria-label="Ir al final (muestra el track completo)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15.5 5H18v14h-2.5zM5 5v14l9.5-7z"/></svg></button>
+    </span>
+    <input type="range" id="time-slider" min="0" value="0" aria-label="Momento del recorrido">
+    <label>Velocidad <select id="time-speed" title="&#215;1 es tiempo real"></select></label>
+    <label>Estela <select id="time-trail" title="Cu&#225;nto recorrido se ve por detr&#225;s de la posici&#243;n: todo, o solo lo &#250;ltimo, con los puntos m&#225;s antiguos m&#225;s tenues"></select></label>
+  </div>
+</div>
 
 <!-- Read-only 3D view (72-view3d.js): covers the map while it is open -->
 <div id="map3d" hidden>
@@ -3699,6 +3742,7 @@ registerLang("en", "English", {
   "Centrar la vista aquí y acercar (zoom {zoom})": "Center the view here and zoom in (zoom {zoom})",
   "Editar propiedades": "Edit properties",
   "Ver información de la capa": "Show layer information",
+  "Recorrer en el tiempo (con varios tracks seleccionados, todos a la vez)": "Play over time (with several tracks selected, all at once)",
   "Subir": "Move up",
   "Bajar": "Move down",
   "Borrar": "Delete",
@@ -4353,6 +4397,10 @@ registerLang("en", "English", {
   "La vista es más grande de lo que Wikipedia permite buscar: se han buscado los artículos a menos de {distance} del punto.": "The view is larger than Wikipedia can search: articles were searched within {distance} of the point.",
   "No se pudo obtener el resumen de {n} artículo(s) ({reason}): solo llevan el enlace.": "Could not get the summary of {n} article(s) ({reason}): they only carry the link.",
   /* 68-whats-new.js */
+  "Un track de GPX con horas se puede recorrer en el tiempo con el botón ⏱ de su fila: a la velocidad real o hasta 300 veces más rápido, saltando al momento que quieras.": "A GPX track with times can be played back with the ⏱ button of its row: at real speed or up to 300 times faster, jumping to any moment you like.",
+  "Al recorrer un track se puede ver solo una estela con lo último que ha hecho, de 30 segundos a 1 hora, con los puntos más antiguos más tenues.": "While playing a track you can see just a trail of its last part, from 30 seconds to 1 hour, with the oldest points fainter.",
+  "Se pueden recorrer varios tracks a la vez, cada uno en su sitio a la misma hora: selecciónalos y pulsa ⏱ en uno de ellos.": "Several tracks can be played at once, each one where it was at the same time: select them and press ⏱ on one of them.",
+  "Al añadir o borrar puntos de un track, los demás conservan su hora.": "When you add or delete points of a track, the others keep their time.",
   "En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑).": "In the 3D view you can look up at the sky without being stuck to the ground: at the end of the tilt, keep dragging up (or press Shift + ↑).",
   "Las estrellas de la vista 3D se ven más naturales: cada una con su brillo y su color, y solo las más brillantes con halo.": "The stars of the 3D view look more natural: each with its own brightness and colour, and only the brightest with a halo.",
   "Al señalar una estrella en la vista 3D ya no se enciende una constelación que no es la suya o que queda lejos de ella.": "Pointing at a star in the 3D view no longer lights up a constellation that is not its own or that is far from it.",
@@ -4569,6 +4617,14 @@ registerLang("en", "English", {
   "Magnitud {mag}": "Magnitude {mag}",
   /* 77-view3d-dem.js */
   "Terreno 3D: el IGN no respondió a alguna tesela ({why}); se usa el terreno de AWS en esa zona.": "3D terrain: the IGN did not answer for some tile ({why}); the AWS terrain is used in that area.",
+  /* 78-track-time.js */
+  "Hora de este equipo. En UTC: {utc}": "Time of this computer. In UTC: {utc}",
+  "{n} tracks a la vez": "{n} tracks at once",
+  "Track completo": "Whole track",
+  "Pausa": "Pause",
+  "Reproducir": "Play",
+  "Sin horas suficientes en sus puntos para recorrerlo en el tiempo: {names}.": "Not enough times in its points to play it over time: {names}.",
+  "Todo el recorrido": "The whole path",
   /* index.html */
   "KITE Local — KML Interactive Tree Explorer": "KITE Local — KML Interactive Tree Explorer",
   "KITE Local": "KITE Local",
@@ -4579,6 +4635,8 @@ registerLang("en", "English", {
   "Colapsar todo": "Collapse all",
   "Sin conexión": "Offline",
   "Arrastre aquí sus archivos KML/KMZ (incl. ortofotos), GPX, JSON/TopoJSON, shapefiles (.shp con su .dbf y .prj, o en .zip), ortofotos COG (.tif) o carpetas exportadas (.kite.json)": "Drop your KML/KMZ files (incl. orthophotos), GPX, JSON/TopoJSON, shapefiles (.shp with its .dbf and .prj, or in a .zip), COG orthophotos (.tif) or exported folders (.kite.json) here",
+  "Velocidad": "Speed",
+  "Estela": "Trail",
   "Cerrar Vista": "Close View",
   "Relieve": "Relief",
   "Cielo": "Sky",
@@ -4902,6 +4960,11 @@ registerLang("en", "English", {
   "Ocurrencia anterior": "Previous occurrence",
   "Siguiente ocurrencia": "Next occurrence",
   "Mostrar / ocultar navegación": "Show / hide navigation",
+  "Ir al inicio": "Go to the start",
+  "Parar y volver al inicio": "Stop and go back to the start",
+  "Ir al final (muestra el track completo)": "Go to the end (shows the whole track)",
+  "×1 es tiempo real": "×1 is real time",
+  "Cuánto recorrido se ve por detrás de la posición: todo, o solo lo último, con los puntos más antiguos más tenues": "How much of the path shows behind the position: all of it, or only the last part, with the oldest points fainter",
   "Volver al mapa 2D (Mayús+3)": "Back to the 2D map (Shift+3)",
   "Exageración vertical: ×1 es la escala real": "Vertical exaggeration: ×1 is true scale",
   "El cielo de la vista 3D, que se ve al inclinar la cámara hacia el horizonte: según la hora y el lugar, o forzado a día o a noche": "The sky of the 3D view, seen when you tilt the camera towards the horizon: following the time and the place, or forced to day or night",
@@ -4932,6 +4995,8 @@ registerLang("en", "English", {
   "Escribe esta altitud (en metros, como la columna Alt) en todos los puntos de la lista; no se guarda hasta pulsar Aceptar": "Writes this altitude (in metres, like the Alt column) into every point of the list; nothing is saved until you press Accept",
   "Árbol de capas": "Layer tree",
   "Buscar capas y carpetas…": "Search layers and folders…",
+  "Recorrido en el tiempo": "Playback over time",
+  "Momento del recorrido": "Moment of the track",
   "Elegir color": "Choose color",
   "Unidad de la altura de origen": "Unit of the origin height",
   "Unidad de la altura de destino": "Unit of the target height",
@@ -6433,7 +6498,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202612241028";
+const BUILD = "202612291121";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -9962,6 +10027,10 @@ function makeActions(li, sortable, styleable, layer, focusable = styleable, { fi
     btn("\u2139", tr("Ver informaci\u00F3n de la capa"), "info-btn", () => showLayerInfo(li));
     box.lastChild.hidden = !hasInfo(li, layer);
   }
+  if (hasTrackTimes(layer)) {
+    btn("\u23F1\uFE0E", tr("Recorrer en el tiempo (con varios tracks seleccionados, todos a la vez)"), "time-btn", () => toggleTrackTime(li));
+    box.lastChild.setAttribute("aria-pressed", "false");
+  }
   for (const x of extra) {
     btn(x.glyph, x.title, x.cls || "", x.fn);
     if (x.mode) box.lastChild.dataset.mode = x.mode; /* el estado del botón, nunca su texto (i18n.md) */
@@ -12698,6 +12767,7 @@ function scheduleSave() {
   scheduleReorder(); /* toda mutación del árbol también puede haber cambiado el orden de pintado */
   scheduleArcgisSync(); /* y, de un servicio ArcGIS, qué capas pide al servidor (66-arcgis.js) */
   scheduleView3dRefresh(); /* and, if open, what the 3D view draws (72-view3d.js) */
+  trackTouched(); /* 78-track-time.js: the tracks being played may be gone */
   refreshInfoStack(); /* a deleted or renamed layer leaves or renames its row in the info card's stack */
   clearTimeout(saveTimer);
   const wait = Math.min(SAVE_MAX_MS, Math.max(SAVE_MIN_MS, saveCost * 4));
@@ -17248,6 +17318,7 @@ function beginVertexEdit(li) {
       + "o sube el tope desde 🏷️ (Ventana de Propiedades).", { name: li._name, total, max: vertexEditMax }));
     return false;
   }
+  trackTimeEditing(li);
   const rings = cloneLatLngRings(liveRings);
   const group = L.featureGroup().addTo(rootGroup);
   const handleRings = rings.map(ring => ring.map(pos => {
@@ -17267,6 +17338,7 @@ function beginVertexEdit(li) {
    en cada arrastre/borrado/inserción.                                 */
 function applyVertexEditRings() {
   const { layer, rings, nested } = vertexEdit;
+  keepTrackTimes(layer, rings);
   layer.setLatLngs(nested || rings.length > 1 ? rings : rings[0]);
   invalidateGeo(vertexEdit.li);
   refreshOpenPolygonDialog(vertexEdit.li);
@@ -17569,7 +17641,7 @@ function captureVertexSnapshot() {
     if (!layer) return null;
     const { rings, nested } = pathRings(layer);
     return { kind: "polygon", li, closed: layer instanceof L.Polygon,
-              nested, rings: cloneLatLngRings(rings) };
+              nested, rings: cloneLatLngRings(rings), times: layer.feature?.properties?.coordTimes };
   }
   if (styleKindOpen === "measure" && li._measure) {
     const m = li._measure;
@@ -17594,7 +17666,8 @@ function restoreVertexSnapshot(snap) {
        que `coords` cae siempre en `rings[0]` en ese caso de todos modos:
        una sola llamada basta, sin el doble setLatLngs de antes.        */
     const coords = snap.nested || snap.rings.length > 1 ? snap.rings : snap.rings[0];
-    setPathLayerClosed(snap.li, layer, snap.closed, coords);
+    const restored = setPathLayerClosed(snap.li, layer, snap.closed, coords);
+    if (snap.times && restored.feature && restored.feature.properties.coordTimes !== snap.times) setTrackTimes(restored, snap.times);
     invalidateGeo(snap.li);
   } else if (snap.kind === "route") {
     const m = snap.li._measure;
@@ -19251,6 +19324,7 @@ $id("points-accept").addEventListener("click", () => {
       : tr("Una línea necesita al menos 2 puntos; hay un trazo con {n}.", { n: short.length }));
   }
   pushUndo(tr("editar puntos"));
+  keepTrackTimes(path, rings);
   path.setLatLngs(nested || rings.length > 1 ? rings : rings[0]);
   /* Un Feature NUEVO, nunca el mismo con otra clave: la ficha de la capa se
      conoce por identidad (ver persistence-indexeddb.md). Solo si el usuario
@@ -31447,6 +31521,12 @@ async function queryWikipediaAt(latlng) {
      the new version (tests/whatsnew.js fails if package.json's version
      has no entry).                                                     */
 const WHATS_NEW = [
+  { version: "next", items: [
+    N_("Un track de GPX con horas se puede recorrer en el tiempo con el botón ⏱ de su fila: a la velocidad real o hasta 300 veces más rápido, saltando al momento que quieras."),
+    N_("Al recorrer un track se puede ver solo una estela con lo último que ha hecho, de 30 segundos a 1 hora, con los puntos más antiguos más tenues."),
+    N_("Se pueden recorrer varios tracks a la vez, cada uno en su sitio a la misma hora: selecciónalos y pulsa ⏱ en uno de ellos."),
+    N_("Al añadir o borrar puntos de un track, los demás conservan su hora.")
+  ] },
   { version: "3.4.0", items: [
     N_("En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑)."),
     N_("Las estrellas de la vista 3D se ven más naturales: cada una con su brillo y su color, y solo las más brillantes con halo."),
@@ -33874,6 +33954,7 @@ function enterView3d(maplibre, deckgl) {
   ui.box.hidden = false;
   ui.fit();
   map.getContainer().inert = true;
+  trackTimeIn3d(true);
   const start = view3dCamera(map.getCenter(), map.getZoom(), map.getBearing());
   const bases = view3dBases();
   view3dDemRegister(maplibre);
@@ -33929,6 +34010,7 @@ function leaveView3d() {
   view3dSetButton(false);
   if (view3dUi) { view3dUi.box.hidden = true; view3dUi.tip.hidden = true; }
   map.getContainer().inert = false;
+  trackTimeIn3d(false);
   if (!view3d) return;
   const { gl, moved, timer, frame, lookFrame } = view3d;
   const to = view2dCamera(gl.getCenter(), gl.getZoom(), gl.getBearing());
@@ -36712,6 +36794,528 @@ function view3dDemRegister(maplibre) {
 function view3dDemCredit() {
   const src = elevSourceById(elevSources.mdt);
   return VIEW3D_DEM_CREDIT + (src && DEM_MODELS.some(m => m.id === src.id) ? " · " + src.attrib : "");
+}
+/* ================= Tracks in time (GPX) =================
+   A GPX track keeps the hour of each of its points (`properties.coordTimes`,
+   36-gpx-import.js). The ⏱ button of its row opens a bar that plays it: only the
+   part already travelled is drawn, with a dot at the current position, or a
+   TRAIL (the last seconds or minutes, as plots that fade with age). Several
+   tracks share one clock.
+
+   Nothing here is saved and no geometry is touched: while the clock is running
+   the original line is simply not painted (an own `_updatePath` on that layer)
+   and a canvas of ours paints the part that applies. At the end, or with the
+   bar closed, Leaflet paints the whole line again, as always.
+
+   See .claude/rules/track-time.md.                                         */
+
+/* ===== Track time: pure part ===== */
+
+const TRACK_SPEEDS = [0.5, 1, 2, 5, 10, 60, 300]; /* 1 = real time */
+const TRACK_TRAILS = [0, 30, 60, 120, 300, 600, 1800, 3600]; /* seconds; 0 = the whole path so far */
+const TRACK_PLOT_GAP_PX = 5;   /* plots closer than this would melt into a line */
+const TRACK_PLOTS_MAX = 400;   /* per track and frame */
+const TRACK_FRAME_MS_MAX = 1000; /* a longer gap is a sleeping tab, not time that was seen */
+
+/* One list of times per line of the track, or null if they do not match its
+   points: a GeoJSON from outside can say anything in `coordTimes`.         */
+function trackTimeLists(coordTimes, rings) {
+  if (!Array.isArray(coordTimes) || !rings.length) return null;
+  const lists = coordTimes.some(Array.isArray) ? coordTimes : [coordTimes];
+  return lists.length === rings.length && lists.every((l, i) => Array.isArray(l) && l.length === rings[i].length) ? lists : null;
+}
+
+/* Which entries of `v` belong to its longest non-decreasing run (as a
+   subsequence). A receiver that jumps (one point a year ahead, a clock put
+   right midway) loses those points' hours, not everything after them.      */
+function longestNonDecreasing(v) {
+  const n = v.length, keep = new Uint8Array(n);
+  let sorted = true;
+  for (let i = 1; i < n && sorted; i++) sorted = v[i] >= v[i - 1];
+  if (sorted) return keep.fill(1);
+  const tails = new Int32Array(n), prev = new Int32Array(n);
+  let len = 0;
+  for (let i = 0; i < n; i++) {
+    let lo = 0, hi = len;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (v[tails[m]] <= v[i]) lo = m + 1; else hi = m; }
+    prev[i] = lo ? tails[lo - 1] : -1;
+    tails[lo] = i;
+    if (lo === len) len++;
+  }
+  for (let i = tails[len - 1]; i >= 0; i = prev[i]) keep[i] = 1;
+  return keep;
+}
+
+/* Lines and times → what the clock needs, or null if there is nothing to play.
+   `t` never decreases; x, y are Web Mercator at zoom 0 (what map.project gives);
+   `first` marks where a line starts, which is not joined to the one before.
+   A point with no hour takes one between its neighbours', by distance.     */
+function buildTrackTimeline(rings, coordTimes) {
+  const lists = trackTimeLists(coordTimes, rings);
+  if (!lists) return null;
+  const segs = rings.map((ring, i) => {
+    const t = Float64Array.from(lists[i], v => (typeof v === "string" ? Date.parse(v) : NaN));
+    return { ring, t, at: t.find(Number.isFinite) };
+  }).filter(s => s.ring.length);
+  /* A line with no hour at all goes with the one before it in the file */
+  let last = segs.map(s => s.at).find(Number.isFinite);
+  if (last === undefined) return null;
+  for (const s of segs) { if (s.at === undefined) s.at = last; last = s.at; }
+  segs.sort((a, b) => a.at - b.at);
+
+  const n = segs.reduce((k, s) => k + s.ring.length, 0);
+  const t = new Float64Array(n), x = new Float64Array(n), y = new Float64Array(n), first = new Uint8Array(n);
+  let k = 0;
+  for (const s of segs) {
+    first[k] = 1;
+    s.ring.forEach((p, i) => {
+      const sin = Math.sin(Math.max(-85.0511287798, Math.min(85.0511287798, p.lat)) * Math.PI / 180);
+      x[k] = (p.lng + 180) / 360 * 256;
+      y[k] = 128 - Math.log((1 + sin) / (1 - sin)) * 64 / Math.PI;
+      t[k++] = s.t[i];
+    });
+  }
+  const known = [];
+  for (let i = 0; i < n; i++) if (Number.isFinite(t[i])) known.push(i);
+  const keep = longestNonDecreasing(Float64Array.from(known, i => t[i]));
+  known.forEach((i, j) => { if (!keep[j]) t[i] = NaN; });
+
+  let before = t.find(Number.isFinite); /* the hour of the last known point */
+  for (let a = 0; a < n;) {
+    if (Number.isFinite(t[a])) { before = t[a++]; continue; }
+    let b = a; /* [a, b): points of one line with no hour */
+    while (b < n && !Number.isFinite(t[b]) && (b === a || !first[b])) b++;
+    const inside = !first[a], after = b < n && !first[b] ? t[b] : NaN;
+    if (inside && Number.isFinite(after)) {
+      const d = [];
+      let sum = 0;
+      for (let i = a; i <= b; i++) d.push(sum += Math.hypot(x[i] - x[i - 1], y[i] - y[i - 1]));
+      for (let i = a; i < b; i++) t[i] = before + (after - before) * (sum ? d[i - a] / sum : 0);
+    } else {
+      t.fill(Number.isFinite(after) ? after : before, a, b);
+    }
+    a = b;
+  }
+  return t[n - 1] > t[0] ? { n, t, x, y, first, start: t[0], end: t[n - 1] } : null;
+}
+
+/* The last point reached at `time`, -1 before the start */
+function trackIndexAt(tl, time) {
+  let lo = 0, hi = tl.n;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (tl.t[m] <= time) lo = m + 1; else hi = m; }
+  return lo - 1;
+}
+
+/* Where it is at `time` (between two points, in proportion), or null before the
+   start. Between two lines it waits at the end of the first one.           */
+function trackPositionAt(tl, time) {
+  const i = trackIndexAt(tl, time);
+  if (i < 0) return null;
+  if (i === tl.n - 1 || tl.first[i + 1]) return { i, x: tl.x[i], y: tl.y[i] };
+  const f = (time - tl.t[i]) / (tl.t[i + 1] - tl.t[i]);
+  return { i, x: tl.x[i] + (tl.x[i + 1] - tl.x[i]) * f, y: tl.y[i] + (tl.y[i + 1] - tl.y[i]) * f };
+}
+
+/* The plots of the trail at `time`: points of the last `span` ms with their age
+   (0 now, 1 the oldest). When they crowd, one in every 2^k by its INDEX, so the
+   ones that stay do not dance as the trail moves on. `scale`: pixels per unit. */
+function trackTrailPlots(tl, time, span, scale) {
+  const hi = trackIndexAt(tl, time);
+  const lo = trackIndexAt(tl, time - span) + 1;
+  if (hi < lo) return [];
+  let len = 0;
+  for (let i = lo + 1; i <= hi; i++) if (!tl.first[i]) len += Math.hypot(tl.x[i] - tl.x[i - 1], tl.y[i] - tl.y[i - 1]);
+  const room = Math.min(TRACK_PLOTS_MAX, Math.max(1, len * scale / TRACK_PLOT_GAP_PX));
+  let every = 1;
+  while ((hi - lo + 1) / every > room) every *= 2;
+  const out = [];
+  for (let i = Math.ceil(lo / every) * every; i <= hi; i += every) out.push({ i, age: (time - tl.t[i]) / span });
+  return out;
+}
+
+/* The hours of a track after its points were edited: each point that is still
+   there keeps its own, one that only moved too (as many points as before
+   between two that did not change), and a new one has none (null).
+   Points are {lat, lng}; the list editor rounds them, hence the tolerance. */
+const TRACK_SAME_POINT_DEG = 2e-6;
+const TRACK_MATCH_AHEAD = 1000;
+function alignTrackTimes(oldPts, times, newPts) {
+  const same = (a, b) => Math.abs(a.lat - b.lat) <= TRACK_SAME_POINT_DEG && Math.abs(a.lng - b.lng) <= TRACK_SAME_POINT_DEG;
+  const n = oldPts.length, m = newPts.length, out = Array.from({ length: m }, () => null);
+  let head = 0, tail = 0;
+  while (head < n && head < m && same(oldPts[head], newPts[head])) { out[head] = times[head]; head++; }
+  while (tail < n - head && tail < m - head && same(oldPts[n - 1 - tail], newPts[m - 1 - tail])) { out[m - 1 - tail] = times[n - 1 - tail]; tail++; }
+  const oEnd = n - tail, mEnd = m - tail;
+  let o0 = head, m0 = head; /* start of the stretch that is still unmatched */
+  const close = (o, k) => { if (o - o0 === k - m0) for (let i = 0; i < k - m0; i++) out[m0 + i] = times[o0 + i]; };
+  for (let k = head; k < mEnd; k++) {
+    for (let o = o0; o < Math.min(oEnd, o0 + TRACK_MATCH_AHEAD); o++) {
+      if (!same(oldPts[o], newPts[k])) continue;
+      close(o, k);
+      out[k] = times[o];
+      o0 = o + 1; m0 = k + 1;
+      break;
+    }
+  }
+  close(oEnd, mEnd);
+  return out;
+}
+
+/* ===== Track time: layers and drawing ===== */
+
+const trackPathOf = layer => (layer && typeof layer.getLayers === "function" ? layer.getLayers()[0] : null);
+
+/* Does this layer get the ⏱ button? Cheap: it is asked for every row built */
+function hasTrackTimes(layer) {
+  const p = trackPathOf(layer);
+  return p instanceof L.Polyline && !(p instanceof L.Polygon)
+    && !!(p.feature && p.feature.properties && Array.isArray(p.feature.properties.coordTimes));
+}
+
+/* Before an edit changes the points of `path`: its hours follow them. A NEW
+   Feature, never the same one modified (persistence-indexeddb.md).         */
+function keepTrackTimes(path, newRings) {
+  const props = path.feature && path.feature.properties;
+  if (!props || !Array.isArray(props.coordTimes)) return;
+  const { rings } = pathRings(path);
+  const lists = trackTimeLists(props.coordTimes, rings);
+  if (!lists) return;
+  const points = newRings.map(r => r.map(p => (Array.isArray(p) ? { lat: p[0], lng: p[1] } : p)));
+  const was = lists.flat(), flat = alignTrackTimes(rings.flat(), was, points.flat());
+  if (points.length === rings.length && flat.length === was.length && flat.every((t, i) => t === was[i])) return;
+  let k = 0;
+  const out = points.map(r => flat.slice(k, k += r.length));
+  setTrackTimes(path, out.length === 1 ? out[0] : out);
+}
+function setTrackTimes(path, coordTimes) {
+  path.feature = { ...path.feature, properties: { ...path.feature.properties, coordTimes } };
+}
+
+/* { items: [{ li, path, latlngs, times, tl }], t, start, end, playing, complete } while the bar is open */
+let trackTime = null;
+let trackSpeed = 1, trackTrail = 0; /* kept while the page is open */
+let trackCanvas = null, trackFrame = null, trackFrameAt = 0;
+
+const trackBar = $id("time-bar"), trackSlider = $id("time-slider");
+const TRACK_SLIDER_MAX = 1000;
+
+/* The original line is painted by Leaflet, or by nobody (our canvas shows the
+   part that applies) and then it does not answer to the pointer either.   */
+function trackHideOriginal(path, on) {
+  if (on === Object.hasOwn(path, "_updatePath")) return;
+  if (on) {
+    path._updatePath = trackRequestDraw;
+    path._containsPoint = () => false;
+  } else {
+    delete path._updatePath;
+    delete path._containsPoint;
+  }
+  if (path._map) path.redraw();
+}
+
+function trackAddItem(li) {
+  const path = trackPathOf(nodeLayer(li));
+  const tl = hasTrackTimes(nodeLayer(li)) ? buildTrackTimeline(pathRings(path).rings, path.feature.properties.coordTimes) : null;
+  if (!tl) return false;
+  trackTime.items.push({ li, path, latlngs: path.getLatLngs(), times: path.feature.properties.coordTimes, tl });
+  path.on("add remove", trackTouched);
+  return true;
+}
+function trackDropItem(item) {
+  trackTime.items.splice(trackTime.items.indexOf(item), 1);
+  item.path.off("add remove", trackTouched);
+  trackHideOriginal(item.path, false);
+  trackMarkButton(item.li, false);
+}
+function trackMarkButton(li, on) {
+  const b = li.querySelector(":scope > .node-row .time-btn");
+  if (!b) return;
+  b.classList.toggle("on", on);
+  b.setAttribute("aria-pressed", String(on));
+}
+
+/* The tree may have changed under the bar: a track that is gone leaves it, and
+   one that was edited is read again and shown whole. One switched off stays:
+   it is just not drawn (a blink on the map also switches it off and on).  */
+function trackSync() {
+  let edited = false;
+  for (const item of [...trackTime.items]) {
+    const { li, path } = item;
+    if (li.isConnected && trackPathOf(nodeLayer(li)) === path
+        && path.getLatLngs() === item.latlngs && path.feature.properties.coordTimes === item.times) continue;
+    trackDropItem(item);
+    if (li.isConnected && trackAddItem(li)) { edited = true; trackMarkButton(li, true); }
+  }
+  if (!trackTime.items.length) { closeTrackTime(); return false; }
+  trackRange();
+  if (edited) trackShowAll();
+  return true;
+}
+/* Called by scheduleSave (any change of the tree) and when a layer comes in or
+   out of the map. Later, not now: the change may still be halfway.       */
+let trackTouchedTimer = null;
+function trackTouched() {
+  if (!trackTime || trackTouchedTimer) return;
+  trackTouchedTimer = setTimeout(() => { trackTouchedTimer = null; if (trackTime) trackDraw(); }, 0);
+}
+
+function trackRange() {
+  const tls = trackTime.items.map(i => i.tl);
+  trackTime.start = Math.min(...tls.map(x => x.start));
+  trackTime.end = Math.max(...tls.map(x => x.end));
+  if (trackTime.complete) trackTime.t = trackTime.end;
+  trackTime.t = Math.max(trackTime.start, Math.min(trackTime.end, trackTime.t));
+}
+
+function trackRequestDraw() {
+  if (!trackFrame && trackTime) trackFrame = requestAnimationFrame(trackTick);
+}
+function trackTick(now) {
+  trackFrame = null;
+  if (!trackTime) return;
+  if (trackTime.playing) {
+    trackTime.t += Math.max(0, Math.min(TRACK_FRAME_MS_MAX, now - trackFrameAt)) * trackSpeed;
+    trackFrameAt = now;
+    if (trackTime.t >= trackTime.end) { trackShowAll(); return; }
+  }
+  trackDraw();
+  if (trackTime && trackTime.playing) trackRequestDraw();
+}
+
+/* World (zoom 0) → pixels of the container, whatever the zoom and the bearing:
+   three points give the whole transform, without rounding to pixels.      */
+function trackTransform() {
+  const s = map.options.crs.scale(map.getZoom()) / 256, o = map.getPixelOrigin();
+  const at = (x, y) => map.layerPointToContainerPoint(L.point(x, y));
+  const p0 = at(0, 0), px = at(1000, 0), py = at(0, 1000);
+  const a = (px.x - p0.x) / 1000 * s, b = (px.y - p0.y) / 1000 * s, c = (py.x - p0.x) / 1000 * s, d = (py.y - p0.y) / 1000 * s;
+  const ex = p0.x - (a * o.x + c * o.y) / s, ey = p0.y - (b * o.x + d * o.y) / s;
+  return { s, x: (x, y) => a * x + c * y + ex, y: (x, y) => b * x + d * y + ey };
+}
+
+function trackDraw() {
+  if (!trackSync()) return;
+  const T = trackTime;
+  for (const { path } of T.items) trackHideOriginal(path, !T.complete);
+  trackPaintBar();
+  trackCanvas.hidden = T.complete;
+  if (T.complete) return;
+  const size = map.getSize(), dpr = window.devicePixelRatio || 1;
+  const w = Math.round(size.x * dpr), h = Math.round(size.y * dpr);
+  if (trackCanvas.width !== w || trackCanvas.height !== h) {
+    trackCanvas.width = w; trackCanvas.height = h;
+    trackCanvas.style.width = size.x + "px"; trackCanvas.style.height = size.y + "px";
+  }
+  const ctx = trackCanvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, size.x, size.y);
+  if (map._animatingZoom) return; /* Leaflet moves its panes with CSS meanwhile */
+  const at = trackTransform();
+  const shown = T.items.filter(i => map.hasLayer(i.path));
+  for (const { path, tl } of shown) {
+    const pos = trackPositionAt(tl, T.t);
+    if (pos) (trackTrail ? trackDrawTrail : trackDrawPath)(ctx, at, tl, pos, path.options, T.t);
+  }
+  ctx.globalAlpha = 1;
+  for (const { li, path, tl } of shown) { /* the positions, over every line */
+    const pos = T.t <= tl.end ? trackPositionAt(tl, T.t) : null;
+    if (pos) trackDrawPosition(ctx, at.x(pos.x, pos.y), at.y(pos.x, pos.y), path.options.color, T.items.length > 1 ? li._name : "");
+  }
+}
+
+function trackDrawPath(ctx, at, tl, pos, style) {
+  ctx.beginPath();
+  let lx = 0, ly = 0;
+  for (let i = 0; i <= pos.i; i++) {
+    const x = at.x(tl.x[i], tl.y[i]), y = at.y(tl.x[i], tl.y[i]);
+    if (tl.first[i]) ctx.moveTo(x, y);
+    else if (Math.abs(x - lx) + Math.abs(y - ly) < 1 && i < pos.i) continue; /* nothing to see: 100,000 points on a screen */
+    else ctx.lineTo(x, y);
+    lx = x; ly = y;
+  }
+  ctx.lineTo(at.x(pos.x, pos.y), at.y(pos.x, pos.y));
+  ctx.globalAlpha = style.opacity ?? 1;
+  ctx.strokeStyle = style.color;
+  ctx.lineWidth = style.weight || 3;
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.stroke();
+}
+
+function trackDrawTrail(ctx, at, tl, pos, style, time) {
+  ctx.fillStyle = style.color;
+  ctx.strokeStyle = "#fff"; /* on a detailed map a bare dot is lost among its symbols */
+  ctx.lineWidth = 1;
+  for (const { i, age } of trackTrailPlots(tl, time, trackTrail * 1000, at.s)) {
+    ctx.globalAlpha = 1 - 0.8 * age;
+    ctx.beginPath();
+    ctx.arc(at.x(tl.x[i], tl.y[i]), at.y(tl.x[i], tl.y[i]), 4.5 - 2 * age, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
+function trackDrawPosition(ctx, x, y, color, name) {
+  ctx.beginPath();
+  ctx.arc(x, y, 6, 0, 2 * Math.PI);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "#fff";
+  ctx.stroke();
+  if (!name) return;
+  ctx.font = "600 12px system-ui, sans-serif";
+  ctx.lineWidth = 3;
+  ctx.lineJoin = "round";
+  ctx.strokeText(name, x + 10, y - 8);
+  ctx.fillStyle = "#222";
+  ctx.fillText(name, x + 10, y - 8);
+}
+
+/* ===== Track time: the bar ===== */
+
+function trackPaintBar() {
+  const T = trackTime, set = (el, k, v) => { if (el[k] !== v) el[k] = v; };
+  const time = msgStamp(T.t);
+  set($id("time-now"), "textContent", time);
+  set($id("time-now"), "title", tr("Hora de este equipo. En UTC: {utc}", { utc: new Date(T.t).toISOString().slice(0, 19).replace("T", " ") }));
+  set($id("time-name"), "textContent", T.items.length === 1 ? T.items[0].li._name : tr("{n} tracks a la vez", { n: T.items.length }));
+  set($id("time-name"), "title", T.items.map(i => i.li._name).join("\n"));
+  const v = String(Math.round((T.t - T.start) / (T.end - T.start) * TRACK_SLIDER_MAX));
+  if (trackSlider.value !== v) trackSlider.value = v;
+  const said = T.complete ? tr("Track completo") : time;
+  if (trackSlider.getAttribute("aria-valuetext") !== said) trackSlider.setAttribute("aria-valuetext", said);
+  const play = $id("time-play");
+  if (play.dataset.mode !== (T.playing ? "pause" : "play")) {
+    play.dataset.mode = T.playing ? "pause" : "play";
+    play.title = T.playing ? tr("Pausa") : tr("Reproducir");
+    play.setAttribute("aria-label", play.title);
+  }
+}
+
+/* Every order of the bar ends in one of these three */
+function trackGoTo(time) {
+  trackTime.complete = time >= trackTime.end;
+  trackTime.t = time;
+  if (trackTime.complete) trackTime.playing = false;
+  trackDraw();
+}
+function trackShowAll() { trackGoTo(trackTime.end); }
+function trackPlay(on) {
+  if (on && trackTime.complete) trackGoTo(trackTime.start);
+  if (!trackTime) return;
+  trackTime.playing = on;
+  trackFrameAt = performance.now();
+  trackDraw();
+  if (on) trackRequestDraw();
+}
+
+/* Beside the map and not inside it: the map takes the arrow keys of whatever is
+   within (70-view-controls.js), and the slider needs them. At the top, between
+   the two columns of buttons: the bottom has the coordinates and the scale. */
+function trackPlaceBar() {
+  const r = map.getContainer().getBoundingClientRect();
+  trackBar.style.left = r.left + r.width / 2 + "px";
+  trackBar.style.top = r.top + 10 + "px";
+  trackBar.style.maxWidth = r.width - 128 + "px";
+  /* On a phone the open panel leaves a strip of map: no room for the bar */
+  trackBar.style.visibility = r.width < TRACK_BAR_MAP_MIN ? "hidden" : "";
+}
+
+const TRACK_BAR_MAP_MIN = 300;
+const TRACK_MAP_EVENTS = "move zoom viewreset resize rotate zoomanim zoomend";
+function openTrackTime() {
+  trackTime = { items: [], t: 0, start: 0, end: 0, playing: false, complete: true };
+  trackCanvas = document.createElement("canvas");
+  trackCanvas.className = "track-time-canvas";
+  trackCanvas.hidden = true;
+  map.getContainer().appendChild(trackCanvas);
+  map.on(TRACK_MAP_EVENTS, trackMapMoved);
+}
+function trackMapMoved(e) {
+  if (e.type === "resize") trackPlaceBar();
+  if (!trackTime.complete) trackDraw();
+}
+function closeTrackTime() {
+  if (!trackTime) return;
+  for (const item of [...trackTime.items]) trackDropItem(item);
+  trackTime = null;
+  cancelAnimationFrame(trackFrame);
+  trackFrame = null;
+  map.off(TRACK_MAP_EVENTS, trackMapMoved);
+  trackCanvas.remove();
+  trackBar.hidden = true;
+}
+
+/* The rows a press on `li`'s ⏱ is about: itself, or every track of the
+   selection it belongs to, folders included.                              */
+async function trackTargets(li) {
+  if (!selection.has(li) || selection.size < 2) return [li];
+  const out = [];
+  const walk = async row => {
+    if (hasTrackTimes(nodeLayer(row))) out.push(row);
+    await ensureMaterialized(row);
+    for (const child of (nodeUl(row) || { children: [] }).children) if (isRow(child)) await walk(child);
+  };
+  for (const row of topLevelSelection()) await walk(row);
+  return out;
+}
+
+/* ⏱: puts the track (or the selected ones) under the clock; if all of them were
+   already there, takes them out. With the bar open it adds to what it has. */
+async function toggleTrackTime(li) {
+  const rows = await trackTargets(li);
+  const has = row => !!trackTime && trackTime.items.some(i => i.li === row);
+  if (rows.every(has)) {
+    for (const item of trackTime.items.filter(i => rows.includes(i.li))) trackDropItem(item);
+    trackDraw();
+    return;
+  }
+  if (!trackTime) openTrackTime();
+  const bad = [];
+  for (const row of rows.filter(r => !has(r))) {
+    if (!trackAddItem(row)) { bad.push(row._name); continue; }
+    trackMarkButton(row, true);
+    const chk = nodeCheckbox(row);
+    if (chk && !chk.checked) { chk.checked = true; chk.dispatchEvent(new Event("change")); } /* asked to see it */
+  }
+  if (bad.length) {
+    navMessage(tr("Sin horas suficientes en sus puntos para recorrerlo en el tiempo: {names}.",
+      { names: bad.slice(0, 3).join(", ") + (bad.length > 3 ? "…" : "") }));
+  }
+  if (!trackSync()) return;
+  trackBar.hidden = false;
+  trackPlaceBar();
+  trackDraw();
+}
+
+/* The 3D view shows the whole tracks and covers the bar */
+function trackTimeIn3d(on) {
+  if (!trackTime) return;
+  if (on) trackPlay(false);
+  if (trackTime) trackBar.hidden = on;
+}
+/* Its points are about to be edited on the map: they have to be seen */
+function trackTimeEditing(li) {
+  if (trackTime && !trackTime.complete && trackTime.items.some(i => i.li === li)) trackShowAll();
+}
+
+{
+  const trailName = s => (!s ? tr("Todo el recorrido") : s < 60 ? s + " s" : s < 3600 ? s / 60 + " min" : s / 3600 + " h");
+  const speed = $id("time-speed"), trail = $id("time-trail");
+  for (const s of TRACK_SPEEDS) speed.add(new Option("×" + s.toLocaleString(uiLang), s));
+  for (const s of TRACK_TRAILS) trail.add(new Option(trailName(s), s));
+  speed.value = trackSpeed;
+  trail.value = trackTrail;
+  speed.addEventListener("change", () => { trackSpeed = Number(speed.value); });
+  trail.addEventListener("change", () => { trackTrail = Number(trail.value); if (trackTime) trackDraw(); });
+  $id("time-start").addEventListener("click", () => trackGoTo(trackTime.start));
+  $id("time-play").addEventListener("click", () => trackPlay(!trackTime.playing));
+  $id("time-stop").addEventListener("click", () => { trackTime.playing = false; trackGoTo(trackTime.start); });
+  $id("time-end").addEventListener("click", trackShowAll);
+  $id("time-close").addEventListener("click", () => { closeTrackTime(); map.getContainer().focus({ preventScroll: true }); });
+  trackSlider.max = TRACK_SLIDER_MAX;
+  trackSlider.addEventListener("input", () =>
+    trackGoTo(trackTime.start + (trackTime.end - trackTime.start) * trackSlider.value / TRACK_SLIDER_MAX));
 }
 /* ================= Arranque: restaurar el árbol guardado ================= */
 (async () => {

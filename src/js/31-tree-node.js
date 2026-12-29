@@ -412,6 +412,10 @@ function makeActions(li, sortable, styleable, layer, focusable = styleable, { fi
     btn("\u2139", tr("Ver informaci\u00F3n de la capa"), "info-btn", () => showLayerInfo(li));
     box.lastChild.hidden = !hasInfo(li, layer);
   }
+  if (hasTrackTimes(layer)) {
+    btn("\u23F1\uFE0E", tr("Recorrer en el tiempo (con varios tracks seleccionados, todos a la vez)"), "time-btn", () => toggleTrackTime(li));
+    box.lastChild.setAttribute("aria-pressed", "false");
+  }
   for (const x of extra) {
     btn(x.glyph, x.title, x.cls || "", x.fn);
     if (x.mode) box.lastChild.dataset.mode = x.mode; /* el estado del botón, nunca su texto (i18n.md) */

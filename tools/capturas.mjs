@@ -1447,6 +1447,40 @@ scenario("cobertura-radar.png", "7.20", async out => {
   await ctx.close();
 }, ["cobertura-radar-estilo.png", "cobertura-radar-atributos.png"]);
 
+/* ===== 7.21 Tracks in time ===== */
+scenario("track-tiempo.png", "7.21", async out => {
+  const { ctx, page } = await openApp();
+  const t0 = Date.parse("2026-09-12T07:00:00Z");
+  /* A point every 10 s along a path that winds */
+  const trk = (name, from, n, at) => `<trk><name>${name}</name><trkseg>` + Array.from({ length: n }, (_, i) => {
+    const [lat, lng] = at(i / n);
+    return `<trkpt lat="${lat.toFixed(6)}" lon="${lng.toFixed(6)}"><time>${new Date(t0 + (from + i * 10) * 1000).toISOString()}</time></trkpt>`;
+  }).join("") + "</trkseg></trk>";
+  await drop(page, "salida-pedriza.gpx", `<?xml version="1.0"?><gpx version="1.1" creator="KITE" xmlns="http://www.topografix.com/GPX/1/1">`
+    + trk("Ana", 0, 540, u => [40.742 + 0.026 * u + 0.004 * Math.sin(u * 9), -3.905 + 0.036 * u + 0.002 * Math.sin(u * 21)])
+    + trk("Luis", 900, 540, u => [40.772 - 0.022 * u + 0.003 * Math.sin(u * 12), -3.912 + 0.040 * u]) + "</gpx>");
+  await page.click(".nav-msg-ok").catch(() => {});
+  await page.evaluate(async () => {
+    const rows = () => [...document.querySelectorAll("#tree li")];
+    await ensureMaterialized(rows().find(x => x._name === "salida-pedriza.gpx"));
+    const [ana, luis] = ["Ana", "Luis"].map(n => rows().find(x => x._name === n));
+    nodeLayer(luis).setStyle({ color: "#b5179e" });
+    selectNode(ana, true); selectNode(luis, true);
+    await toggleTrackTime(ana);
+    for (const [id, v, type] of [["time-speed", 60, "change"], ["time-trail", 1800, "change"], ["time-slider", 560, "input"]]) {
+      const el = document.getElementById(id);
+      el.value = v; el.dispatchEvent(new Event(type));
+    }
+  });
+  await view(page, [40.757, -3.889], 14);
+  await settle(page);
+  await expandNode(page, "salida-pedriza.gpx");
+  const row = await rowRect(page, "Ana");
+  await page.mouse.move(row.x + 90, row.y + row.height / 2);
+  await fullShot(page, out);
+  await ctx.close();
+});
+
 /* ===== Lanzador ===== */
 const wanted = SCENARIOS.filter(s => !ONLY.length || ONLY.includes(s.file.replace(/\.png$/, "")));
 if (args.includes("--lista")) {

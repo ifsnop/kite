@@ -154,6 +154,25 @@
 <!-- ================= Ventana del visor ================= -->
 <div id="map"></div>
 
+<!-- Tracks in time (78-track-time.js): over the map, but not inside it (the map takes the arrow keys) -->
+<div id="time-bar" role="group" aria-label="Recorrido en el tiempo" hidden>
+  <div class="time-head">
+    <span id="time-name"></span><span id="time-now"></span>
+    <button type="button" class="dlg-close" id="time-close" title="Cerrar" aria-label="Cerrar">&#215;</button>
+  </div>
+  <div class="time-row">
+    <span class="time-buttons">
+      <button type="button" id="time-start" title="Ir al inicio" aria-label="Ir al inicio"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg></button>
+      <button type="button" id="time-play" title="Reproducir" aria-label="Reproducir"><svg class="play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><svg class="pause" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      <button type="button" id="time-stop" title="Parar y volver al inicio" aria-label="Parar y volver al inicio"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg></button>
+      <button type="button" id="time-end" title="Ir al final (muestra el track completo)" aria-label="Ir al final (muestra el track completo)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15.5 5H18v14h-2.5zM5 5v14l9.5-7z"/></svg></button>
+    </span>
+    <input type="range" id="time-slider" min="0" value="0" aria-label="Momento del recorrido">
+    <label>Velocidad <select id="time-speed" title="&#215;1 es tiempo real"></select></label>
+    <label>Estela <select id="time-trail" title="Cu&#225;nto recorrido se ve por detr&#225;s de la posici&#243;n: todo, o solo lo &#250;ltimo, con los puntos m&#225;s antiguos m&#225;s tenues"></select></label>
+  </div>
+</div>
+
 <!-- Read-only 3D view (72-view3d.js): covers the map while it is open -->
 <div id="map3d" hidden>
   <div id="map3d-canvas"></div>

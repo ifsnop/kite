@@ -177,7 +177,7 @@ Con miles de marcadores el visor se ralentiza, y está medido: 10 000 marcadores
 
 ### 3.6 Capas con fecha: `TimeSpan`, `TimeStamp` y `gx:Track` de KML
 
-Hoy se ignoran (un track de GPX sí entra, con sus horas). Un control de tiempo (deslizador) que muestre solo lo vigente en una fecha, y que anime un track con hora, ayudaría a seguir recorridos, vuelos o campañas. Es lo más costoso de la lista (modelo de datos, control nuevo, rendimiento con muchas capas) y lo que sirve a menos usuarios.
+They are ignored today. GPX tracks can already be played in time (manual, 7.21), and a `gx:Track` could join that clock once its importer writes the hours as `coordTimes`. A layer with a period (`TimeSpan`, `TimeStamp`) needs more: showing only what is valid at a date touches the data model and the performance with many layers, and serves fewer users. Also left out of the playback: the 3D view (which shows the whole track), waypoints that appear at their hour, and skipping long stops.
 
 ### 3.7 Leer GeoPackage y proyectos de QGIS
 

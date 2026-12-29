@@ -451,6 +451,7 @@ function beginVertexEdit(li) {
       + "o sube el tope desde 🏷️ (Ventana de Propiedades).", { name: li._name, total, max: vertexEditMax }));
     return false;
   }
+  trackTimeEditing(li);
   const rings = cloneLatLngRings(liveRings);
   const group = L.featureGroup().addTo(rootGroup);
   const handleRings = rings.map(ring => ring.map(pos => {
@@ -470,6 +471,7 @@ function beginVertexEdit(li) {
    en cada arrastre/borrado/inserción.                                 */
 function applyVertexEditRings() {
   const { layer, rings, nested } = vertexEdit;
+  keepTrackTimes(layer, rings);
   layer.setLatLngs(nested || rings.length > 1 ? rings : rings[0]);
   invalidateGeo(vertexEdit.li);
   refreshOpenPolygonDialog(vertexEdit.li);
@@ -772,7 +774,7 @@ function captureVertexSnapshot() {
     if (!layer) return null;
     const { rings, nested } = pathRings(layer);
     return { kind: "polygon", li, closed: layer instanceof L.Polygon,
-              nested, rings: cloneLatLngRings(rings) };
+              nested, rings: cloneLatLngRings(rings), times: layer.feature?.properties?.coordTimes };
   }
   if (styleKindOpen === "measure" && li._measure) {
     const m = li._measure;
@@ -797,7 +799,8 @@ function restoreVertexSnapshot(snap) {
        que `coords` cae siempre en `rings[0]` en ese caso de todos modos:
        una sola llamada basta, sin el doble setLatLngs de antes.        */
     const coords = snap.nested || snap.rings.length > 1 ? snap.rings : snap.rings[0];
-    setPathLayerClosed(snap.li, layer, snap.closed, coords);
+    const restored = setPathLayerClosed(snap.li, layer, snap.closed, coords);
+    if (snap.times && restored.feature && restored.feature.properties.coordTimes !== snap.times) setTrackTimes(restored, snap.times);
     invalidateGeo(snap.li);
   } else if (snap.kind === "route") {
     const m = snap.li._measure;
@@ -2454,6 +2457,7 @@ $id("points-accept").addEventListener("click", () => {
       : tr("Una línea necesita al menos 2 puntos; hay un trazo con {n}.", { n: short.length }));
   }
   pushUndo(tr("editar puntos"));
+  keepTrackTimes(path, rings);
   path.setLatLngs(nested || rings.length > 1 ? rings : rings[0]);
   /* Un Feature NUEVO, nunca el mismo con otra clave: la ficha de la capa se
      conoce por identidad (ver persistence-indexeddb.md). Solo si el usuario

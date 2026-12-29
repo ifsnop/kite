@@ -19,7 +19,7 @@ KITE Local es una aplicación de visualización y consulta de información geoes
 
 1. **El origen de cada capa de información es conocido, declarado y verificable.** Tanto la cartografía de fondo como los servicios auxiliares (elevación del terreno, búsqueda de topónimos) proceden de organismos oficiales o de proveedores identificados, y la propia aplicación restringe por configuración los orígenes de red a los que puede conectarse — con dos excepciones deliberadas y acotadas en las que el propio usuario elige el origen (una dirección que escribe para descargar un archivo o para consultar un servicio de mapas ArcGIS, y un mapa base de teselas de un servidor propio), descritas en el apartado 6.2.
 2. **La aplicación no modifica los datos geoespaciales que muestra.** La geometría, las coordenadas y la altitud de cada elemento cargado se conservan tal como están definidas en el archivo de origen a lo largo de todo el ciclo de vida (carga, visualización, guardado y exportación). Las únicas excepciones son un número reducido de correcciones controladas, de alcance mínimo, siempre notificadas al usuario y nunca aplicadas en silencio, que se describen en detalle en el apartado 4.
-3. **El comportamiento descrito está verificado mediante una batería de pruebas automatizadas** que se ejecuta contra el propio archivo que se distribuye —no contra una copia aparte del código— y que en la fecha de este documento supera sus 149 conjuntos de comprobaciones sin ninguna incidencia.
+3. **El comportamiento descrito está verificado mediante una batería de pruebas automatizadas** que se ejecuta contra el propio archivo que se distribuye —no contra una copia aparte del código— y que en la fecha de este documento supera sus 151 conjuntos de comprobaciones sin ninguna incidencia.
 
 El documento está dirigido a personal auditor y experto en seguridad, no a personal programador: describe el comportamiento de la aplicación, su alcance y sus garantías, sin entrar en detalles de implementación.
 
@@ -222,13 +222,14 @@ Esta forma de proceder asegura que lo que las pruebas certifican es, literalment
 
 ### 7.2 Alcance actual de la batería de pruebas
 
-En la fecha de este documento, la batería está compuesta por 149 conjuntos de pruebas independientes, agrupados por área, y todos ellos superados sin ninguna incidencia en la última ejecución realizada para este estudio. Las áreas cubiertas incluyen, entre otras:
+En la fecha de este documento, la batería está compuesta por 151 conjuntos de pruebas independientes, agrupados por área, y todos ellos superados sin ninguna incidencia en la última ejecución realizada para este estudio. Las áreas cubiertas incluyen, entre otras:
 
 **Interpretación de archivos y formatos de origen**
 - Lectura de archivos KML, con independencia del prefijo de espacio de nombres que use cada archivo.
 - Reparación controlada de espacios de nombres mal declarados en un KML (ver apartado 5.2).
 - Estilo de un marcador de un KML (`IconStyle` y `LabelStyle`): color en el orden `aabbggrr`, tamaño limitado a lo que admite el diálogo de estilos, forma elegida solo por el nombre del archivo de la imagen y nunca descargada, imágenes sin equivalente dibujadas como círculo y anotadas en el aviso, referencias a un estilo con o sin la almohadilla (y una a otro archivo que no se resuelve), y que exportar y volver a importar conserva el color y el tamaño sin teñir de azul la gota por defecto.
 - Conversión del formato TopoJSON al formato GeoJSON equivalente.
+- Recorrido en el tiempo de un track de GPX: las horas que faltan, que retroceden o que no son una fecha (se descartan sin inventar un recorrido imposible), la posición a cada velocidad, varios tracks a la vez, que el recorrido no modifica la capa ni lo que se guarda, y que al editar los puntos cada uno conserva su propia hora.
 - Leyenda de un KML (`ScreenOverlay`): cómo se leen sus tres puntos y sus valores por defecto (los del esquema oficial de KML), lo ilegible sustituido y contado, el CSS de la posición (píxeles, fracciones y desde el borde opuesto), la validación de un registro ajeno (tipo de imagen, unidades, números, opacidad, tamaño), y de punta a punta que se dibuja en su sitio con el archivo real que lo motivó, que no gira ni se mueve con el mapa, que una imagen que falta o una dirección web no se descarga ni deja nodo, que se guarda y vuelve tras recargar (también desde una carpeta sin abrir), y que un árbol de la versión anterior se lee tal cual.
 - Ortofotos COG: sistemas de coordenadas admitidos y lectura de los que declara la imagen (también una proyección que define el propio archivo: los parámetros de cada una de las admitidas, el orden en que se buscan, los pies, y el rechazo nombrado de lo que no se admite o le falta un parámetro; y un archivo real en proyección estereográfica cuyos píxeles se comprueban en su sitio), elección del nivel de detalle y de la ventana que se lee, muestreo de cada píxel sin mezclar colores (con máscara, valor sin dato y transparencia propia), qué copias del almacén ya no nombra nadie, validación de una referencia leída de fuera, y que una exportación las deja fuera; y, para los modelos de elevación, la rampa de color, el sombreado, el rango de altitudes válidas y que un píxel sin dato o fuera de la máscara queda transparente.
 - Comprobaciones estáticas sobre el propio archivo de la aplicación, entre ellas que ningún nombre de función o constante se declare dos veces (la segunda declaración anularía en silencio a la primera).
@@ -360,7 +361,7 @@ Esta batería de pruebas se ejecuta de forma obligatoria en cada cambio propuest
 
 ### 7.4 Resultado verificado para este documento
 
-Como parte de la elaboración de este estudio se ha vuelto a ejecutar la batería completa de pruebas contra la versión de la aplicación identificada en la cabecera de este documento. Resultado: **149 de 149 conjuntos de pruebas superados, sin ninguna incidencia.**
+Como parte de la elaboración de este estudio se ha vuelto a ejecutar la batería completa de pruebas contra la versión de la aplicación identificada en la cabecera de este documento. Resultado: **151 de 151 conjuntos de pruebas superados, sin ninguna incidencia.**
 
 ---
 
@@ -382,7 +383,7 @@ Sobre la base de la revisión del código fuente, de la configuración de red y 
 
 1. El origen de cada fuente de cartografía y de cada servicio auxiliar que KITE Local puede consultar está identificado, documentado y restringido por configuración a una lista cerrada de proveedores oficiales o reconocidos, salvo dos excepciones deliberadas y acotadas en las que el propio usuario elige el origen (una dirección que escribe para descargar un archivo o para añadir un servicio de mapas ArcGIS, y las capas base propias contra un servidor propio), ambas descritas en el apartado 6.2.
 2. KITE Local no modifica la geometría, las coordenadas ni la altitud de los datos que carga y representa; las únicas intervenciones automáticas están acotadas a corregir errores menores y evitables del propio archivo de origen, tienen un alcance mínimo y verificable, y se comunican siempre a la persona usuaria.
-3. Este comportamiento está verificado por una batería de 149 conjuntos de pruebas automatizadas, ejecutadas contra el artefacto realmente distribuido, con resultado íntegramente satisfactorio en la fecha de este documento.
+3. Este comportamiento está verificado por una batería de 151 conjuntos de pruebas automatizadas, ejecutadas contra el artefacto realmente distribuido, con resultado íntegramente satisfactorio en la fecha de este documento.
 
 Estas tres garantías, tomadas en conjunto, sustentan el uso de KITE Local como herramienta de consulta y visualización fiel de información geoespacial dentro del alcance descrito en el apartado 8.
 

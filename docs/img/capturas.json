@@ -411,6 +411,12 @@
       "version": "3.4.0",
       "build": "202612240103"
     },
+    "track-tiempo.png": {
+      "sha256": "f40f9bdcbe72f5b09c4bb68f670869b36fd069a702315cb3fa977ebe28db1550",
+      "section": "7.21",
+      "version": "3.4.0",
+      "build": "202612241028"
+    },
     "url-arcgis.png": {
       "sha256": "62d242a174a140ff07419f4d04f17925b76ae9f8b7923906cf2f5e949319249b",
       "section": "7.16",

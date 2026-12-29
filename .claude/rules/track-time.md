@@ -1,0 +1,47 @@
+---
+description: GPX tracks played in time (⏱) — user decisions, the shared clock, how the line is hidden and drawn on its own canvas, the trail, and the hours that follow edited points.
+paths:
+  - "src/js/78-track-time.js"
+  - "src/js/36-gpx-import.js"
+  - "tests/tracktime.js"
+  - "tests/browser/track-time.mjs"
+---
+
+## Tracks in time (`78-track-time.js`)
+
+Asked for by the user (2026-12-29). **Decided with the user**: the whole track
+is shown by default; ×1 is REAL time, with ×0.5, 2, 5, 10, 60 and 300; stop goes
+back to the start, end shows it complete; a slider to jump to a moment; a trail
+of selectable size whose oldest plots fade; several tracks at once. Left out:
+playback in 3D, waypoints by time, KML `gx:Track`, skipping long stops.
+
+- **Nothing is saved and no geometry is touched.** The hours were already in the
+  tree (`properties.coordTimes`, one list per line), so there is no new
+  `TREE_SCHEMA`. While the clock runs the original line gets an own
+  `_updatePath`/`_containsPoint` that paint nothing; `trackHideOriginal(path, false)`
+  deletes them. Never `setLatLngs` nor take the layer off the map: both reach
+  saving, export or the checkbox.
+- **Its own canvas** (`.track-time-canvas`), child of the map CONTAINER and not of
+  a pane: the application shares ONE canvas for every layer and repainting it per
+  frame would cost the whole tree. `trackTransform` takes the pan, zoom and
+  bearing from three points, so there is nothing to reposition. 100,000 points:
+  about 2 ms per frame.
+- **`trackTime.complete` is the state «whole track»**: our canvas hides and Leaflet
+  paints as always. Every order of the bar goes through `trackGoTo`.
+- **The bar is outside `#map`**: the map takes the arrow keys of whatever is inside
+  it, and the slider needs them. At the top because the bottom has the
+  coordinates, the scale and the attribution.
+- **The tree changes underneath**: `scheduleSave` → `trackTouched` → `trackSync`
+  drops the tracks that are gone and reads again the edited ones. The layer's
+  `remove` event alone is not enough: a track that was switched off is not on the
+  map, so deleting it says nothing. One switched off STAYS in the bar.
+- **Dirty hours** (`buildTrackTimeline`): the longest non-decreasing run is kept
+  (`longestNonDecreasing`), so one point a year ahead loses its own hour and not
+  all that follow; the rest are shared out by distance. `coordTimes` from any
+  GeoJSON is taken too, and is hostile: other lengths or not dates → not playable.
+- **Trail plots are thinned by INDEX** (one in every 2^k): thinned by distance from
+  the head, all of them would dance at every frame.
+- **Editing points**: `keepTrackTimes(path, newRings)` BEFORE every `setLatLngs`
+  that edits a path (map editing and the list): a moved point keeps its hour, a
+  new one gets `null`. Always a new Feature. Cancel brings the list back from the
+  snapshot (`times`).

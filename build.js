@@ -118,6 +118,8 @@ const JS = [
                                  nubes y estrellas reales (WebGL propio detrás del de MapLibre) */
   "77-view3d-dem.js",         /* terreno de la vista 3D: protocolo kitedem:// que sirve teselas
                                  Terrarium del MDT del IGN según el zoom (o de AWS) */
+  "78-track-time.js",         /* GPX tracks in time (⏱): clock, trail, its canvas and bar;
+                                 uses 30, 31, 41, 43 at run time, and #time-bar */
   "99-boot.js"            /* arranque: restaurar el árbol guardado */
 ];
 

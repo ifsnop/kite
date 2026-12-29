@@ -467,7 +467,7 @@ Cuando no se tiene el archivo en el disco pero sí su dirección web, el botón 
 
 Todo lo incorporado por esta vía queda dentro de una carpeta «Descargas», con una subcarpeta numerada por descarga («Descarga 1», «Descarga 2»…), para que varias descargas sucesivas no se mezclen entre sí.
 
-**GPX.** Un archivo `.gpx` (los de los GPS de montaña y las aplicaciones de rutas, en sus versiones 1.0 y 1.1) entra en una carpeta con el nombre del archivo, con un nodo por cada **waypoint** (un marcador), **ruta** y **track** (una línea; si el track tiene varios segmentos, una línea de varias partes). Cada uno se llama como su `<name>` en el archivo, sin pasar por «Elegir nombre»; los waypoints sin nombre salen como «Elemento N». La altitud (`<ele>`) se conserva, y el resto de datos del archivo (descripción, comentario, símbolo, tipo, enlace y la hora de cada punto) queda en la pestaña «Atributos» del elemento. Un punto sin coordenadas válidas se omite y el resumen de la carga lo cuenta; si el archivo no trae ningún waypoint, ruta ni track, se rechaza con su motivo. Las extensiones propias de cada fabricante (colores, pulsaciones…) no se leen.
+**GPX.** Un archivo `.gpx` (los de los GPS de montaña y las aplicaciones de rutas, en sus versiones 1.0 y 1.1) entra en una carpeta con el nombre del archivo, con un nodo por cada **waypoint** (un marcador), **ruta** y **track** (una línea; si el track tiene varios segmentos, una línea de varias partes). Cada uno se llama como su `<name>` en el archivo, sin pasar por «Elegir nombre»; los waypoints sin nombre salen como «Elemento N». La altitud (`<ele>`) se conserva, y el resto de datos del archivo (descripción, comentario, símbolo, tipo, enlace y la hora de cada punto) queda en la pestaña «Atributos» del elemento. Un punto sin coordenadas válidas se omite y el resumen de la carga lo cuenta; si el archivo no trae ningún waypoint, ruta ni track, se rechaza con su motivo. Las extensiones propias de cada fabricante (colores, pulsaciones…) no se leen. Un track con horas se puede además recorrer en el tiempo (apartado 7.21).
 
 ### 7.2 Medir una distancia y un rumbo
 
@@ -826,6 +826,22 @@ Un archivo **`.scr` (PREDICT, «screening» versión 2)** describe, para cada az
 - **Se guardan** con el nodo el archivo, los niveles y el modo, el cono, el alcance, el azimut y la distancia de los paneles y el estilo.
 - **Lo que no viaja.** Como una ortofoto COG, una cobertura **no se incluye** al exportar una carpeta (💾) ni al copiar al portapapeles del sistema (el aviso la nombra); copiar y pegar dentro de la misma pestaña sí funciona. Tampoco se añade desde una dirección (🔗) ni se ve en la vista 3D.
 
+### 7.21 Recorrer un track en el tiempo
+
+Un track de GPX guarda la hora de cada punto. Si las trae, su fila tiene un botón **⏱** que abre, arriba en el mapa, los controles para recorrerlo. De entrada **se ve el track completo**, como siempre; al pulsar ▶ se dibuja solo lo ya recorrido, con un punto en la posición de ese momento.
+
+![Dos tracks recorridos a la vez, cada uno con su estela](img/track-tiempo.png)
+*Figura 74. Dos tracks a la vez, con una estela de 30 minutos: los puntos más antiguos, más tenues.*
+
+- **Los botones.** Ir al inicio (si estaba en marcha, sigue desde ahí), reproducir o pausa, parar (se detiene y vuelve al inicio) e ir al final, que muestra el track completo. Al llegar al final se detiene y queda completo; si se pulsa ▶ entonces, vuelve a empezar.
+- **El deslizador** salta a cualquier momento. La fecha y la hora que se ven son las de este equipo; al pasar el ratón sale la hora UTC.
+- **Velocidad.** ×1 es tiempo real: un minuto de track dura un minuto. Hay también ×0,5, ×2, ×5, ×10, ×60 (un minuto por segundo) y ×300 (cinco minutos por segundo).
+- **Estela.** «Todo el recorrido» dibuja la línea desde el inicio. Con una duración, de 30 segundos a 1 hora, se ven solo los puntos grabados en ese último rato, más pequeños y más tenues cuanto más antiguos. Si el mapa está muy alejado se dibujan menos puntos, para que no se amontonen.
+- **Varios tracks a la vez.** Selecciona varias filas y pulsa ⏱ en una de ellas. Comparten el reloj, del comienzo del primero al final del último, y cada uno va por donde estaba a esa hora, con su nombre al lado. También puedes pulsar ⏱ en otro track con los controles abiertos para añadirlo, y otra vez para quitarlo. El que todavía no ha empezado no se ve, y el que ya ha terminado se queda dibujado sin el punto (con estela, desaparece cuando pasa su duración). Uno que se desmarca en el árbol deja de dibujarse.
+- **Horas que faltan o están mal.** Un punto sin hora, o con una que no encaja con las de sus vecinos, recibe una intermedia según la distancia. Entre dos segmentos del track la posición espera al final del primero.
+- **Al editar los puntos** del track, los que se mueven conservan su hora y los nuevos quedan sin ella. Mientras se edita se ve el track completo.
+- **Al cerrar** con la **×** el track queda completo. El recorrido no cambia la capa ni se guarda. En la vista 3D se ve siempre el track completo.
+
 ## 8. Atajos de teclado
 
 La misma información está disponible en cualquier momento con la tecla `?` o el botón de ayuda de la cabecera, organizada en pestañas («Navegación», «Actuar», «Visor», «Dibujar y editar») para no tener que scrollear una única tabla larga. Se cierra con la **×** de arriba a la derecha, con Escape o con la misma tecla `?`.
@@ -833,7 +849,7 @@ La misma información está disponible en cualquier momento con la tecla `?` o e
 Esa × es la norma de **todas** las ventanas de la aplicación: arriba a la derecha de la barra del título, siempre en el mismo sitio y con el mismo aspecto, y **equivale al botón «Cancelar»** de la ventana o, si no tiene, a «Cerrar» (con «Escape» pasa lo mismo). En las ventanas cuyo único botón sería «Cerrar» (la chuleta, los cálculos geodésicos y el perfil de una ruta) es además lo único: en vez de un pie con un solo botón, la × en la barra del título, que se ve siempre, y ese espacio para el contenido. Las demás conservan su pie con «Cancelar», «Aceptar», etc.
 
 ![Chuleta de atajos de teclado completa](img/atajos.png)
-*Figura 74. Chuleta de atajos de teclado (tecla `?`), pestaña «Navegación». Las otras tres son «Actuar», «Visor» y «Dibujar y editar».*
+*Figura 75. Chuleta de atajos de teclado (tecla `?`), pestaña «Navegación». Las otras tres son «Actuar», «Visor» y «Dibujar y editar».*
 
 **Moverse por el árbol**
 
