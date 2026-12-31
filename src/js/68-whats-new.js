@@ -29,7 +29,9 @@ const WHATS_NEW = [
     N_("La vista 3D levanta los edificios al acercarte: los de OpenStreetMap o, en España, los del Catastro, que tiene más detalle (se elige en Propiedades → Fuentes de datos)."),
     N_("Si quieres ver la altura de un edificio de la vista 3D al pasar el ratón, marca «Mostrar datos de la capa de edificios» en Propiedades → Fuentes de datos."),
     N_("En la vista 3D, un clic selecciona una capa y la resalta, y el botón derecho abre sus atributos y propiedades."),
-    N_("Los mapas base se pueden cambiar sin salir de la vista 3D.")
+    N_("Los mapas base se pueden cambiar sin salir de la vista 3D."),
+    N_("El cielo de la vista 3D tiene de día nubes con volumen, distintas cada vez que abres KITE; se ven al inclinar la cámara hacia el horizonte."),
+    N_("Una línea fina verde en lo alto del mapa dice cuánto falta para que la vista esté completa, y si tarda, cuánto tiempo queda.")
   ] },
   { version: "3.4.0", items: [
     N_("En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑)."),

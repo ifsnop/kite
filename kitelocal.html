@@ -616,6 +616,18 @@
   #time-play[data-mode="pause"] .play, #time-play:not([data-mode="pause"]) .pause { display: none; }
   .actions .time-btn.on { color: var(--accent); outline: 1px solid currentColor; border-radius: 4px; }
 
+  /* How much of the view is loaded: along the top edge of the viewer, over the 2D map and
+     the 3D view, and never in the way of the mouse. The light green is over the map (any
+     colour): the same in both themes, with a dark line under it to be seen on snow  */
+  #load-bar { position: absolute; z-index: 1060; height: 3px; pointer-events: none; }
+  #load-bar[hidden], #load-bar span:empty { display: none; }
+  #load-bar div { width: 0; height: 100%; background: #8ce99a; box-shadow: 0 1px 2px rgba(0, 0, 0, .55); transition: width .2s linear; }
+  #load-bar span {
+    position: absolute; left: 50%; transform: translateX(-50%); padding: 2px 8px; white-space: nowrap;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 4px;
+    font-size: 12px; font-variant-numeric: tabular-nums;
+  }
+
   /* 3D view (72-view3d.js): placed over #map by script. Above Leaflet's
      controls (1000), below the panel toggle (1100) and the windows.    */
   /* `overflow: hidden`: nothing in the box (the name under the pointer) may
@@ -2225,7 +2237,7 @@
     .spinner { animation: none; }
     #progress-fill.indet { animation: none; }
     .node-row.cascading > label { animation: none; opacity: .7; }
-    .caret, #progress-fill, #profile-progress-fill { transition: none; }
+    .caret, #progress-fill, #profile-progress-fill, #load-bar div { transition: none; }
     .dlg-box { animation: none; }
     .ctx-menu { animation: none; }
     .color-popover { animation: none; }
@@ -2348,6 +2360,9 @@
     <label>Estela <select id="time-trail" title="Cu&#225;nto recorrido se ve por detr&#225;s de la posici&#243;n: todo, o solo lo &#250;ltimo, con los puntos m&#225;s antiguos m&#225;s tenues"></select></label>
   </div>
 </div>
+
+<!-- What the view is still loading (09-load-progress.js); placed over the viewer by script -->
+<div id="load-bar" role="progressbar" aria-label="Carga de la vista" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div></div><span></span></div>
 
 <!-- Read-only 3D view (72-view3d.js): covers the map while it is open -->
 <div id="map3d" hidden>
@@ -3687,6 +3702,10 @@ registerLang("en", "English", {
   "la vista 3D": "the 3D view",
   "librería desconocida: {name}": "unknown library: {name}",
   "no se pudo cargar el soporte de {what}": "could not load support for {what}",
+  /* 09-load-progress.js */
+  "quedan unos {n} min": "about {n} min left",
+  "quedan unos {n} s": "about {n} s left",
+  "Cargando la vista: {done} de {total}": "Loading the view: {done} of {total}",
   /* 10-map.js */
   "Código fuente del proyecto en GitHub": "Project source code on GitHub",
   "Actualizando capas…": "Updating layers…",
@@ -4478,6 +4497,8 @@ registerLang("en", "English", {
   "Si quieres ver la altura de un edificio de la vista 3D al pasar el ratón, marca «Mostrar datos de la capa de edificios» en Propiedades → Fuentes de datos.": "To see the height of a building of the 3D view under the pointer, tick «Show the data of the buildings layer» in Properties → Data sources.",
   "En la vista 3D, un clic selecciona una capa y la resalta, y el botón derecho abre sus atributos y propiedades.": "In the 3D view, a click selects a layer and highlights it, and the right button opens its attributes and properties.",
   "Los mapas base se pueden cambiar sin salir de la vista 3D.": "Base maps can be changed without leaving the 3D view.",
+  "El cielo de la vista 3D tiene de día nubes con volumen, distintas cada vez que abres KITE; se ven al inclinar la cámara hacia el horizonte.": "By day the sky of the 3D view has clouds with volume, different each time you open KITE; you see them by tilting the camera towards the horizon.",
+  "Una línea fina verde en lo alto del mapa dice cuánto falta para que la vista esté completa, y si tarda, cuánto tiempo queda.": "A thin green line along the top of the map tells how much is left for the view to be complete and, if it takes long, how much time.",
   "En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑).": "In the 3D view you can look up at the sky without being stuck to the ground: at the end of the tilt, keep dragging up (or press Shift + ↑).",
   "Las estrellas de la vista 3D se ven más naturales: cada una con su brillo y su color, y solo las más brillantes con halo.": "The stars of the 3D view look more natural: each with its own brightness and colour, and only the brightest with a halo.",
   "Al señalar una estrella en la vista 3D ya no se enciende una constelación que no es la suya o que queda lejos de ella.": "Pointing at a star in the 3D view no longer lights up a constellation that is not its own or that is far from it.",
@@ -5128,6 +5149,7 @@ registerLang("en", "English", {
   "Buscar capas y carpetas…": "Search layers and folders…",
   "Recorrido en el tiempo": "Playback over time",
   "Momento del recorrido": "Moment of the track",
+  "Carga de la vista": "Loading of the view",
   "Elegir color": "Choose color",
   "Unidad de la altura de origen": "Unit of the origin height",
   "Unidad de la altura de destino": "Unit of the target height",
@@ -6494,6 +6516,166 @@ L.Canvas.include({
     ctx.stroke();
   }
 });
+/* ================= Progress of what the view is loading (09-load-progress.js) =================
+   A thin light-green line along the top of the viewer: requests answered out of all
+   those the view needs to be complete, asked for by the user because aerial photos or
+   the buildings of the Cadastre take a while and nothing said so. When it takes long,
+   a label adds the count and an estimate of the time left.
+
+   What counts: the tiles of every tile layer of the 2D map (base maps and map
+   services) and, in the 3D view, its base maps, the terrain, and the buildings (tiles
+   of OpenStreetMap or blocks of the Cadastre). Each view has its own count and the
+   line shows that of the one in sight.
+
+   It goes before 10-map.js: the hook on `L.TileLayer` has to be there when the first
+   layer is made. The pure part is tested in tests/loadprogress.js. No DOM at load time. */
+
+/* loads:pure begin */
+const LOAD_SHOW_MS = 300;     /* what comes sooner (from the cache) shows nothing */
+const LOAD_SETTLE_MS = 400;   /* with nothing pending for this long, it is complete: tiles ask for more tiles */
+const LOAD_LABEL_MS = 2000;   /* and only what takes this long deserves a text */
+const LOAD_RECENT = 10;       /* the pace is that of the last answers: the first ones often come from the cache */
+
+/* `pending`: what has been asked for (any key) and its kind. `kinds`: how many of each
+   kind have been answered and, in `times`, when it began to be asked for and when the
+   last ones came. `floor`: how far the
+   line has got, so that it does not go backwards.                            */
+const loadsNew = () => ({ pending: new Map(), kinds: new Map(), open: false, start: 0, last: 0, floor: 0 });
+
+function loadStart(l, key, kind, now) {
+  if (l.pending.has(key)) return;
+  if (!l.open) Object.assign(l, { open: true, start: now, floor: 0, kinds: new Map() });
+  if (!l.kinds.has(kind)) l.kinds.set(kind, { done: 0, times: [now] });
+  l.pending.set(key, kind);
+  l.last = now;
+}
+
+/* `counted` false: it is no longer wanted (the camera moved on), so it leaves the total */
+function loadEnd(l, key, now, counted = true) {
+  const kind = l.pending.get(key);
+  if (kind === undefined) return;
+  l.pending.delete(key);
+  if (counted) {
+    const k = l.kinds.get(kind);
+    k.done++;
+    k.times.push(now);
+    if (k.times.length > LOAD_RECENT + 1) k.times.shift();
+  }
+  l.last = now;
+}
+
+/* The pending ones of a kind are exactly `keys`: starts the new ones and ends the rest */
+function loadSync(l, kind, keys, answered, now) {
+  for (const [key, k] of [...l.pending]) if (k === kind && !keys.includes(key)) loadEnd(l, key, now, answered(key));
+  for (const key of keys) loadStart(l, key, kind, now);
+}
+
+/* Seconds left, or null if there is no telling yet. By kind, because a block of the
+   Cadastre takes fifty times as long as a tile: the slowest one decides       */
+function loadLeft(l, now) {
+  let left = 0;
+  for (const [kind, { done, times }] of l.kinds) {
+    const n = [...l.pending.values()].filter(k => k === kind).length;
+    if (!n) continue;
+    if (!done) return null;
+    left = Math.max(left, n * (now - times[0]) / (times.length - 1) / 1000);
+  }
+  return left;
+}
+
+/* What there is to show: null, or the count, the fraction (it does not go backwards
+   until the view moves) and the seconds left                               */
+function loadState(l, now) {
+  if (!l.open) return null;
+  const done = [...l.kinds.values()].reduce((n, k) => n + k.done, 0), total = done + l.pending.size;
+  if (!l.pending.size && now - l.last >= LOAD_SETTLE_MS) { l.open = false; return null; }
+  if (now - l.start < LOAD_SHOW_MS) return { shown: false };
+  l.floor = Math.max(l.floor, total ? done / total : 0);
+  return { shown: true, done, total, ratio: l.floor, left: loadLeft(l, now), long: now - l.start >= LOAD_LABEL_MS };
+}
+
+/* A time that does not dance: to the second up to 10, then by fives, then minutes */
+function loadLeftText(seconds) {
+  if (seconds === null || seconds < 1) return "";
+  if (seconds > 90) return tr("quedan unos {n} min", { n: Math.round(seconds / 60) });
+  const s = seconds < 10 ? Math.ceil(seconds) : Math.round(seconds / 5) * 5;
+  return tr("quedan unos {n} s", { n: s });
+}
+/* loads:pure end */
+
+const LOAD_TICK_MS = 150;
+const LOAD_LABEL_TOP = 9;
+const loads2d = loadsNew();
+let loadTimer = 0, loadUi = null;
+
+/* Something was asked for or answered: `f` gets the time, and the line starts to be painted */
+function loadNote(f) {
+  f(performance.now());
+  if (!loadTimer) loadTimer = setTimeout(loadTick, 0);
+}
+const loadStarted = (l, key, kind) => loadNote(now => loadStart(l, key, kind, now));
+const loadEnded = (l, key, counted) => loadNote(now => loadEnd(l, key, now, counted));
+
+/* The tiles of Leaflet. `tileunload` and `tileabort` are of a tile that is taken away:
+   if it had not come yet, it is not wanted any more                         */
+L.TileLayer.addInitHook(function () {
+  this.on({
+    tileloadstart: e => loadStarted(loads2d, e.tile, "tile"),
+    tileload: e => loadEnded(loads2d, e.tile),
+    tileerror: e => loadEnded(loads2d, e.tile),
+    tileunload: e => loadEnded(loads2d, e.tile, false),
+    tileabort: e => loadEnded(loads2d, e.tile, false)
+  });
+});
+
+/* The 3D view (72-view3d.js) has just made its map. Its own geometries are also cut
+   into tiles, but nobody is asked for them; the terrain and its shading ask for the
+   same tile, which is requested once (77-view3d-dem.js).                     */
+function loadWatch3d(gl, l) {
+  const kind = id => (id === "dem" || id === "shade" ? "dem" : id);
+  const key = e => { const c = e.tile.tileID.canonical; return `${kind(e.sourceId)}/${c.z}/${c.x}/${c.y}`; };
+  const mine = e => e.tile && e.sourceId && gl.getSource(e.sourceId)?.type !== "geojson";
+  gl.on("dataloading", e => { if (mine(e)) loadStarted(l, key(e), kind(e.sourceId)); });
+  gl.on("data", e => { if (mine(e) && e.tile.state !== "loading") loadEnded(l, key(e)); });
+  gl.on("error", e => { if (mine(e)) loadEnded(l, key(e)); });
+  gl.on("dataabort", e => { if (mine(e)) loadEnded(l, key(e), false); });
+  gl.on("movestart", () => { l.floor = 0; });
+}
+
+function loadTick() {
+  loadTimer = 0;
+  if (view3d) {
+    /* A tile that is not there (404) says nothing: the map itself knows when all are in */
+    const { loads } = view3d, now = performance.now();
+    if (loads.pending.size && view3d.gl.areTilesLoaded()) {
+      for (const [k, kind] of [...loads.pending]) if (kind !== LOAD_BLOCKS) loadEnd(loads, k, now);
+    }
+  }
+  const state = loadState(view3d ? view3d.loads : loads2d, performance.now());
+  loadPaint(state && state.shown ? state : null);
+  if (state) loadTimer = setTimeout(loadTick, LOAD_TICK_MS);
+}
+const LOAD_BLOCKS = "blocks"; /* the Cadastre's (80-view3d-buildings.js): they are not MapLibre's */
+
+function loadPaint(state) {
+  if (!loadUi) {
+    const box = document.getElementById("load-bar");
+    loadUi = { box, fill: box.firstElementChild, label: box.lastElementChild };
+  }
+  const { box, fill, label } = loadUi;
+  box.hidden = !state;
+  if (!state) { fill.style.width = "0"; label.textContent = ""; return; }
+  const m = map.getContainer();
+  Object.assign(box.style, { left: m.offsetLeft + "px", top: m.offsetTop + "px", width: m.offsetWidth + "px" });
+  const bar = view3d && document.getElementById("map3d-bar"); /* the label goes under the bar of the 3D view */
+  label.style.top = (bar ? bar.offsetTop + bar.offsetHeight + 6 : LOAD_LABEL_TOP) + "px";
+  const percent = Math.round(state.ratio * 100);
+  fill.style.width = percent + "%";
+  box.setAttribute("aria-valuenow", percent);
+  const count = tr("Cargando la vista: {done} de {total}", { done: state.done, total: state.total });
+  const left = loadLeftText(state.left);
+  label.textContent = state.long && state.done < state.total ? count + (left && " · " + left) : "";
+}
 /* Leaflet es imprescindible: si el CDN falla o su hash de integridad no
    cuadra, el navegador lo bloquea, y sin este aviso quedaría una página
    en blanco sin explicación. Se corta aquí, diciendo qué mirar.      */
@@ -6633,7 +6815,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202612311906";
+const BUILD = "202612311958";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -31891,7 +32073,9 @@ const WHATS_NEW = [
     N_("La vista 3D levanta los edificios al acercarte: los de OpenStreetMap o, en España, los del Catastro, que tiene más detalle (se elige en Propiedades → Fuentes de datos)."),
     N_("Si quieres ver la altura de un edificio de la vista 3D al pasar el ratón, marca «Mostrar datos de la capa de edificios» en Propiedades → Fuentes de datos."),
     N_("En la vista 3D, un clic selecciona una capa y la resalta, y el botón derecho abre sus atributos y propiedades."),
-    N_("Los mapas base se pueden cambiar sin salir de la vista 3D.")
+    N_("Los mapas base se pueden cambiar sin salir de la vista 3D."),
+    N_("El cielo de la vista 3D tiene de día nubes con volumen, distintas cada vez que abres KITE; se ven al inclinar la cámara hacia el horizonte."),
+    N_("Una línea fina verde en lo alto del mapa dice cuánto falta para que la vista esté completa, y si tarda, cuánto tiempo queda.")
   ] },
   { version: "3.4.0", items: [
     N_("En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑)."),
@@ -34420,8 +34604,9 @@ function enterView3d(maplibre, deckgl) {
     }
   });
   view3d = { gl, deckgl, look: 0, lookFrame: 0, fov: gl.transform.fov, overlay: null, scene: null, bases, moved: false, timer: 0, frame: 0,
-             buildings: view3dBuildingsNew(), clicks: 0, ids: new Map(), origins: [], marked: new Set(), heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
+             buildings: view3dBuildingsNew(), loads: loadsNew(), clicks: 0, ids: new Map(), origins: [], marked: new Set(), heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
   view3dLoading = 0;
+  loadWatch3d(gl, view3d.loads);
   view3dSkyStart(ui);
   gl.addControl(new maplibre.NavigationControl(), "top-right"); /* the compass stays flat: see View3dTiltControl */
   gl.addControl(new View3dTiltControl(), "top-right");
@@ -36646,8 +36831,6 @@ function skyPickStar(vectors, n, basis, tanHalf, aspect, w, h, px, py, radius, s
 
 /* ---------- The painting (WebGL) ---------- */
 
-const SKY_CLOUD_COVER = 0.5;       /* 0..1: how much of the sky the clouds take */
-const SKY_CLOUD_WIND = 0.02;       /* pattern units per second */
 const SKY_PICK_RADIUS_PX = 12;    /* how close the pointer has to be to a star to name it */
 const SKY_STATE_MS = 5000;         /* the sky is worked out again at most this often */
 const SKY_SHADER_PRECISION = `
@@ -36666,20 +36849,10 @@ varying vec2 v;
 uniform vec3 uRight, uUp, uFwd;
 uniform vec2 uTan;
 uniform float uShift;
-uniform vec3 uZenith, uHorizon, uGround, uSun, uMoon, uCloudLit, uCloudShade;
-uniform float uClouds, uCover, uTime, uSunVis, uMoonVis;
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-float fbm(vec2 p) {
-  float s = 0.0, a = 0.5;
-  for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + vec2(17.3, 9.1); a *= 0.5; }
-  return s;
-}
+uniform vec3 uZenith, uHorizon, uGround, uSun, uMoon;
+uniform sampler2D uCloudPicture;
+uniform vec2 uCloudTexel;
+uniform float uClouds, uSunVis, uMoonVis;
 
 void main() {
   vec3 r = normalize(uFwd + v.x * uTan.x * uRight + (v.y - uShift) * uTan.y * uUp);
@@ -36691,17 +36864,6 @@ void main() {
     col = mix(uHorizon, uZenith, smoothstep(0.0, 1.0, pow(h, 0.45)));
     float sd = max(dot(r, uSun), 0.0);
     col += uSunVis * (vec3(1.0, 0.78, 0.5) * (pow(sd, 60.0) * 0.45 + pow(sd, 8.0) * 0.07) + vec3(1.0, 0.95, 0.8) * smoothstep(0.99985, 0.99995, sd) * 2.0);
-    if (uClouds > 0.001) {
-      /* A layer of clouds above us: the pattern is the direction scaled by the
-         distance to that layer, so it shrinks towards the horizon (softened, or
-         the clouds turn into thin streaks there).                              */
-      vec2 p = r.xy / (h * 0.8 + 0.22) * 1.1 + vec2(uTime * 0.6, uTime * 0.2);
-      float d = fbm(p);
-      float c = smoothstep(0.50, 0.64, d + (uCover - 0.5) * 0.5);
-      float shade = clamp((d - fbm(p + uSun.xy * 0.12)) * 5.0 + 0.5, 0.0, 1.0);
-      vec3 cc = mix(uCloudShade, uCloudLit, shade);
-      col = mix(col, cc, c * smoothstep(0.0, 0.12, h) * uClouds);
-    }
   }
   float md = dot(r, uMoon);
   if (uMoonVis > 0.0 && md > 0.99) {
@@ -36717,6 +36879,14 @@ void main() {
       vec3 mc = vec3(0.93, 0.91, 0.84) * (0.06 + 0.94 * lit);
       col = mix(col, mc, smoothstep(1.05, 0.95, rr) * uMoonVis);
     }
+  }
+  if (uClouds > 0.0) { /* painted before, smaller: 82-view3d-clouds.js */
+    /* Four samples around: each pixel of the picture starts its walk at another point,
+       and enlarged as it is that would show as a saw edge                  */
+    vec2 at = v * 0.5 + 0.5, a = uCloudTexel * vec2(1.0, 0.4), b = uCloudTexel * vec2(-0.4, 1.0);
+    vec4 cloud = (texture2D(uCloudPicture, at + a) + texture2D(uCloudPicture, at - a)
+      + texture2D(uCloudPicture, at + b) + texture2D(uCloudPicture, at - b)) * 0.25 * uClouds;
+    col = col * (1.0 - cloud.a) + cloud.rgb;
   }
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -36766,26 +36936,27 @@ let view3dSkyClock = () => new Date();
 let view3dSkyMode = "real";
 let view3dStars = null; /* the catalogue decoded, the first time it is needed */
 
-function skyProgram(gl, vert, frag) {
+/* `wait` false: whoever asks for it looks later whether it is ready and right */
+function skyProgram(gl, vert, frag, wait = true) {
   const make = (type, src) => {
     const s = gl.createShader(type);
     gl.shaderSource(s, src);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    if (wait && !gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
     return s;
   };
   const prog = gl.createProgram();
   gl.attachShader(prog, make(gl.VERTEX_SHADER, vert));
   gl.attachShader(prog, make(gl.FRAGMENT_SHADER, frag));
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  if (wait && !gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
   return prog;
 }
 
 /* The canvas, the two programs and the buffers; null if the browser cannot
    (the 3D view then keeps its black background, as before).                */
 function skyCreateRenderer(canvas) {
-  const gl = canvas.getContext("webgl", { alpha: false, antialias: false });
+  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false });
   if (!gl) return null;
   try {
     if (!view3dStars) view3dStars = skyDecodeStars(SKY_STARS);
@@ -36808,7 +36979,7 @@ function skyCreateRenderer(canvas) {
     return {
       gl, stars, quad, infoBuf, dirBuf, sky, pts, lines, lineBuf: gl.createBuffer(),
       uSky: uni(sky, ["uRight", "uUp", "uFwd", "uTan", "uShift", "uZenith", "uHorizon", "uGround", "uSun", "uMoon",
-        "uCloudLit", "uCloudShade", "uClouds", "uCover", "uTime", "uSunVis", "uMoonVis"]),
+        "uCloudPicture", "uCloudTexel", "uClouds", "uSunVis", "uMoonVis"]),
       uPts: uni(pts, ["uRight", "uUp", "uFwd", "uTan", "uShift", "uAlpha", "uBoost"]),
       uLines: uni(lines, ["uRight", "uUp", "uFwd", "uTan", "uShift"]),
       vectors: new Float32Array(stars.n * 3)
@@ -36886,10 +37057,14 @@ function view3dSkyDraw() {
   const st = s.state, p = st.palette;
   const basis = skyCameraBasis(map.getBearing(), map.getPitch());
   const tanH = Math.tan(skyFovDeg(map) * SKY_RAD / 2), tan = [tanH * w / h, tanH], shift = skyLensShift(map.getPadding(), h);
-  gl.viewport(0, 0, w, h);
   gl.disable(gl.DEPTH_TEST);
   gl.disable(gl.BLEND);
   const r = s.r, u = r.uSky;
+  /* None at night, and nothing to paint while the horizon is above the screen */
+  const cloudy = p.clouds > 0.001 && skyHorizonY(map.getPitch(), skyFovDeg(map), shift) > 0
+    && view3dCloudsPaint(s, { basis, tan, shift }, w, h, s.still ? 0 : now.getTime() / 1000 % 1e6);
+  s.cloudy = cloudy;
+  gl.viewport(0, 0, w, h);
   gl.useProgram(r.sky);
   gl.bindBuffer(gl.ARRAY_BUFFER, r.quad);
   const loc = gl.getAttribLocation(r.sky, "p");
@@ -36899,10 +37074,8 @@ function view3dSkyDraw() {
   gl.uniform2fv(u.uTan, tan); gl.uniform1f(u.uShift, shift);
   gl.uniform3fv(u.uZenith, p.zenith); gl.uniform3fv(u.uHorizon, p.horizon); gl.uniform3fv(u.uGround, p.ground);
   gl.uniform3fv(u.uSun, st.sun); gl.uniform3fv(u.uMoon, st.moon);
-  gl.uniform3fv(u.uCloudLit, p.cloudLit); gl.uniform3fv(u.uCloudShade, p.cloudShade);
-  gl.uniform1f(u.uClouds, p.clouds);
-  gl.uniform1f(u.uCover, SKY_CLOUD_COVER);
-  gl.uniform1f(u.uTime, s.still ? 0 : (now.getTime() / 1000) * SKY_CLOUD_WIND);
+  gl.uniform1f(u.uClouds, cloudy ? p.clouds : 0);
+  if (cloudy) gl.uniform2fv(u.uCloudTexel, r.clouds.size.map(n => 1 / n));
   gl.uniform1f(u.uSunVis, st.sun[2] > -0.12 ? 1 : 0);
   /* The moon is pale by day and bright by night; below the horizon it is not there */
   gl.uniform1f(u.uMoonVis, st.moon[2] > -0.05 ? 0.4 + 0.6 * (1 - p.clouds) : 0);
@@ -36966,9 +37139,11 @@ function view3dSkyStart(ui) {
   const { gl } = view3d;
   gl.on("render", view3dSkySchedule);
   gl.on("resize", view3dSkySchedule);
-  /* The clouds drift and the sky turns: a slow tick keeps them moving when the
-     camera is still (every ten seconds if the user asked for less motion).   */
-  s.timer = setInterval(view3dSkySchedule, still ? 10000 : 1000);
+  /* The clouds drift and the sky turns: a slow tick keeps them moving when the camera
+     is still (every ten seconds if the user asked for less motion). With clouds in
+     sight and a graphics card it is four times as fast, or they move in jumps  */
+  let tick = 0;
+  s.timer = setInterval(() => { if (tick++ % 4 === 0 || (s.cloudy && hwAccelerated && !still)) view3dSkySchedule(); }, still ? 2500 : 250);
   if (gl.isStyleLoaded()) view3dSkyDraw(); else gl.once("style.load", () => { s.fogKey = ""; view3dSkyDraw(); });
 }
 
@@ -38441,7 +38616,8 @@ function view3dBuildingAt(x, y) {
    the Cadastre, which was chosen: the tiles come with nobody asking, and «get closer»
    would always be there for who looks at an airspace from far away         */
 function view3dBuildingsStatus() {
-  const b = view3d.buildings, left = view3dBuildingsPending(b).length;
+  const b = view3d.buildings, pending = view3dBuildingsPending(b), left = pending.length;
+  loadNote(now => loadSync(view3d.loads, LOAD_BLOCKS, pending, key => buildingTiles.has(key) || b.failed.has(key), now));
   view3dUi.buildings.textContent = !b.source || b.source.tiles ? ""
     : view3d.gl.getZoom() < b.source.minZoom ? tr("Edificios: hay que acercarse más")
     : left ? trn(left, "Edificios: falta {n} zona…", "Edificios: faltan {n} zonas…")
@@ -38570,6 +38746,274 @@ function view3dMark() {
   view3d.marked = view3dMarkedNodes(view3d.origins, new Set([...selection].filter(li => !styleTargets.includes(li))));
   for (const id of ["pick-line", "pick-point"]) view3d.gl.setFilter(id, view3dMarkFilter(id, [...view3d.marked]));
   view3dDrawOverlay();
+}
+/* ================= Clouds of the 3D view (82-view3d-clouds.js) =================
+   Volumetric clouds for the sky of the 3D view, by day only: a layer with a flat
+   base and rounded tops that each ray walks through, adding up what the cloud hides
+   and the light of the sun that gets there. Each session of the application has its
+   own (`view3dCloudWeather`): another shape, another amount of cloud, another wind.
+
+   They are part of the sky (76-view3d-sky.js), that is BEHIND the map: seen above the
+   horizon, never over the terrain or over the user's data.
+
+   The cloud comes from a small 3D texture of noise that repeats without seams, made
+   once per session. They are painted apart and small (CLOUD_COST), and the sky
+   puts them in its place enlarged: they are soft, so it does not show, and the cost
+   does not grow with the screen.
+
+   Layout: a PURE core (between the two markers, tested in tests/view3d.js) and the
+   WebGL part. No DOM, no `L`, nothing at load time.                         */
+
+/* clouds:pure begin */
+const CLOUD_NOISE_SIZE = 32;      /* texels per side of the noise */
+const CLOUD_BASE_M = 1500;        /* height of the base over the camera: the unit of the layer */
+const CLOUD_COVER = [0.32, 0.62]; /* the least and the most cloud a session may have, 0..1 */
+const CLOUD_JUMP = 20;            /* a move of the camera longer than this (in units) is another place */
+
+/* A repeatable generator of numbers from 0 to 1 (mulberry32) */
+function cloudRandom(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t = (t + Math.imul(t ^ (t >>> 7), t | 61)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* The weather of a session: how much cloud, where in the pattern, and the wind */
+function cloudWeather(seed) {
+  const rnd = cloudRandom(seed), angle = rnd() * 2 * Math.PI;
+  return {
+    seed,
+    cover: CLOUD_COVER[0] + rnd() * (CLOUD_COVER[1] - CLOUD_COVER[0]),
+    at: [rnd() * 100, rnd() * 100],
+    wind: [Math.cos(angle), Math.sin(angle)]
+  };
+}
+
+/* The noise, two bytes per texel: the billows that make the shape of a cloud and,
+   finer, those that fray its edge. Each one is a sum of cellular noise (1 at the
+   centre of a cell, 0 far from all of them), which is what looks like a cauliflower.
+   The cells wrap around, so the texture repeats without a seam.             */
+function cloudNoise(seed, size = CLOUD_NOISE_SIZE) {
+  const rnd = cloudRandom(seed), out = new Uint8Array(size ** 3 * 2);
+  const octave = cells => {
+    const pts = Float32Array.from({ length: cells ** 3 * 3 }, rnd), values = new Float32Array(size ** 3);
+    const wrap = i => (i + cells) % cells;
+    let n = 0;
+    for (let z = 0; z < size; z++) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const px = x / size * cells, py = y / size * cells, pz = z / size * cells;
+      const cx = Math.floor(px), cy = Math.floor(py), cz = Math.floor(pz);
+      let best = 9;
+      for (let k = cz - 1; k <= cz + 1; k++) for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) {
+        const c = ((wrap(k) * cells + wrap(j)) * cells + wrap(i)) * 3;
+        const dx = i + pts[c] - px, dy = j + pts[c + 1] - py, dz = k + pts[c + 2] - pz, d = dx * dx + dy * dy + dz * dz;
+        if (d < best) best = d;
+      }
+      values[n++] = Math.max(0, 1 - Math.sqrt(best));
+    }
+    return values;
+  };
+  const [a, b, c] = [3, 6, 12].map(octave);
+  for (let i = 0; i < size ** 3; i++) {
+    out[i * 2] = Math.round(255 * (a[i] * 0.6 + b[i] * 0.28 + c[i] * 0.12));
+    out[i * 2 + 1] = Math.round(255 * (b[i] * 0.55 + c[i] * 0.45));
+  }
+  return out;
+}
+
+/* How far the clouds slide when the camera goes from one place to another ({ lat,
+   lng, alt } in metres): the near ones more than the far ones, which is what tells
+   that they have a volume. In units of the layer, that grows with the height of the
+   camera: from far above, a drag of the map is hundreds of kilometres.        */
+function cloudShift(from, to) {
+  if (!from) return [0, 0];
+  const perDeg = 111320, unit = Math.max(CLOUD_BASE_M, to.alt);
+  const lng = ((to.lng - from.lng + 540) % 360) - 180;
+  const d = [lng * perDeg * Math.cos(to.lat * Math.PI / 180) / unit, (to.lat - from.lat) * perDeg / unit];
+  return Math.hypot(...d) > CLOUD_JUMP ? [0, 0] : d;
+}
+
+/* The size of the picture of the clouds for a screen of w x h, with so many pixels at most */
+function cloudSize(w, h, max) {
+  const k = Math.min(0.5, Math.sqrt(max / (w * h)));
+  return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))];
+}
+/* clouds:pure end */
+
+/* The weather of this session, the first time there are clouds to paint. Tests and the
+   pictures of the manual put their own.                                     */
+let view3dCloudWeather = null;
+
+const CLOUD_WIND = 0.004;  /* units per second: some 6 m/s */
+/* What is spent on them: the most pixels of their picture and the points looked at along
+   each ray. Without a graphics card (`hwAccelerated`, 10-map.js) every one of them is
+   the processor's work, so there are far fewer: softer clouds, not a slower view. */
+const CLOUD_COST = { fast: { pixels: 300000, steps: 44 }, slow: { pixels: 90000, steps: 28 } };
+
+const CLOUD_VERT = `#version 300 es
+in vec2 p; out vec2 v; void main() { v = p; gl_Position = vec4(p, 0.0, 1.0); }`;
+
+/* Distances in units of CLOUD_BASE_M; the layer goes from 1 to 1 + THICK over the camera.
+   `r` is the direction of the pixel, as in SKY_FRAG.                        */
+const cloudFrag = steps => `#version 300 es
+precision highp float;
+precision highp sampler3D;
+in vec2 v;
+out vec4 color;
+uniform sampler3D uNoise;
+uniform vec3 uRight, uUp, uFwd, uSun, uLit, uShade, uHaze;
+uniform vec2 uTan, uAt;
+uniform float uShift, uCover;
+
+const float THICK = 0.85;
+const float EARTH = 4247.0;  /* its radius: the layer goes down to the horizon */
+const int STEPS = ${steps};
+
+float remap(float x, float a, float b) { return clamp((x - a) / (b - a), 0.0, 1.0); }
+
+/* Distance along the ray to a height over the camera, on a round Earth */
+float reach(float h, float up) { float b = EARTH * up; return sqrt(b * b + 2.0 * EARTH * h + h * h) - b; }
+
+/* How dense the cloud is at a point (z: height in the layer, 0 to 1) */
+float density(vec3 p, float z, bool fine) {
+  /* textureLod: with texture() Windows unrolls the loops and takes seconds to compile */
+  /* Where there are clouds and where there is blue: a slow pattern */
+  float region = textureLod(uNoise, vec3(p.xy * 0.043, 0.37), 0.0).r;
+  float cover = uCover + (region - 0.42) * 0.9;
+  /* Flat below, narrower and narrower upwards */
+  float shape = textureLod(uNoise, vec3(p.xy, z * THICK) * 0.21, 0.0).r;
+  float d = shape - (0.80 - cover * 0.62) - z * z * 0.26;
+  d *= smoothstep(0.0, 0.10, z);
+  if (d <= 0.0 || !fine) return max(d, 0.0) * 4.0;
+  float fray = 1.0 - textureLod(uNoise, vec3(p.xy, z * THICK) * 0.87 + 0.11, 0.0).g;
+  return clamp((d - fray * 0.19 * (0.3 + z)) * 9.0, 0.0, 1.0);
+}
+
+void main() {
+  vec3 r = normalize(uFwd + v.x * uTan.x * uRight + (v.y - uShift) * uTan.y * uUp);
+  color = vec4(0.0);
+  if (r.z < 0.0) return;
+  float from = reach(1.0, r.z), to = reach(1.0 + THICK, r.z);
+  if (from > 45.0) return;
+  to = min(to, from + 9.0);
+  float len = (to - from) / float(STEPS);
+  /* Each pixel starts a little further than its neighbour: no bands */
+  float t = from + len * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float cosSun = dot(r, uSun);
+  /* Towards the sun a cloud shines at its edges */
+  float phase = 0.85 + 0.9 * pow(max(cosSun, 0.0), 8.0);
+  float through = 1.0, far = 0.0;
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < STEPS; i++) {
+    vec3 p = r * t;
+    float up = p.z + dot(p.xy, p.xy) / (2.0 * EARTH);
+    float z = (up - 1.0) / THICK;
+    vec3 q = vec3(p.xy + uAt, up);
+    float d = density(q, z, true);
+    if (d > 0.01) {
+      /* What the sun crosses before getting here */
+      float tau = 0.0, s = 0.05;
+      for (int j = 0; j < 4; j++) {
+        vec3 l = q + uSun * s;
+        float lz = z + uSun.z * s / THICK;
+        if (lz < 1.0) tau += density(l, lz, false) * s;
+        s *= 1.9;
+      }
+      float light = exp(-tau * 3.4) * 0.72 + exp(-tau * 0.8) * 0.28;
+      vec3 c = mix(uShade * (0.80 + 0.45 * z), uLit * phase * 1.06, light);
+      float a = 1.0 - exp(-d * len * 11.0);
+      sum += through * a * c;
+      far += through * a * t;
+      through *= 1.0 - a;
+      if (through < 0.02) break;
+    }
+    t += len;
+  }
+  float alpha = 1.0 - through;
+  if (alpha < 0.004) return;
+  /* The air in between takes the far ones to the colour of the horizon */
+  far /= alpha;
+  float haze = 1.0 - exp(-far * 0.075);
+  alpha *= 1.0 - smoothstep(18.0, 44.0, far);
+  color = vec4(mix(sum / (1.0 - through), uHaze, haze) * alpha, alpha);
+}`;
+
+/* What painting the clouds needs, in the context of the sky; null if the browser cannot */
+function view3dCloudsCreate(gl) {
+  if (!view3dCloudWeather) view3dCloudWeather = cloudWeather(Math.floor(Math.random() * 4294967296));
+  const cost = hwAccelerated ? CLOUD_COST.fast : CLOUD_COST.slow;
+  try {
+    const prog = skyProgram(gl, CLOUD_VERT, cloudFrag(cost.steps), false), noise = gl.createTexture(), n = CLOUD_NOISE_SIZE;
+    gl.bindTexture(gl.TEXTURE_3D, noise);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RG8, n, n, n, 0, gl.RG, gl.UNSIGNED_BYTE, cloudNoise(view3dCloudWeather.seed));
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    const picture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, picture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
+    const names = ["uNoise", "uRight", "uUp", "uFwd", "uSun", "uLit", "uShade", "uHaze", "uTan", "uAt", "uShift", "uCover"];
+    return { prog, noise, picture, cost, ready: false, frame: gl.createFramebuffer(), size: [0, 0], camera: null, slid: [0, 0], names, u: null };
+  } catch (err) {
+    console.warn("3D clouds off:", err.message);
+    return null;
+  }
+}
+
+/* Is the program ready? The browser compiles it on its own while the sky goes on without
+   clouds: waiting for it would freeze the view, for seconds without a graphics card. */
+function view3dCloudsReady(gl, c) {
+  if (c.ready) return true;
+  const later = gl.getExtension("KHR_parallel_shader_compile");
+  if (later && !gl.getProgramParameter(c.prog, later.COMPLETION_STATUS_KHR)) { setTimeout(view3dSkySchedule, 100); return false; }
+  if (!gl.getProgramParameter(c.prog, gl.LINK_STATUS)) {
+    console.warn("3D clouds off:", gl.getProgramInfoLog(c.prog));
+    return false;
+  }
+  c.u = Object.fromEntries(c.names.map(name => [name, gl.getUniformLocation(c.prog, name)]));
+  return (c.ready = true);
+}
+
+/* Paints the clouds in their own picture and leaves it bound for the sky. `view` is the
+   camera as the sky uses it, `seconds` the time that moves them. False: no clouds. */
+function view3dCloudsPaint(s, view, w, h, seconds) {
+  const { gl, quad } = s.r;
+  if (s.r.clouds === undefined) s.r.clouds = view3dCloudsCreate(gl);
+  const c = s.r.clouds, weather = view3dCloudWeather, p = s.state.palette;
+  if (!c || !view3dCloudsReady(gl, c)) return false;
+  const { transform } = view3d.gl, eye = transform.getCameraLngLat();
+  const camera = { lat: eye.lat, lng: eye.lng, alt: transform.getCameraAltitude() };
+  c.slid = cloudShift(c.camera, camera).map((d, i) => d + c.slid[i]);
+  c.camera = camera;
+  const size = cloudSize(w, h, c.cost.pixels);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, c.picture);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, c.frame);
+  if (size.join() !== c.size.join()) {
+    c.size = size;
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ...size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c.picture, 0);
+  }
+  gl.viewport(0, 0, ...size);
+  gl.useProgram(c.prog);
+  gl.bindTexture(gl.TEXTURE_3D, c.noise);
+  gl.uniform1i(c.u.uNoise, 0);
+  gl.uniform3fv(c.u.uRight, view.basis.right); gl.uniform3fv(c.u.uUp, view.basis.up); gl.uniform3fv(c.u.uFwd, view.basis.fwd);
+  gl.uniform2fv(c.u.uTan, view.tan); gl.uniform1f(c.u.uShift, view.shift);
+  gl.uniform3fv(c.u.uSun, s.state.sun);
+  gl.uniform3fv(c.u.uLit, p.cloudLit); gl.uniform3fv(c.u.uShade, p.cloudShade); gl.uniform3fv(c.u.uHaze, p.horizon);
+  gl.uniform2fv(c.u.uAt, weather.at.map((a, i) => a + c.slid[i] + weather.wind[i] * CLOUD_WIND * seconds));
+  gl.uniform1f(c.u.uCover, weather.cover);
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  const loc = gl.getAttribLocation(c.prog, "p");
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.disableVertexAttribArray(loc);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return true;
 }
 /* ================= Arranque: restaurar el árbol guardado ================= */
 (async () => {

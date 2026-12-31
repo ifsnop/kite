@@ -271,8 +271,6 @@ function skyPickStar(vectors, n, basis, tanHalf, aspect, w, h, px, py, radius, s
 
 /* ---------- The painting (WebGL) ---------- */
 
-const SKY_CLOUD_COVER = 0.5;       /* 0..1: how much of the sky the clouds take */
-const SKY_CLOUD_WIND = 0.02;       /* pattern units per second */
 const SKY_PICK_RADIUS_PX = 12;    /* how close the pointer has to be to a star to name it */
 const SKY_STATE_MS = 5000;         /* the sky is worked out again at most this often */
 const SKY_SHADER_PRECISION = `
@@ -291,20 +289,10 @@ varying vec2 v;
 uniform vec3 uRight, uUp, uFwd;
 uniform vec2 uTan;
 uniform float uShift;
-uniform vec3 uZenith, uHorizon, uGround, uSun, uMoon, uCloudLit, uCloudShade;
-uniform float uClouds, uCover, uTime, uSunVis, uMoonVis;
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-float fbm(vec2 p) {
-  float s = 0.0, a = 0.5;
-  for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + vec2(17.3, 9.1); a *= 0.5; }
-  return s;
-}
+uniform vec3 uZenith, uHorizon, uGround, uSun, uMoon;
+uniform sampler2D uCloudPicture;
+uniform vec2 uCloudTexel;
+uniform float uClouds, uSunVis, uMoonVis;
 
 void main() {
   vec3 r = normalize(uFwd + v.x * uTan.x * uRight + (v.y - uShift) * uTan.y * uUp);
@@ -316,17 +304,6 @@ void main() {
     col = mix(uHorizon, uZenith, smoothstep(0.0, 1.0, pow(h, 0.45)));
     float sd = max(dot(r, uSun), 0.0);
     col += uSunVis * (vec3(1.0, 0.78, 0.5) * (pow(sd, 60.0) * 0.45 + pow(sd, 8.0) * 0.07) + vec3(1.0, 0.95, 0.8) * smoothstep(0.99985, 0.99995, sd) * 2.0);
-    if (uClouds > 0.001) {
-      /* A layer of clouds above us: the pattern is the direction scaled by the
-         distance to that layer, so it shrinks towards the horizon (softened, or
-         the clouds turn into thin streaks there).                              */
-      vec2 p = r.xy / (h * 0.8 + 0.22) * 1.1 + vec2(uTime * 0.6, uTime * 0.2);
-      float d = fbm(p);
-      float c = smoothstep(0.50, 0.64, d + (uCover - 0.5) * 0.5);
-      float shade = clamp((d - fbm(p + uSun.xy * 0.12)) * 5.0 + 0.5, 0.0, 1.0);
-      vec3 cc = mix(uCloudShade, uCloudLit, shade);
-      col = mix(col, cc, c * smoothstep(0.0, 0.12, h) * uClouds);
-    }
   }
   float md = dot(r, uMoon);
   if (uMoonVis > 0.0 && md > 0.99) {
@@ -342,6 +319,14 @@ void main() {
       vec3 mc = vec3(0.93, 0.91, 0.84) * (0.06 + 0.94 * lit);
       col = mix(col, mc, smoothstep(1.05, 0.95, rr) * uMoonVis);
     }
+  }
+  if (uClouds > 0.0) { /* painted before, smaller: 82-view3d-clouds.js */
+    /* Four samples around: each pixel of the picture starts its walk at another point,
+       and enlarged as it is that would show as a saw edge                  */
+    vec2 at = v * 0.5 + 0.5, a = uCloudTexel * vec2(1.0, 0.4), b = uCloudTexel * vec2(-0.4, 1.0);
+    vec4 cloud = (texture2D(uCloudPicture, at + a) + texture2D(uCloudPicture, at - a)
+      + texture2D(uCloudPicture, at + b) + texture2D(uCloudPicture, at - b)) * 0.25 * uClouds;
+    col = col * (1.0 - cloud.a) + cloud.rgb;
   }
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -391,26 +376,27 @@ let view3dSkyClock = () => new Date();
 let view3dSkyMode = "real";
 let view3dStars = null; /* the catalogue decoded, the first time it is needed */
 
-function skyProgram(gl, vert, frag) {
+/* `wait` false: whoever asks for it looks later whether it is ready and right */
+function skyProgram(gl, vert, frag, wait = true) {
   const make = (type, src) => {
     const s = gl.createShader(type);
     gl.shaderSource(s, src);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    if (wait && !gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
     return s;
   };
   const prog = gl.createProgram();
   gl.attachShader(prog, make(gl.VERTEX_SHADER, vert));
   gl.attachShader(prog, make(gl.FRAGMENT_SHADER, frag));
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  if (wait && !gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
   return prog;
 }
 
 /* The canvas, the two programs and the buffers; null if the browser cannot
    (the 3D view then keeps its black background, as before).                */
 function skyCreateRenderer(canvas) {
-  const gl = canvas.getContext("webgl", { alpha: false, antialias: false });
+  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false });
   if (!gl) return null;
   try {
     if (!view3dStars) view3dStars = skyDecodeStars(SKY_STARS);
@@ -433,7 +419,7 @@ function skyCreateRenderer(canvas) {
     return {
       gl, stars, quad, infoBuf, dirBuf, sky, pts, lines, lineBuf: gl.createBuffer(),
       uSky: uni(sky, ["uRight", "uUp", "uFwd", "uTan", "uShift", "uZenith", "uHorizon", "uGround", "uSun", "uMoon",
-        "uCloudLit", "uCloudShade", "uClouds", "uCover", "uTime", "uSunVis", "uMoonVis"]),
+        "uCloudPicture", "uCloudTexel", "uClouds", "uSunVis", "uMoonVis"]),
       uPts: uni(pts, ["uRight", "uUp", "uFwd", "uTan", "uShift", "uAlpha", "uBoost"]),
       uLines: uni(lines, ["uRight", "uUp", "uFwd", "uTan", "uShift"]),
       vectors: new Float32Array(stars.n * 3)
@@ -511,10 +497,14 @@ function view3dSkyDraw() {
   const st = s.state, p = st.palette;
   const basis = skyCameraBasis(map.getBearing(), map.getPitch());
   const tanH = Math.tan(skyFovDeg(map) * SKY_RAD / 2), tan = [tanH * w / h, tanH], shift = skyLensShift(map.getPadding(), h);
-  gl.viewport(0, 0, w, h);
   gl.disable(gl.DEPTH_TEST);
   gl.disable(gl.BLEND);
   const r = s.r, u = r.uSky;
+  /* None at night, and nothing to paint while the horizon is above the screen */
+  const cloudy = p.clouds > 0.001 && skyHorizonY(map.getPitch(), skyFovDeg(map), shift) > 0
+    && view3dCloudsPaint(s, { basis, tan, shift }, w, h, s.still ? 0 : now.getTime() / 1000 % 1e6);
+  s.cloudy = cloudy;
+  gl.viewport(0, 0, w, h);
   gl.useProgram(r.sky);
   gl.bindBuffer(gl.ARRAY_BUFFER, r.quad);
   const loc = gl.getAttribLocation(r.sky, "p");
@@ -524,10 +514,8 @@ function view3dSkyDraw() {
   gl.uniform2fv(u.uTan, tan); gl.uniform1f(u.uShift, shift);
   gl.uniform3fv(u.uZenith, p.zenith); gl.uniform3fv(u.uHorizon, p.horizon); gl.uniform3fv(u.uGround, p.ground);
   gl.uniform3fv(u.uSun, st.sun); gl.uniform3fv(u.uMoon, st.moon);
-  gl.uniform3fv(u.uCloudLit, p.cloudLit); gl.uniform3fv(u.uCloudShade, p.cloudShade);
-  gl.uniform1f(u.uClouds, p.clouds);
-  gl.uniform1f(u.uCover, SKY_CLOUD_COVER);
-  gl.uniform1f(u.uTime, s.still ? 0 : (now.getTime() / 1000) * SKY_CLOUD_WIND);
+  gl.uniform1f(u.uClouds, cloudy ? p.clouds : 0);
+  if (cloudy) gl.uniform2fv(u.uCloudTexel, r.clouds.size.map(n => 1 / n));
   gl.uniform1f(u.uSunVis, st.sun[2] > -0.12 ? 1 : 0);
   /* The moon is pale by day and bright by night; below the horizon it is not there */
   gl.uniform1f(u.uMoonVis, st.moon[2] > -0.05 ? 0.4 + 0.6 * (1 - p.clouds) : 0);
@@ -591,9 +579,11 @@ function view3dSkyStart(ui) {
   const { gl } = view3d;
   gl.on("render", view3dSkySchedule);
   gl.on("resize", view3dSkySchedule);
-  /* The clouds drift and the sky turns: a slow tick keeps them moving when the
-     camera is still (every ten seconds if the user asked for less motion).   */
-  s.timer = setInterval(view3dSkySchedule, still ? 10000 : 1000);
+  /* The clouds drift and the sky turns: a slow tick keeps them moving when the camera
+     is still (every ten seconds if the user asked for less motion). With clouds in
+     sight and a graphics card it is four times as fast, or they move in jumps  */
+  let tick = 0;
+  s.timer = setInterval(() => { if (tick++ % 4 === 0 || (s.cloudy && hwAccelerated && !still)) view3dSkySchedule(); }, still ? 2500 : 250);
   if (gl.isStyleLoaded()) view3dSkyDraw(); else gl.once("style.load", () => { s.fogKey = ""; view3dSkyDraw(); });
 }
 

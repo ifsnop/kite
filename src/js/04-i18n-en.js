@@ -76,6 +76,10 @@ registerLang("en", "English", {
   "la vista 3D": "the 3D view",
   "librería desconocida: {name}": "unknown library: {name}",
   "no se pudo cargar el soporte de {what}": "could not load support for {what}",
+  /* 09-load-progress.js */
+  "quedan unos {n} min": "about {n} min left",
+  "quedan unos {n} s": "about {n} s left",
+  "Cargando la vista: {done} de {total}": "Loading the view: {done} of {total}",
   /* 10-map.js */
   "Código fuente del proyecto en GitHub": "Project source code on GitHub",
   "Actualizando capas…": "Updating layers…",
@@ -867,6 +871,8 @@ registerLang("en", "English", {
   "Si quieres ver la altura de un edificio de la vista 3D al pasar el ratón, marca «Mostrar datos de la capa de edificios» en Propiedades → Fuentes de datos.": "To see the height of a building of the 3D view under the pointer, tick «Show the data of the buildings layer» in Properties → Data sources.",
   "En la vista 3D, un clic selecciona una capa y la resalta, y el botón derecho abre sus atributos y propiedades.": "In the 3D view, a click selects a layer and highlights it, and the right button opens its attributes and properties.",
   "Los mapas base se pueden cambiar sin salir de la vista 3D.": "Base maps can be changed without leaving the 3D view.",
+  "El cielo de la vista 3D tiene de día nubes con volumen, distintas cada vez que abres KITE; se ven al inclinar la cámara hacia el horizonte.": "By day the sky of the 3D view has clouds with volume, different each time you open KITE; you see them by tilting the camera towards the horizon.",
+  "Una línea fina verde en lo alto del mapa dice cuánto falta para que la vista esté completa, y si tarda, cuánto tiempo queda.": "A thin green line along the top of the map tells how much is left for the view to be complete and, if it takes long, how much time.",
   "En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑).": "In the 3D view you can look up at the sky without being stuck to the ground: at the end of the tilt, keep dragging up (or press Shift + ↑).",
   "Las estrellas de la vista 3D se ven más naturales: cada una con su brillo y su color, y solo las más brillantes con halo.": "The stars of the 3D view look more natural: each with its own brightness and colour, and only the brightest with a halo.",
   "Al señalar una estrella en la vista 3D ya no se enciende una constelación que no es la suya o que queda lejos de ella.": "Pointing at a star in the 3D view no longer lights up a constellation that is not its own or that is far from it.",
@@ -1517,6 +1523,7 @@ registerLang("en", "English", {
   "Buscar capas y carpetas…": "Search layers and folders…",
   "Recorrido en el tiempo": "Playback over time",
   "Momento del recorrido": "Moment of the track",
+  "Carga de la vista": "Loading of the view",
   "Elegir color": "Choose color",
   "Unidad de la altura de origen": "Unit of the origin height",
   "Unidad de la altura de destino": "Unit of the target height",

@@ -1322,6 +1322,26 @@ async function settle3d(page) {
   await page.waitForTimeout(1500);
 }
 
+/* ===== 4.6 How much of the view is loaded ===== */
+/* The real PNOA; from the 7th tile on they are held back, one every now and then, and
+   the picture is taken when the label tells the time left                  */
+scenario("carga-vista.png", "4.6", async out => {
+  let n = 0;
+  const { ctx, page } = await openApp({ route: page => page.route(/tms-pnoa/, async route => {
+    const wait = Math.max(0, ++n - 6);
+    if (wait) await new Promise(r => setTimeout(r, wait * 1500));
+    return tileRoute(route);
+  }) });
+  await view(page, [40.4168, -3.7038], 16);
+  await settle(page);
+  await page.click(".base-toggle");
+  await page.locator("#base-pnoa").check();
+  await page.waitForFunction(() => /quedan/.test(document.querySelector("#load-bar span").textContent), null, { timeout: 60000 });
+  await stamps(page);
+  await fullShot(page, out);
+  await ctx.close();
+});
+
 /* ===== 7.19 3D view ===== */
 /* Real terrain and OpenStreetMap; headless Chromium draws WebGL 2 in software */
 async function airspace3d(pitch) {
@@ -1347,6 +1367,7 @@ async function airspace3d(pitch) {
   /* The sky shows only with the camera tilted towards the horizon; forced day and a fixed clock so the clouds are the same every time */
   await page.evaluate(() => {
     view3dSkyClock = () => new Date("2026-06-21T11:00:00Z");
+    view3dCloudWeather = cloudWeather(5); /* each session has its own clouds: here, always these */
     const sel = document.getElementById("map3d-sky");
     sel.value = "day"; sel.dispatchEvent(new Event("change"));
   });
@@ -1362,6 +1383,15 @@ scenario("vista-3d.png", "7.19", async out => {
 });
 
 /* A layer picked with the right button: highlighted, and its menu */
+scenario("vista-3d-nubes.png", "7.19", async out => {
+  const { ctx, page } = await airspace3d(78);
+  await page.evaluate(() => view3dAim(0.8, { pitch: VIEW3D_MAX_PITCH, bearing: 330 }));
+  await settle3d(page);
+  await page.waitForFunction(() => view3d.sky.cloudy, null, { timeout: 30000 });
+  await page.waitForTimeout(1000);
+  await fullShot(page, out);
+  await ctx.close();
+});
 scenario("vista-3d-seleccion.png", "7.19", async out => {
   const { ctx, page } = await airspace3d(60);
   const at = await page.evaluate(() => {

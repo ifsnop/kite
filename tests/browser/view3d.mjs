@@ -287,7 +287,11 @@ const skyPixels = () => page.evaluate(() => {
 });
 await page.waitForFunction(() => view3d.gl.isStyleLoaded(), null, { timeout: 20000 });
 
+/* The clouds of each session are other ones: these, always the same (what they do is in
+   view3d-clouds.mjs)                                                      */
+await page.evaluate(() => { view3dCloudWeather = cloudWeather(5); });
 await setSky("day", "2026-12-16T21:30:00Z", 200);
+await page.waitForFunction(() => { view3dSkyDraw(); return view3d.sky.cloudy; }, null, { timeout: 30000 });
 const dayPx = await skyPixels();
 ok(dayPx.top[2] > dayPx.top[0] + 25 && dayPx.top[2] > 130, "forced day: a blue sky: " + dayPx.top);
 ok(dayPx.spread > 15, "…with clouds (the brightness changes along a row): " + dayPx.spread);

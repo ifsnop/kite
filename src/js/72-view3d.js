@@ -611,8 +611,9 @@ function enterView3d(maplibre, deckgl) {
     }
   });
   view3d = { gl, deckgl, look: 0, lookFrame: 0, fov: gl.transform.fov, overlay: null, scene: null, bases, moved: false, timer: 0, frame: 0,
-             buildings: view3dBuildingsNew(), clicks: 0, ids: new Map(), origins: [], marked: new Set(), heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
+             buildings: view3dBuildingsNew(), loads: loadsNew(), clicks: 0, ids: new Map(), origins: [], marked: new Set(), heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
   view3dLoading = 0;
+  loadWatch3d(gl, view3d.loads);
   view3dSkyStart(ui);
   gl.addControl(new maplibre.NavigationControl(), "top-right"); /* the compass stays flat: see View3dTiltControl */
   gl.addControl(new View3dTiltControl(), "top-right");

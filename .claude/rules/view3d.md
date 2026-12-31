@@ -4,11 +4,13 @@ paths:
   - "src/js/72-view3d.js"
   - "src/js/80-view3d-buildings.js"
   - "src/js/81-view3d-select.js"
+  - "src/js/82-view3d-clouds.js"
   - "src/js/07-lazy-libs.js"
   - "tests/view3d.js"
   - "tests/view3dbuildings.js"
   - "tests/browser/view3d-buildings.mjs"
   - "tests/browser/view3d-select.mjs"
+  - "tests/browser/view3d-clouds.mjs"
   - "tests/browser/view3d.mjs"
 ---
 
@@ -63,15 +65,14 @@ with the rotation code), three.js/iTowns by hand.
   another one is taken out and in; opacity and order never reload anything. The ids
   are `base-<id>`, not positions: a failed one is named by its id.
 - **Sky** (`76-view3d-sky.js`, asked for by the user 2026-12-16: gradient by sun
-  elevation (A), real stars (B), procedural clouds by day (D1), and a selector
+  elevation (A), real stars (B), clouds by day (D1, volumetric since 2026-12-31), and a selector
   «Tiempo real / Día / Noche» in `#map3d-bar`). Architecture: a SECOND canvas
   (`#map3d-sky-canvas`, own WebGL, first child of `#map3d`, `pointer-events:
   none`) BEHIND MapLibre's. MapLibre's `setSky` is kept with `sky-color` and
   `horizon-color` at alpha 0, so its canvas is transparent above the horizon
   while its fog (`fog-color` = our horizon colour) still melts the far terrain;
   what is seen above the horizon is ours. One fragment shader paints the
-  gradient, sun glow/disc, moon with phase and clouds (fbm on a plane above the
-  observer); stars are `gl.POINTS` placed from the embedded catalogue
+  gradient, sun glow/disc and moon with phase, and puts in the picture of the clouds; stars are `gl.POINTS` placed from the embedded catalogue
   (`75-stars-data.js`, Yale BSC5, V ≤ 5.2, 2068 stars, 6 bytes each, public
   domain; `fetch-stars.js` pins its SHA-256 and `--check` compares). No new
   server, works offline. Camera: our own basis from `getBearing`/`getPitch` and
@@ -116,6 +117,21 @@ with the rotation code), three.js/iTowns by hand.
   that drew it: tests call `view3dSkyDraw()` and `readPixels` in the same
   `evaluate`. No WebGL for the sky → no canvas, black background as before.
   Software GL timings in the VM say nothing about GPU cost.
+- **Clouds** (`82-view3d-clouds.js`, asked for by the user, 2026-12-31: volumetric, new ones
+  each session, only by day). Rays walk through a layer 1500 m over the camera, with a 3D
+  noise texture (WebGL 2) and the light of the sun through the cloud. `view3dCloudWeather`
+  (seed: shape, amount, wind) lasts as long as the page; tests and figures pin it.
+  - **They are in the sky, BEHIND MapLibre**, never between the camera and the ground: KITE
+    is for looking at the data, and a layer over the terrain would cover them at the
+    default tilt. So they are seen only with the horizon in the picture (`skyHorizonY`),
+    and cost nothing otherwise.
+  - Painted in a small picture of their own (`CLOUD_COST`; much smaller without a graphics
+    card, `hwAccelerated`), enlarged with four samples or the dither shows as a saw edge.
+  - `textureLod`, not `texture`: with implicit gradients Direct3D unrolls the loops and
+    takes seconds to compile. And the program is not waited for
+    (`KHR_parallel_shader_compile`): the sky goes on without clouds until it is ready.
+  - They slide with the camera (`cloudShift`): the parallax is what tells the volume. A
+    jump to another place is not a slide.
 - **Looking up** (asked for by the user, 2026-12-22: to see the sky «without being
   stuck to the ground»). Tilting orbits the centre, so it LOWERS the camera, and
   MapLibre treats anything past 89.25° as 89.25: at the old end of 88° the camera
@@ -289,8 +305,9 @@ OpenMapTiles schema, layer `building`), which MapLibre asks for and draws by its
 
 ### Tests
 `tests/view3d.js` (pure part), `tests/browser/view3d.mjs` (SwiftShader); buildings:
-`tests/view3dbuildings.js` and `tests/browser/view3d-buildings.mjs`. The
-manual figures are `vista-3d.png`, `vista-3d-estrellas.png`,
+`tests/view3dbuildings.js` and `tests/browser/view3d-buildings.mjs`; clouds:
+`tests/view3d.js` (5b) and `tests/browser/view3d-clouds.mjs`. The
+manual figures are `vista-3d.png`, `vista-3d-nubes.png`, `vista-3d-estrellas.png`,
 `vista-3d-edificios.png` and `vista-3d-edificios-catastro.png` (`tools/capturas.mjs`, real terrain and
 the real services). Every OTHER 3D test pins `buildingSource = null`, or it would go out to the network. What is
 left out is in `docs/pendientes-y-propuestas-kite-local.md`, 1.17.

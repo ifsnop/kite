@@ -71,6 +71,8 @@ const JS = [
                              era O(N²)); parchea Evented, ANTES del mapa */
   "09-canvas-seamless.js",/* polígonos de solo relleno sin costuras (L.Canvas._draw
                              con tandas); parchea Canvas, ANTES del mapa      */
+  "09-load-progress.js",  /* the line that says how much of the view is still loading; hooks L.TileLayer,
+                             so before the first layer is made */
   "10-map.js",            /* mapa, capas de teselas, constantes globales */
   "11-base-panel.js",     /* panel de mapas base */
   "12-copernicus.js",     /* Copernicus DEM vía Sentinel Hub y grupo raíz del visor */
@@ -126,6 +128,7 @@ const JS = [
                              uses 65, 72 at run time */
   "81-view3d-select.js",      /* 3D view: click and right click on a layer, and the selection highlighted;
                                  the style of 72 uses its constants, only once it opens */
+  "82-view3d-clouds.js",      /* volumetric clouds of the 3D sky, by day; other ones each session */
   "99-boot.js"            /* arranque: restaurar el árbol guardado */
 ];
 

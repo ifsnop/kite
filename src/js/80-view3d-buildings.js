@@ -404,7 +404,8 @@ function view3dBuildingAt(x, y) {
    the Cadastre, which was chosen: the tiles come with nobody asking, and «get closer»
    would always be there for who looks at an airspace from far away         */
 function view3dBuildingsStatus() {
-  const b = view3d.buildings, left = view3dBuildingsPending(b).length;
+  const b = view3d.buildings, pending = view3dBuildingsPending(b), left = pending.length;
+  loadNote(now => loadSync(view3d.loads, LOAD_BLOCKS, pending, key => buildingTiles.has(key) || b.failed.has(key), now));
   view3dUi.buildings.textContent = !b.source || b.source.tiles ? ""
     : view3d.gl.getZoom() < b.source.minZoom ? tr("Edificios: hay que acercarse más")
     : left ? trn(left, "Edificios: falta {n} zona…", "Edificios: faltan {n} zonas…")

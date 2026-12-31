@@ -533,6 +533,18 @@
   #time-play[data-mode="pause"] .play, #time-play:not([data-mode="pause"]) .pause { display: none; }
   .actions .time-btn.on { color: var(--accent); outline: 1px solid currentColor; border-radius: 4px; }
 
+  /* How much of the view is loaded: along the top edge of the viewer, over the 2D map and
+     the 3D view, and never in the way of the mouse. The light green is over the map (any
+     colour): the same in both themes, with a dark line under it to be seen on snow  */
+  #load-bar { position: absolute; z-index: 1060; height: 3px; pointer-events: none; }
+  #load-bar[hidden], #load-bar span:empty { display: none; }
+  #load-bar div { width: 0; height: 100%; background: #8ce99a; box-shadow: 0 1px 2px rgba(0, 0, 0, .55); transition: width .2s linear; }
+  #load-bar span {
+    position: absolute; left: 50%; transform: translateX(-50%); padding: 2px 8px; white-space: nowrap;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 4px;
+    font-size: 12px; font-variant-numeric: tabular-nums;
+  }
+
   /* 3D view (72-view3d.js): placed over #map by script. Above Leaflet's
      controls (1000), below the panel toggle (1100) and the windows.    */
   /* `overflow: hidden`: nothing in the box (the name under the pointer) may
@@ -2142,7 +2154,7 @@
     .spinner { animation: none; }
     #progress-fill.indet { animation: none; }
     .node-row.cascading > label { animation: none; opacity: .7; }
-    .caret, #progress-fill, #profile-progress-fill { transition: none; }
+    .caret, #progress-fill, #profile-progress-fill, #load-bar div { transition: none; }
     .dlg-box { animation: none; }
     .ctx-menu { animation: none; }
     .color-popover { animation: none; }
