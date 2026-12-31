@@ -415,13 +415,13 @@
       "sha256": "52abcf2279e2c7d27c0a7c26f03612a0f3f9c49cb208b7f012d6cbd58c67ac7c",
       "section": "7.21",
       "version": "3.4.0",
-      "build": "202612291121"
+      "build": "202612292224"
     },
     "track-tiempo.png": {
-      "sha256": "1348b921210f156a408fae90d0624bd578f2f68f9d91e94fd079f5612267325a",
+      "sha256": "3ca1019a4fd2bcc9aae6ab7072daf3722392306e9ddf27bcf79be16d3af29f1e",
       "section": "7.21",
       "version": "3.4.0",
-      "build": "202612291121"
+      "build": "202612292224"
     },
     "url-arcgis.png": {
       "sha256": "62d242a174a140ff07419f4d04f17925b76ae9f8b7923906cf2f5e949319249b",

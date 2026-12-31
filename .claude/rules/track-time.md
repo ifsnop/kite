@@ -49,8 +49,11 @@ hour in the list of points, to check the hours of the imported file.
 - **Test files are REAL ones** (asked for by the user): `tests/fixtures/tracks`,
   with origin, licence and what was cut in its README. Never one written here to
   stand for what a program does; inline strings only for borderline cases.
-- **Trail plots are thinned by INDEX** (one in every 2^k): thinned by distance from
-  the head, all of them would dance at every frame.
+- **Which points have a plot is fixed for the whole track** (`trackPlotPoints`: one
+  every few pixels of the way from its start, for a whole zoom and a trail length,
+  cached in the timeline; the cap too is one for the whole track). Never by what the
+  trail holds at that moment: that is what made dozens blink with a real ski track
+  (reported 2026-12-31). Nor by distance from the head: all would dance at every frame.
 - **The hour column of the points list** (`pointsToText(rings, hours)`,
   `textToPoints(text, known)`): the string of the file AS IT IS, never converted or
   reformatted, because it is there to be checked against the file. Only for a line

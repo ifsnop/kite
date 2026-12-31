@@ -92,6 +92,9 @@ with the rotation code), three.js/iTowns by hand.
   any drawing, and the lines of their own constellation can be 19° away, beyond
   those of a neighbour. `skyLightsFigure`: own figure only, and only if no other is
   nearer; otherwise the tip names the constellation and nothing is drawn.
+  A star that the lines do not reach has an asterisk after the constellation's name in
+  the tip, lit figure or not (the user preferred it to a sentence; HR 1205,
+  reported 2026-12-31: right constellation, but it looked like a mistake).
   **Traps**: the sky is only visible past pitch ≈ 72° (at the default 60 the
   horizon is above the top edge): tests and captures must tilt to 78° or more, or use `view3dAim`. A
   WebGL canvas without `preserveDrawingBuffer` reads back blank outside the task

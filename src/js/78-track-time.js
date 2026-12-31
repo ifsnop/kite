@@ -19,7 +19,7 @@ const TRACK_TRAILS = [0, 30, 60, 120, 300, 600, 1800, 3600]; /* seconds; 0 = the
 /* An hour as KML and GPX write it (a year, a month or a day are valid in KML) */
 const TRACK_ISO_RE = /^\d{4}(-\d\d(-\d\d(T\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)?)?)?)?$/;
 const TRACK_PLOT_GAP_PX = 5;   /* plots closer than this would melt into a line */
-const TRACK_PLOTS_MAX = 400;   /* per track and frame */
+const TRACK_PLOTS_MAX = 1500;  /* per track, in the busiest stretch of its trail */
 const TRACK_FRAME_MS_MAX = 1000; /* a longer gap is a sleeping tab, not time that was seen */
 
 /* One list of times per line of the track, or null if they do not match its
@@ -121,20 +121,40 @@ function trackPositionAt(tl, time) {
   return { i, x: tl.x[i] + (tl.x[i + 1] - tl.x[i]) * f, y: tl.y[i] + (tl.y[i + 1] - tl.y[i]) * f };
 }
 
-/* The plots of the trail at `time`: points of the last `span` ms with their age
-   (0 now, 1 the oldest). When they crowd, one in every 2^k by its INDEX, so the
-   ones that stay do not dance as the trail moves on. `scale`: pixels per unit. */
+/* Which points of the track have a plot in a trail of `span` ms at this zoom:
+   one every few pixels of the way, counted from the START of the track. They
+   depend on nothing that changes while it plays: choosing them by what the trail
+   holds at each moment made dozens of plots blink every time it got denser or
+   sparser (a real ski track, with its lifts and stops). `scale`: pixels per
+   unit, taken to the nearest whole zoom so that they hold while zooming.     */
+function trackPlotPoints(tl, span, scale) {
+  const zoom = Math.round(Math.log2(scale));
+  if (tl.plots && tl.plots.zoom === zoom && tl.plots.span === span) return tl.plots.list;
+  const gap = TRACK_PLOT_GAP_PX / 2 ** zoom;
+  let list = [];
+  for (let i = 0, last = 0; i < tl.n; i++) {
+    if (!tl.first[i] && Math.hypot(tl.x[i] - tl.x[last], tl.y[i] - tl.y[last]) < gap) continue;
+    list.push(i);
+    last = i;
+  }
+  let most = 0;
+  for (let k = 0, from = 0; k < list.length; k++) {
+    while (tl.t[list[k]] - tl.t[list[from]] >= span) from++;
+    most = Math.max(most, k - from + 1);
+  }
+  const every = Math.ceil(most / TRACK_PLOTS_MAX);
+  if (every > 1) list = list.filter((_, k) => k % every === 0);
+  tl.plots = { zoom, span, list };
+  return list;
+}
+
+/* The plots of the trail at `time`: those of the last `span` ms, with their age
+   (0 now, 1 the oldest)                                                     */
 function trackTrailPlots(tl, time, span, scale) {
-  const hi = trackIndexAt(tl, time);
-  const lo = trackIndexAt(tl, time - span) + 1;
-  if (hi < lo) return [];
-  let len = 0;
-  for (let i = lo + 1; i <= hi; i++) if (!tl.first[i]) len += Math.hypot(tl.x[i] - tl.x[i - 1], tl.y[i] - tl.y[i - 1]);
-  const room = Math.min(TRACK_PLOTS_MAX, Math.max(1, len * scale / TRACK_PLOT_GAP_PX));
-  let every = 1;
-  while ((hi - lo + 1) / every > room) every *= 2;
-  const out = [];
-  for (let i = Math.ceil(lo / every) * every; i <= hi; i += every) out.push({ i, age: (time - tl.t[i]) / span });
+  const list = trackPlotPoints(tl, span, scale), out = [];
+  let lo = 0, hi = list.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (tl.t[list[m]] <= time - span) lo = m + 1; else hi = m; }
+  for (; lo < list.length && tl.t[list[lo]] <= time; lo++) out.push({ i: list[lo], age: (time - tl.t[list[lo]]) / span });
   return out;
 }
 
@@ -352,10 +372,13 @@ function trackDrawTrail(ctx, at, tl, pos, style, time) {
   ctx.fillStyle = style.color;
   ctx.strokeStyle = "#fff"; /* on a detailed map a bare dot is lost among its symbols */
   ctx.lineWidth = 1;
+  const size = map.getSize();
   for (const { i, age } of trackTrailPlots(tl, time, trackTrail * 1000, at.s)) {
+    const x = at.x(tl.x[i], tl.y[i]), y = at.y(tl.x[i], tl.y[i]);
+    if (x < -6 || y < -6 || x > size.x + 6 || y > size.y + 6) continue;
     ctx.globalAlpha = 1 - 0.8 * age;
     ctx.beginPath();
-    ctx.arc(at.x(tl.x[i], tl.y[i]), at.y(tl.x[i], tl.y[i]), 4.5 - 2 * age, 0, 2 * Math.PI);
+    ctx.arc(x, y, 4.5 - 2 * age, 0, 2 * Math.PI);
     ctx.fill();
     ctx.stroke();
   }

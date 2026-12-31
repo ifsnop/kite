@@ -383,6 +383,8 @@ const tip = await page.evaluate(() => ({ text: document.getElementById("map3d-ti
 const conName = await page.evaluate(c => SKY_CONSTELLATIONS[c].es, star.info.con);
 ok(tip.star && tip.text.includes(star.info.designation) && (!star.info.proper || tip.text.includes(star.info.proper)), "the tip names the star: " + JSON.stringify(tip.text));
 ok(tip.text.includes("Constelación " + conName) && /magnitud -?\d\.\d/.test(tip.text), "…and its constellation and magnitude: " + JSON.stringify(tip.text));
+ok(tip.text.includes(conName + "* ·") === await page.evaluate(i => skyFigureDistance(view3d.sky.r.stars.ra[i], view3d.sky.r.stars.dec[i], SKY_CONSTELLATIONS[skyParseInfo(SKY_STARS.info[i]).con].lines) > SKY_FIGURE_MARGIN, star.i),
+  "…with an asterisk only if the lines do not reach it: " + JSON.stringify(tip.text));
 ok(tip.hover && tip.hover.index === star.i && tip.hover.con === star.info.con && tip.lines > 0, "the star and its constellation are marked, with lines: " + JSON.stringify(tip));
 const withLines = await lumSum();
 await page.mouse.move(100, 400); /* off the map */
@@ -396,7 +398,7 @@ ok(loose, "there is a star away from its figure in the strip of sky: " + JSON.st
 await page.mouse.move(loose.x + 1, loose.y + 1);
 await page.waitForFunction(i => view3d.sky.hover && view3d.sky.hover.index === i, loose.i, { timeout: 10000 });
 const looseTip = await page.evaluate(c => ({ text: document.getElementById("map3d-tip").textContent, lines: view3d.sky.lineCount, con: SKY_CONSTELLATIONS[c].es }), loose.info.con);
-ok(looseTip.text.includes("Constelación " + looseTip.con) && looseTip.lines === 0, "it says its constellation and draws no figure: " + JSON.stringify(looseTip));
+ok(looseTip.text.includes("Constelación " + looseTip.con + "* ·") && looseTip.lines === 0, "it says its constellation, with the asterisk of a star that is not in the drawing, and draws no figure: " + JSON.stringify(looseTip));
 await page.mouse.move(100, 400);
 await page.evaluate(() => view3dAim(0, { pitch: 80 }));
 /* By day there are no stars to point at */

@@ -228,6 +228,12 @@ function skyConstellationVectors(lines, lat, lng, date) {
 const SKY_FIGURE_MARGIN = 0.1; /* degrees */
 function skyLightsFigure(raRad, decRad, con, constellations) {
   if (!constellations[con]) return false;
+  const own = skyFigureDistance(raRad, decRad, constellations[con].lines) - SKY_FIGURE_MARGIN;
+  return Object.keys(constellations).every(id => id === con || skyFigureDistance(raRad, decRad, constellations[id].lines) >= own);
+}
+
+/* Degrees from a star to the nearest line of a figure: 0 for the stars it joins */
+function skyFigureDistance(raRad, decRad, lines) {
   const vec = (ra, dec) => [Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const star = vec(raRad, decRad);
@@ -239,12 +245,10 @@ function skyLightsFigure(raRad, decRad, con, constellations) {
     const p = a.map((x, i) => x + d[i] * t);
     return Math.acos(skyClamp(dot(star, p) / Math.hypot(...p), -1, 1)) / SKY_RAD;
   };
-  const toFigure = lines => Math.min(...lines.map(line => {
+  return Math.min(...lines.map(line => {
     const v = line.map(([ra, dec]) => vec(ra * SKY_RAD, dec * SKY_RAD));
     return Math.min(...v.map((p, i) => toSegment(v[Math.max(0, i - 1)], p)));
   }));
-  const own = toFigure(constellations[con].lines) - SKY_FIGURE_MARGIN;
-  return Object.keys(constellations).every(id => id === con || toFigure(constellations[id].lines) >= own);
 }
 
 /* The star under a pixel: the nearest one within `radius` pixels, among those
@@ -618,8 +622,11 @@ function view3dSkyStarAt(x, y) {
   }
   const mag = s.r.stars.mag[i].toFixed(1);
   const first = info.proper ? `${info.proper} (${info.designation})` : info.designation;
+  /* An asterisk on the constellation: its lines do not reach this star. Without it, a
+     figure that lights up beside the star looks like a mistake (HR 1205, Giraffe)  */
+  const loose = con && skyFigureDistance(s.r.stars.ra[i], s.r.stars.dec[i], con.lines) > SKY_FIGURE_MARGIN;
   const second = con
-    ? tr("Constelación {name} · magnitud {mag}", { name: skyConstellationName(con), mag })
+    ? tr("Constelación {name} · magnitud {mag}", { name: skyConstellationName(con) + (loose ? "*" : ""), mag })
     : tr("Magnitud {mag}", { mag });
   return first + "\n" + second;
 }

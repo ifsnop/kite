@@ -3,7 +3,7 @@ title: "A GPX track is played in time on a canvas of its own, without touching t
 author: Diego
 date: 2026-12-29
 branch: feat/gpx-time
-cost: { minutes: 18, tokens: 581746 }
+cost: { minutes: 31, tokens: 933236 }
 id: l-2264d9f1
 scope: repo
 status: active
@@ -33,6 +33,11 @@ The user asked for real GPX, track and multitrack files as test fixtures, cut to
 They found two faults the invented file had not: hours whose offset has no minutes (13:00:04-05) were thrown away, so the track could not be played; and the altitude mode written once in the multitrack, as My Tracks and OpenTracks do, was ignored.
 
 In the code: `trackIso`/`trackMs` in 20-kml-geom.js, used wherever an hour is read; `collectPlacemarkParts`; tests/trackfiles.js; tests/fixtures/tracks.
+The plots of a track's trail are chosen once for the whole track, one every few pixels of the way from its start, for each zoom and trail length. The user saw plots vanish and come back with a real ski track at x60: the thinning was worked out from what the trail held at each frame, so every change between lift, descent and stop doubled or halved it at once.
+
+HR 1205 lights the Giraffe without being on its lines. That is right: a constellation is an area of the sky and its drawing joins only a few stars. An asterisk after the constellation's name says that the star is not part of the drawing, instead of hiding the figure; the user preferred it to a sentence in the label.
+
+In the code: `trackPlotPoints` in 78-track-time.js; `skyFigureDistance` in 76-view3d-sky.js.
 
 ## Tried and ruled out
 - Knowing that a track was deleted from its layer's `remove` event: fails for a track that is switched off, because its layer is not on the map and says nothing. `scheduleSave` is the place every change of the tree goes through.
@@ -44,6 +49,7 @@ In the code: `trackIso`/`trackMs` in 20-kml-geom.js, used wherever an hour is re
 Correcting the offset when importing: the hour column of the points list is there to check the hours of the file, so it must show them as written. The hour is interpreted when it is read, not when it is stored.
 
 Several public files that look real and are not: simulated journeys, samples written by hand by the authors of a library, and a second stretch copied from the first with its longitudes changed. Read a candidate before taking it.
+Lighting a figure only for the stars it joins: about half of the stars in the catalogue would light nothing.
 
 ## Watch out
 - Real receivers write one hour far ahead, or go back. Dropping whatever is lower than the maximum so far throws away everything after one bad point; keeping the longest non-decreasing run loses only the bad one.
@@ -54,3 +60,4 @@ The layer that is on and the one that is off are built by two different paths th
 Not every public repository gives permission: many of the KML found have no licence at all and cannot be copied into this one.
 
 A layer keeps six decimals, so comparing with the raw text needs the same rounding.
+A thinning that is stable for a steady speed looks right in a test with evenly spaced points; test it with stops and fast stretches, frame by frame.

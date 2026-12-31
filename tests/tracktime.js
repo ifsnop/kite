@@ -4,7 +4,7 @@
    The bar and the canvas are in tests/browser/track-time.mjs.              */
 const { between, constDecl } = require("./_extract");
 const T = new Function(constDecl("trackIso") + constDecl("trackMs") + between("/* ===== Track time: pure part ===== */", "/* ===== Track time: layers and drawing ===== */")
-  + "\nreturn { trackTimeLists, longestNonDecreasing, buildTrackTimeline, trackIndexAt, trackPositionAt, trackTrailPlots, alignTrackTimes, TRACK_SPEEDS, TRACK_PLOTS_MAX, TRACK_PLOT_GAP_PX };")();
+  + "\nreturn { trackTimeLists, longestNonDecreasing, buildTrackTimeline, trackIndexAt, trackPositionAt, trackTrailPlots, trackPlotPoints, alignTrackTimes, TRACK_SPEEDS, TRACK_PLOTS_MAX, TRACK_PLOT_GAP_PX };")();
 let failed = false;
 const ok = (c, m) => { if (!c) { failed = true; console.error("FAIL: " + m); process.exitCode = 1; } };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
@@ -79,12 +79,33 @@ const plots = (s, span, scale) => T.trackTrailPlots(tl, T0 + s * 1000, span * 10
 let p = plots(1000, 10, 1e6);
 eq(p.map(x => x.i), [991, 992, 993, 994, 995, 996, 997, 998, 999, 1000], "with room, every point of the last 10 s");
 ok(p[9].age === 0 && Math.abs(p[0].age - 0.9) < 1e-9 && p.every((x, i) => !i || x.age < p[i - 1].age), "the older, the more age");
-ok(plots(1000, 600, 1e9).length <= T.TRACK_PLOTS_MAX, "with a cap");
 const px = 256 / 360 / 1000, scale = 1 / px; /* one pixel between points */
 p = plots(1000, 600, scale);
 const step = p[1].i - p[0].i;
-ok(step >= T.TRACK_PLOT_GAP_PX && Math.log2(step) % 1 === 0, "crowded: one in every 2^k: " + step);
-ok(plots(1003, 600, scale).every(x => x.i % step === 0), "and the ones that stay are the same as the trail moves on");
+ok(step >= T.TRACK_PLOT_GAP_PX && step <= 2 * T.TRACK_PLOT_GAP_PX && p.every((x, k) => !k || x.i - p[k - 1].i === step), "crowded: evenly, one every few pixels: " + step);
+/* Played frame by frame, a plot comes in at the head and leaves at the tail, and never blinks in between */
+const blinks = (t, span, sc, stepMs) => {
+  let prev = null, n = 0;
+  for (let at = t.start; at <= t.end + span; at += stepMs) {
+    const now = new Set(T.trackTrailPlots(t, at, span, sc).map(x => x.i));
+    if (prev) {
+      for (const i of prev) if (t.t[i] > at - span && !now.has(i)) n++;
+      for (const i of now) if (t.t[i] <= at - stepMs && !prev.has(i)) n++;
+    }
+    prev = now;
+  }
+  return n;
+};
+/* a stop, a slow climb and a fast descent, again and again: what made them blink */
+const pace = Array.from({ length: 4000 }, (_, i) => [0, 0.3, 1, 9, 2][Math.floor(i / 97) % 5]);
+let run = 0;
+const uneven = T.buildTrackTimeline([line(...pace.map(d => (run += d) / 1000))], pace.map((_, i) => iso(i)));
+for (const k of [0.1, 0.5, 1, 4]) eq(blinks(uneven, 300000, scale * k, 1000), 0, "no plot blinks as it plays, at scale " + k);
+eq(T.trackPlotPoints(uneven, 300000, 2 ** 12 * 0.8), T.trackPlotPoints(uneven, 300000, 2 ** 12 * 1.3), "nor changes while zooming, around the same whole zoom");
+/* The cap is one for the whole track, so it does not make them blink either */
+const dense = T.buildTrackTimeline([line(...Array.from({ length: 9000 }, (_, i) => i / 1000))], Array.from({ length: 9000 }, (_, i) => iso(i)));
+const most = Math.max(...[1000, 4000, 8000].map(s => T.trackTrailPlots(dense, T0 + s * 1000, 3600000, 1e9).length));
+ok(most <= T.TRACK_PLOTS_MAX && most > T.TRACK_PLOTS_MAX / 2 && blinks(dense, 3600000, 1e9, 7000) === 0, "with a cap, and still: " + most);
 eq(plots(-5, 60, scale), [], "no trail before the start");
 eq(T.trackTrailPlots(tl, T0 + 1e7, 60000, scale), [], "nor long after the end");
 
