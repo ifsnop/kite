@@ -329,7 +329,7 @@ Los encuadres (autoescalar, península y Baleares, islas Canarias), la retícula
 ![El menú contextual con el submenú «Consultas» abierto, con las entradas Elevación, Parcela catastral, Artículos de Wikipedia en la vista, Ruta desde aquí y Ruta hasta aquí](img/menu-consultas.png)
 *Figura 29. El submenú «Consultas», que se abre al pasar el ratón por encima o con un clic: «Elevación», «Parcela catastral», «Artículos de Wikipedia en la vista», «Ruta desde aquí» y «Ruta hasta aquí», cada una por su cuenta.*
 
-Si el clic derecho cae sobre una capa, el menú antepone «Ir al nodo en el panel» (que despliega el árbol hasta esa fila, la selecciona y la hace parpadear en el mapa para identificarla), «Mostrar atributos» (la ficha KML o la tabla de propiedades de un GeoJSON, la misma que el botón ℹ; un marcador, una forma o una medición sin atributos propios enseñan su ficha básica, apartado 6.5) y, si su tipo admite el diálogo de propiedades, **«Editar propiedades»**, que lo abre directamente —el mismo diálogo, con sus pestañas «Estilos» y «Atributos», que el botón 🎨 o Alt+Intro, sin tener que ir antes al árbol—. Sobre una ruta (también un arco) añade **«Obtener perfil»** (apartado 7.9), o **«Mostrar perfil»** si ya lo tiene; «Obtener» sale deshabilitada —con el motivo al pasar el ratón— si no hay ninguna fuente de elevación elegida o si la ruta es más larga que el límite de Preferencias. Cuando hay varias capas superpuestas exactamente bajo el cursor, estas opciones se convierten en un submenú con una entrada por capa, para elegir sobre cuál de todas se quiere actuar; la del perfil sigue estando aunque bajo la ruta haya una cuadrícula de elevación (por ejemplo, las celdas de su propio perfil), y con varias rutas debajo es un submenú «Perfil de ruta» con una entrada por ruta. Sobre un marcador añade **«Itinerario»**, con **«Desde este marcador»** y **«Hasta este marcador»** (apartado 7.18), que llevan su nombre al diálogo; con varios marcadores debajo son dos submenús, **«Itinerario desde»** e **«Itinerario hasta»**, con una entrada por marcador.
+Si el clic derecho cae sobre una capa, el menú antepone «Ir al nodo en el panel» (que despliega el árbol hasta esa fila, la selecciona y la hace parpadear en el mapa para identificarla), «Mostrar atributos» (la ficha KML o la tabla de propiedades de un GeoJSON, la misma que el botón ℹ; un marcador, una forma o una medición sin atributos propios enseñan su ficha básica, apartado 6.5) y, si su tipo admite el diálogo de propiedades, **«Editar propiedades»**, que lo abre directamente —el mismo diálogo, con sus pestañas «Estilos» y «Atributos», que el botón 🎨 o Alt+Intro, sin tener que ir antes al árbol—. Sobre una ruta (también un arco) añade **«Obtener perfil»** (apartado 7.9), o **«Mostrar perfil»** si ya lo tiene; «Obtener» sale deshabilitada —con el motivo al pasar el ratón— si no hay ninguna fuente de elevación elegida o si la ruta es más larga que el límite de Preferencias. Cuando hay varias capas superpuestas exactamente bajo el cursor, estas opciones se convierten en un submenú con una entrada por capa, para elegir sobre cuál de todas se quiere actuar; la del perfil sigue estando aunque bajo la ruta haya una cuadrícula de elevación (por ejemplo, las celdas de su propio perfil), y con varias rutas debajo es un submenú «Perfil de ruta» con una entrada por ruta. Sobre una línea o una ruta añade **«Poner horas…»** (apartado 7.21). Sobre un marcador añade **«Itinerario»**, con **«Desde este marcador»** y **«Hasta este marcador»** (apartado 7.18), que llevan su nombre al diálogo; con varios marcadores debajo son dos submenús, **«Itinerario desde»** e **«Itinerario hasta»**, con una entrada por marcador.
 
 ![Menú contextual con un submenú, al haber dos zonas superpuestas bajo el cursor](img/menu-contextual-submenu.png)
 *Figura 30. Con «Zona A» y «Zona A (ampliación)» superpuestas en ese punto, «Ir al nodo en el panel» se convierte en un submenú con una entrada por cada una.*
@@ -830,7 +830,7 @@ Un archivo **`.scr` (PREDICT, «screening» versión 2)** describe, para cada az
 
 ### 7.21 Recorrer un track en el tiempo
 
-Un track de GPX, o un recorrido con hora de un KML (`gx:Track`), guarda la hora de cada punto. Si las trae, su fila tiene un botón **⏱** que abre, arriba en el mapa, los controles para recorrerlo. De entrada **se ve el track completo**, como siempre; al pulsar ▶ se dibuja solo lo ya recorrido, con un punto en la posición de ese momento.
+Un track de GPX, o un recorrido con hora de un KML (`gx:Track`), guarda la hora de cada punto. A cualquier otra línea se le pueden poner (más abajo, «Poner horas a una línea»). Si las tiene, su fila lleva un botón **⏱** que abre, arriba en el mapa, los controles para recorrerlo. De entrada **se ve el track completo**, como siempre; al pulsar ▶ se dibuja solo lo ya recorrido, con un punto en la posición de ese momento.
 
 ![Dos tracks recorridos a la vez, cada uno con su estela](img/track-tiempo.png)
 *Figura 74. Dos tracks a la vez, con una estela de 30 minutos: los puntos más antiguos, más tenues.*
@@ -841,7 +841,7 @@ Un track de GPX, o un recorrido con hora de un KML (`gx:Track`), guarda la hora 
 - **Estela.** «Todo el recorrido» dibuja la línea desde el inicio. Con una duración, de 30 segundos a 1 hora, se ven solo los puntos grabados en ese último rato, más pequeños y más tenues cuanto más antiguos. Si el mapa está muy alejado se dibujan menos puntos, para que no se amontonen.
 - **Varios tracks a la vez.** Selecciona varias filas y pulsa ⏱ en una de ellas. Comparten el reloj, del comienzo del primero al final del último, y cada uno va por donde estaba a esa hora, con su nombre al lado. También puedes pulsar ⏱ en otro track con los controles abiertos para añadirlo, y otra vez para quitarlo. El que todavía no ha empezado no se ve, y el que ya ha terminado se queda dibujado sin el punto (con estela, desaparece cuando pasa su duración). Uno que se desmarca en el árbol deja de dibujarse.
 - **Horas que faltan o están mal.** Un punto sin hora, o con una que no encaja con las de sus vecinos, recibe una intermedia según la distancia. Entre dos segmentos del track la posición espera al final del primero.
-- **Revisar las horas.** La lista de puntos de la línea («Ver y editar…», apartado 6.2) tiene en un track una cuarta columna, **Hora**, con la de cada punto tal como viene en el archivo (con una Z al final es UTC). Se puede corregir ahí, escrita como `2026-09-12T07:20:00Z`, o dejar en blanco; una hora que no se entiende se señala con su línea y no se acepta la lista. Si se pega una lista sin esa columna, los puntos que siguen estando conservan su hora.
+- **Revisar las horas.** La lista de puntos de la línea («Ver y editar…», apartado 6.2) tiene en un track una cuarta columna, **Hora**, con la de cada punto tal como viene en el archivo (con una Z al final es UTC). Se puede corregir ahí, escrita como `2026-09-12T07:20:00Z`, o dejar en blanco; sin la Z es la hora de este equipo, y se guarda en UTC; una hora que no se entiende se señala con su línea y no se acepta la lista. Si se pega una lista sin esa columna, los puntos que siguen estando conservan su hora.
 
 ![La lista de puntos de un track, con la hora de cada uno en la última columna](img/track-puntos-hora.png)
 *Figura 75. La lista de puntos de un track, con la columna de la hora.*
@@ -851,6 +851,20 @@ Un track de GPX, o un recorrido con hora de un KML (`gx:Track`), guarda la hora 
 - **Si a un punto le falta la hora**, para recorrer el track se calcula con las de los puntos anterior y siguiente, según la distancia a cada uno. Esa hora calculada no se guarda ni se exporta: el punto sigue sin hora, como en el archivo original. Google Earth puede no recorrer un track con puntos sin hora.
 - **Al cerrar** con la **×** el track queda completo. El recorrido no cambia la capa ni se guarda. En la vista 3D se ve siempre el track completo.
 
+**Poner horas a una línea.** Cualquier línea, dibujada o importada, se convierte en un track con **«Poner horas…»**, en su menú contextual o en su diálogo de propiedades:
+
+![La ventana «Poner horas a» una línea, con la salida, la velocidad y el resultado en hora local y en UTC](img/poner-horas.png)
+*Figura 76. «Poner horas…»: la salida y la velocidad se escriben; la duración y la llegada salen solas.*
+
+1. Escribe la **salida**: la fecha y la hora de este equipo. La ventana dice cuál es su zona horaria, y enseña al lado cómo se guardan, en UTC.
+2. Elige con qué se calcula: una **velocidad constante** (en kt, km/h, mph o m/s) o la **hora de llegada**.
+3. Pulsa «Aceptar». Cada punto recibe la hora que le toca por su distancia, y aparece ⏱ en la fila.
+
+- **Son horas calculadas, no medidas**: suponen que se va siempre a la misma velocidad. Al exportar a KML no se distinguen de las que graba un GPS.
+- **Una línea que ya tiene horas** las cambia todas por las nuevas; la ventana lo avisa. «Quitar horas», en la misma ventana, la deja sin ninguna. Las dos cosas se pueden deshacer.
+- **Sobre una ruta de medición** se crea una línea nueva, «Track 1», con los mismos puntos; la medición se queda como está.
+- **Punto a punto.** Para horas distintas en cada punto (paradas, tramos a otra velocidad), abre «Ver y editar…» y añade a cada línea una cuarta columna con la hora, o pega la lista desde una hoja de cálculo. Un punto sin hora recibe una intermedia al recorrerlo.
+
 ## 8. Atajos de teclado
 
 La misma información está disponible en cualquier momento con la tecla `?` o el botón de ayuda de la cabecera, organizada en pestañas («Navegación», «Actuar», «Visor», «Dibujar y editar») para no tener que scrollear una única tabla larga. Se cierra con la **×** de arriba a la derecha, con Escape o con la misma tecla `?`.
@@ -858,7 +872,7 @@ La misma información está disponible en cualquier momento con la tecla `?` o e
 Esa × es la norma de **todas** las ventanas de la aplicación: arriba a la derecha de la barra del título, siempre en el mismo sitio y con el mismo aspecto, y **equivale al botón «Cancelar»** de la ventana o, si no tiene, a «Cerrar» (con «Escape» pasa lo mismo). En las ventanas cuyo único botón sería «Cerrar» (la chuleta, los cálculos geodésicos y el perfil de una ruta) es además lo único: en vez de un pie con un solo botón, la × en la barra del título, que se ve siempre, y ese espacio para el contenido. Las demás conservan su pie con «Cancelar», «Aceptar», etc.
 
 ![Chuleta de atajos de teclado completa](img/atajos.png)
-*Figura 76. Chuleta de atajos de teclado (tecla `?`), pestaña «Navegación». Las otras tres son «Actuar», «Visor» y «Dibujar y editar».*
+*Figura 77. Chuleta de atajos de teclado (tecla `?`), pestaña «Navegación». Las otras tres son «Actuar», «Visor» y «Dibujar y editar».*
 
 **Moverse por el árbol**
 

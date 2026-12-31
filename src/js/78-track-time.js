@@ -188,7 +188,20 @@ function alignTrackTimes(oldPts, times, newPts) {
 
 /* ===== Track time: layers and drawing ===== */
 
-const trackPathOf = layer => (layer && typeof layer.getLayers === "function" ? layer.getLayers()[0] : null);
+/* A line drawn here is the layer itself; an imported one comes inside a group */
+const trackPathOf = layer => (layer && typeof layer.getLayers === "function" ? layer.getLayers()[0] : layer);
+
+/* The ⏱ of a row: made with the row, or when its line is given hours */
+function trackTimeButton(li) {
+  const b = document.createElement("button");
+  b.className = "time-btn";
+  b.textContent = "\u23F1\uFE0E";
+  b.title = tr("Recorrer en el tiempo (con varios tracks seleccionados, todos a la vez)");
+  b.setAttribute("aria-label", b.title);
+  b.setAttribute("aria-pressed", "false");
+  b.addEventListener("click", e => { e.preventDefault(); toggleTrackTime(li); });
+  return b;
+}
 
 /* Does this layer get the ⏱ button? Cheap: it is asked for every row built */
 function hasTrackTimes(layer) {
@@ -215,7 +228,8 @@ function putTrackTimes(path, was, lists) {
   if (JSON.stringify(was) !== JSON.stringify(lists)) setTrackTimes(path, lists.length === 1 ? lists[0] : lists);
 }
 function setTrackTimes(path, coordTimes) {
-  path.feature = { ...path.feature, properties: { ...path.feature.properties, coordTimes } };
+  const { feature } = path; /* a line drawn here has none */
+  path.feature = { type: "Feature", ...feature, properties: { ...(feature && feature.properties), coordTimes } };
 }
 
 /* { items: [{ li, path, latlngs, times, tl }], t, start, end, playing, complete } while the bar is open */

@@ -1309,6 +1309,7 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
     $id("pg-points-row").classList.toggle("dim", !!pointsWhy);
     $id("pg-points").disabled = !!pointsWhy;
     $id("pg-points").title = pointsWhy;
+    $id("pg-hours-row").hidden = !(single && trackLineOf(styleTargets[0]));
     /* La edición interactiva de vértices (arrastrar/borrar/seleccionar
        en el mapa) la activa justamente ESTE diálogo: se enciende al
        final de la función (`syncVertexOwnerForDialog`, en
@@ -1349,7 +1350,7 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
        ruta terminada). «Mostrar perfil» si ya lo tiene (sin red); si no,
        «Obtener perfil», deshabilitado con el motivo en el title.     */
     const route = single && !isNew && styleTargets[0]._measure.type === "route";
-    $id("ms-profile-row").hidden = !route;
+    $id("ms-profile-row").hidden = $id("ms-hours-row").hidden = !route;
     if (route) {
       const item = routeProfileCtxItem(styleTargets[0]);
       const why = item.disabled();

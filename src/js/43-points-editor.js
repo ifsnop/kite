@@ -60,7 +60,8 @@ function pointsToText(rings, hours = null) {
    `known` (a Set) says that the list has a column of hours and which ones the
    file already had: `times` then holds the hour of each point, null for none.
    Those are taken as they are, whatever their form; a new one has to be ISO
-   («12/09/2026» is December to a browser). null: a fourth field is ignored. */
+   («12/09/2026» is December to a browser), and without a zone it is the browser's
+   own time, kept in UTC. null: a fourth field is ignored.                   */
 function textToPoints(text, known = null) {
   const rings = [], errors = [], times = [];
   let current = null, currentTimes = null;
@@ -102,6 +103,7 @@ function textToPoints(text, known = null) {
         errors.push({ line: i + 1, text: raw, why: tr("hora no válida; se escribe como 2026-09-12T07:20:00Z") });
         return;
       }
+      time = trackHourToUtc(time);
     }
     if (!current) { current = []; currentTimes = []; }
     current.push(pos);
@@ -815,7 +817,10 @@ function restoreVertexSnapshot(snap) {
        una sola llamada basta, sin el doble setLatLngs de antes.        */
     const coords = snap.nested || snap.rings.length > 1 ? snap.rings : snap.rings[0];
     const restored = setPathLayerClosed(snap.li, layer, snap.closed, coords);
-    if (snap.times && restored.feature && restored.feature.properties.coordTimes !== snap.times) setTrackTimes(restored, snap.times);
+    if (restored.feature?.properties?.coordTimes !== snap.times) {
+      if (snap.times) setTrackTimes(restored, snap.times); else removeTrackTimes(restored);
+      trackTimesChanged(snap.li);
+    }
     invalidateGeo(snap.li);
   } else if (snap.kind === "route") {
     const m = snap.li._measure;
@@ -2266,9 +2271,12 @@ function closePointsDialog() {
 
 /* Parte común de rellenar el textarea/contador/título y mostrar el
    diálogo, compartida entre un polígono/línea y una medición.        */
-function openPointsDialogCommon(li, rings, { showRingsHint, hours = null }) {
+function openPointsDialogCommon(li, rings, { showRingsHint, hours = null, line = false }) {
   pointsText.value = pointsToText(rings, hours);
-  $id("points-time-hint").hidden = !hours;
+  $id("points-time-hint").hidden = !line;
+  $id("points-time-hint").textContent = hours
+    ? tr("La última columna es la hora de cada punto, tal como está guardada (con una Z al final es UTC). Se puede corregir, y dejar en blanco si no se conoce. Una que se escriba sin la Z es la hora de este equipo ({zone}) y se guarda en UTC.", { zone: trackZoneName() })
+    : tr("Se puede añadir una cuarta columna con la hora de cada punto, como 2026-09-12T07:20:00. Es la hora de este equipo ({zone}) y se guarda en UTC; con una Z al final, ya es UTC.", { zone: trackZoneName() });
   pointsText.classList.remove("bad");
   pointsError.hidden = true;
   const total = rings.reduce((n, r) => n + r.length, 0);
@@ -2339,6 +2347,19 @@ pointsText.addEventListener("input", () => {
   pointsAltTimer = setTimeout(syncPointsAltNote, 300);
 });
 
+/* The list as it is written, with its hours. A line that had none takes them only
+   if the fourth column has some date with its hour: a list pasted from elsewhere
+   may bring anything there (a speed, a name), and that was always ignored. */
+function readPointsList() {
+  const { hours, line } = pointsTarget;
+  if (hours) return textToPoints(pointsText.value, new Set(hours.flat()));
+  if (line) {
+    const read = textToPoints(pointsText.value, new Set());
+    if (read.times.flat().some(t => t && t.includes("T"))) return read;
+  }
+  return textToPoints(pointsText.value);
+}
+
 function openPointsDialogForPath(li) {
   const path = solePath(li);
   if (!path) return;
@@ -2351,7 +2372,8 @@ function openPointsDialogForPath(li) {
   const extrude = !!(path.feature && path.feature.kiteExt === true);
   /* The hours of a track, one list per line, or null (78-track-time.js) */
   const hours = path instanceof L.Polygon ? null : trackTimeLists(path.feature?.properties?.coordTimes, rings);
-  pointsTarget = { li, path, nested, altMode, extrude, hours };
+  const line = !(path instanceof L.Polygon);
+  pointsTarget = { li, path, nested, altMode, extrude, hours, line };
   /* Las dos formas de editar la misma geometría no pueden convivir: si
      ya había manejadores interactivos para este nodo, se retiran aquí
      (mismo motivo que el comentario en syncVertexOwnerForDialog).
@@ -2359,7 +2381,7 @@ function openPointsDialogForPath(li) {
      aunque el diálogo de estilos siga mostrando el mismo nodo;
      closePointsDialog los restaura al cerrar.                        */
   if (vertexOwner && vertexOwner.kind === "polygon" && vertexOwner.li === li) teardownVertexOwner();
-  openPointsDialogCommon(li, rings, { showRingsHint: true, hours });
+  openPointsDialogCommon(li, rings, { showRingsHint: true, hours, line });
   /* Solo un polígono: una línea o una ruta no encierran nada que pueda
      tapar la visual. Va tras el común, que ya muestra el diálogo.     */
   pointsAltRow.hidden = pointsExtrudeRow.hidden = pointsSetAltRow.hidden = !(path instanceof L.Polygon);
@@ -2396,7 +2418,7 @@ $id("ms-points").addEventListener("click", () => {
 $id("points-cancel").addEventListener("click", closePointsDialog);
 $id("points-accept").addEventListener("click", () => {
   if (!pointsTarget) return closePointsDialog();
-  const { rings, errors, times } = textToPoints(pointsText.value, pointsTarget.hours && new Set(pointsTarget.hours.flat()));
+  const { rings, errors, times } = readPointsList();
   const bad = msg => {
     /* No se cierra con la lista rota: mismo criterio que las
        coordenadas del diálogo de estilos.                            */
@@ -2477,7 +2499,7 @@ $id("points-accept").addEventListener("click", () => {
   pushUndo(tr("editar puntos"));
   /* The hours written in the list; if it was pasted without that column, each
      point that is still there keeps its own.                              */
-  if (pointsTarget.hours && times.flat().some(Boolean)) putTrackTimes(path, pointsTarget.hours, times);
+  if (times.flat().some(Boolean)) putTrackTimes(path, pointsTarget.hours, times);
   else keepTrackTimes(path, rings);
   path.setLatLngs(nested || rings.length > 1 ? rings : rings[0]);
   /* Un Feature NUEVO, nunca el mismo con otra clave: la ficha de la capa se
@@ -2490,8 +2512,7 @@ $id("points-accept").addEventListener("click", () => {
     path.feature = { ...rest, ...(modeChanged ? { kiteAlt: pointsAltSel.value } : {}),
       ...(closed && pointsExtrude.checked ? { kiteExt: true } : {}) };
   }
-  invalidateGeo(li);   /* la geometría cambió: la caché serializada ya no vale */
-  scheduleSave();
+  trackTimesChanged(li); /* the geometry changed: the cached serialization no longer holds, and it saves */
   closePointsDialog();
   /* El diálogo de estilos sigue abierto detrás y muestra medidas ya
      obsoletas: se recalculan con la geometría nueva.                 */

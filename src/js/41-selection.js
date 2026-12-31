@@ -173,11 +173,12 @@ function nodeLayer(li) {
    <ExtendedData> sí tienen `.feature.properties`, y entonces una capa de
    KML tiene tabla de atributos igual que una de GeoJSON (la <description>
    sigue mandando en la ficha: baseInfoHtml).                          */
+/* The hours of a line are not an attribute to show on their own: with nothing else, it keeps its basic card */
+const ownProperties = props => (props && typeof props === "object" && Object.keys(props).some(k => k !== "coordTimes") ? props : null);
 function layerProperties(layer) {
   if (!layer || typeof layer.getLayers !== "function") return null;
   const sub = layer.getLayers()[0];
-  const props = sub && sub.feature && sub.feature.properties;
-  return (props && typeof props === "object" && Object.keys(props).length) ? props : null;
+  return ownProperties(sub && sub.feature && sub.feature.properties);
 }
 /* Lo mismo para un registro pendiente. Si su capa aún no existe (ver
    defineLazyLayer), las properties salen de su GeoJSON, que es de donde
@@ -186,8 +187,7 @@ function layerProperties(layer) {
 function recProperties(rec) {
   if (!recLayerPending(rec)) return layerProperties(rec._layer);
   const first = rec.geo && rec.geo.features && rec.geo.features[0];
-  const props = first && first.properties;
-  return (props && typeof props === "object" && Object.keys(props).length) ? props : null;
+  return ownProperties(first && first.properties);
 }
 
 /* null/undefined se muestran vacíos; objetos/arrays anidados, como JSON;

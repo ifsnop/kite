@@ -116,7 +116,7 @@ const ctxSrc = between("const CTX_MENU_ITEMS = [", "const ctxMenuEl")
   + fn("goToNodeAndBlink") + fn("showLayerInfoAndBlink") + fn("editPropertiesAndBlink")
   + constDecl("STYLE_EDITABLE_KINDS")
   /* aquí ninguna capa es una ruta: el ítem del perfil no llega a pedirse */
-  + constDecl("isRouteLi")
+  + constDecl("isRouteLi") + constDecl("hoursCtxItem")
   + fn("layerCtxItems") + fn("ctxItemsFor");
 global.infoHtmlFor = li => li._info || null; /* stub: evita depender de DOM/Leaflet */
 /* Se stubea lo que NO se está probando —highlightNode, showLayerInfo,
@@ -129,6 +129,10 @@ global.infoHtmlFor = li => li._info || null; /* stub: evita depender de DOM/Leaf
    elegido.                                                            */
 /* These loose objects are never a single marker: no «Itinerario» entry (69-routing.js) */
 global.soleMarker = () => null;
+/* «Poner horas…» (79-track-hours.js): only for the ones marked as a line here */
+global.canPutHours = li => !!li._line;
+global.hoursCalls = [];
+global.openHoursDialog = li => { global.hoursCalls.push(li); };
 global.highlightCalls = [];
 global.showInfoCalls = [];
 global.editCalls = [];
@@ -146,6 +150,19 @@ const { CTX_MENU_ITEMS, ctxItemsFor } = api;
 
 // 0 hits: el menú genérico del mapa, sin cambios
 ok(ctxItemsFor([]) === CTX_MENU_ITEMS, "sin capas bajo el cursor: se usa CTX_MENU_ITEMS tal cual");
+
+// «Poner horas…»: only over lines; one, directly; several, one entry each by name
+{
+  const a = { _name: "A", _line: true }, b = { _name: "B", _line: true }, z = { _name: "Zona" };
+  const hours = hits => ctxItemsFor(hits).filter(i => i.label === "Poner horas…");
+  ok(hours([z]).length === 0 && hours([a]).length === 1 && !hours([a])[0].items, "offered over a line and not over anything else");
+  hours([z, b])[0].action();
+  ok(global.hoursCalls.length === 1 && global.hoursCalls[0] === b, "a line under other layers: directly for that line");
+  const many = hours([a, z, b]);
+  ok(many.length === 1 && many[0].items.map(i => i.label).join() === "A,B", "several lines: a submenu by name");
+  many[0].items[0].action();
+  ok(global.hoursCalls[1] === a, "and each entry is about its line");
+}
 
 // 1 hit: ítems directos de esa capa, sin submenú
 const liSolo = { _name: "Parcela A", _info: null };

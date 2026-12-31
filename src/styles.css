@@ -1167,6 +1167,14 @@
   #range-dialog .dlg-row input[type="text"] { flex: none; width: 190px; }
   #range-dialog .dlg-row > select { max-width: 200px; }
   #range-dialog .dlg-row > label { flex: 1 1 auto; min-width: 0; }
+  /* «Poner horas…» (79-track-hours.js): the same layout */
+  #hours-dialog .dlg-box { width: min(92vw, 28rem); }
+  #hours-dialog .dlg-row > label { flex: 1 1 auto; min-width: 0; }
+  #hours-dialog .dlg-row input[type="number"] { width: 90px; }
+  #hours-dialog input[type="datetime-local"] {
+    font: inherit; padding: 3px 6px; color: var(--text); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 5px;
+  }
   /* La unidad (NM, km…) y el grado van tras el campo, con ancho fijo para
      que los campos queden alineados en todas las filas.                 */
   #range-dialog .rg-unit, #range-dialog .rg-deg { flex: none; width: 2.4em; color: var(--muted); }
