@@ -327,6 +327,12 @@
       "version": "3.4.0",
       "build": "202612240103"
     },
+    "poner-horas.png": {
+      "sha256": "edc0bb50e90c781e46eb50c9c14a890f543e2c17279a1c7e052359cd94676d88",
+      "section": "7.21",
+      "version": "3.4.0",
+      "build": "202612311107"
+    },
     "propiedades-ajustes.png": {
       "sha256": "38e6f3585035e989fb406e7b7c9084225db18d79f80b4fe4f23f9306a2a12c45",
       "section": "2.1",

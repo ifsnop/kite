@@ -14,7 +14,7 @@ const constsSrc = between("const POINTS_HEADER", "/* Anillos de una capa");
    se extraen tal cual, con el mismo valor de partida "dec" que trae el
    archivo real, para que estas pruebas sigan viendo el formato decimal
    de siempre salvo que se pruebe explícitamente el modo GMS.          */
-const src = clampSrc + constsSrc + constDecl("TRACK_ISO_RE") + constDecl("trackIso") + constDecl("trackMs") + "\n" + 'let coordFormat = "dec";\n' +
+const src = clampSrc + constsSrc + constDecl("TRACK_ISO_RE") + constDecl("trackIso") + constDecl("trackMs") + constDecl("trackUtc") + constDecl("trackHourToUtc") + "\n" + 'let coordFormat = "dec";\n' +
   [fn("dmsParts"), fn("formatCoord"), fn("parseCoordRaw"), fn("parseCoord"), fn("pointsToText"), fn("textToPoints")].join("\n");
 const api = new Function(src +
   "\nreturn {pointsToText, textToPoints, POINTS_HEADER, setCoordFormat: v => { coordFormat = v; }};")();
@@ -91,6 +91,8 @@ ok(api.textToPoints("").rings.length === 0, "texto vacío no da ningún anillo")
   ok(r.errors.length === 0 && JSON.stringify(r.times) === JSON.stringify([T]), "and back: " + JSON.stringify(r.times));
   r = api.textToPoints("40\t-3\t0\t2026-09-12 08:00:00Z\n\n41\t-3\t0\n42\t-3\t0\t2026", known);
   ok(JSON.stringify(r.times) === JSON.stringify([["2026-09-12T08:00:00Z"], [null, "2026"]]), "one list per line; a spreadsheet's space becomes a T: " + JSON.stringify(r.times));
+  r = api.textToPoints("40\t-3\t0\t2026-09-12T07:00:00\n41\t-3\t0\t2026-09-12 07:00", new Set(["2026-09-12T07:00:00"]));
+  ok(r.times[0][0] === "2026-09-12T07:00:00" && r.times[0][1] === new Date("2026-09-12T07:00:00").toISOString().replace(".000", ""), "a new one without a zone is this computer's and is kept in UTC; the file's own is left as it is: " + JSON.stringify(r.times));
   for (const t of ["12/09/2026 07:00", "2026-13-40T07:00:00Z", "pronto"]) {
     r = api.textToPoints("40\t-3\t0\n41\t-3\t0\t" + t, known);
     ok(r.errors.length === 1 && r.errors[0].line === 2 && /hora/.test(r.errors[0].why), "not an hour, with its line: " + t);

@@ -1,12 +1,15 @@
 ---
-description: GPX and KML tracks played in time (⏱) — user decisions, the shared clock, how the line is hidden and drawn on its own canvas, the trail, and the hours that follow edited points.
+description: GPX and KML tracks played in time (⏱) — user decisions, the shared clock, how the line is hidden and drawn on its own canvas, the trail, the hours that follow edited points, and «Poner horas…» for any line.
 paths:
   - "src/js/78-track-time.js"
+  - "src/js/79-track-hours.js"
   - "src/js/36-gpx-import.js"
   - "tests/tracktime.js"
+  - "tests/trackhours.js"
   - "tests/trackfiles.js"
   - "tests/fixtures/tracks/**"
   - "tests/browser/track-time.mjs"
+  - "tests/browser/track-hours.mjs"
 ---
 
 ## Tracks in time (`78-track-time.js`)
@@ -65,3 +68,33 @@ hour in the list of points, to check the hours of the imported file.
   that edits a path (map editing and the list): a moved point keeps its hour, a
   new one gets `null`. Always a new Feature. Cancel brings the list back from the
   snapshot (`times`).
+
+## Hours for any line («Poner horas…», `79-track-hours.js`)
+
+Asked for by the user (2026-12-31): how to make a track with hours from the
+interface. **Decided**: no new tree category nor drawing tool; a line gets hours
+from its context menu or its properties. **Hours are typed in the time zone of the
+BROWSER, the window says which one, and they are stored in UTC** (user's decision;
+the same holds for an hour written without a zone in the list of points,
+`trackHourToUtc`). What a file brought is never converted.
+
+- A start, plus a constant speed or an arrival; hours are shared out by distance
+  (`map.distance`, the length the properties show). The jump between two lines of a
+  track takes no time. The speed starts EMPTY: a made-up one would be accepted
+  without looking.
+- **They are calculated, not recorded**, and the window says so: once stored nothing
+  tells them apart.
+- A **measured route** has nowhere to keep hours (`_measure`): a new line «Track N»
+  in «Polígonos» gets its points and colour, and the route is not touched.
+- A line drawn here is the layer itself, with no `feature` and no group around it:
+  `trackPathOf` and `setTrackTimes` allow for both.
+- **`trackTimesChanged(li)` after ANY change of hours outside an undo**: it adds or
+  removes the ⏱ of the row (made with the row, `trackTimeButton`), drops the cached
+  geometry and saves.
+- Cancel in the properties undoes the hours put from there, like the list of points
+  (`restoreVertexSnapshot`).
+- In the list of a line WITHOUT hours, a fourth column counts as hours only if some
+  value has a date with its hour (`readPointsList`): «1200» is a valid year for
+  `TRACK_ISO_RE`, and lists from elsewhere bring speeds or names there.
+- `coordTimes` alone is not an attribute to show (`ownProperties`,
+  `41-selection.js`): such a line keeps its basic card.

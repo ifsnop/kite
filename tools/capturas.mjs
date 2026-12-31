@@ -1483,6 +1483,25 @@ scenario("track-tiempo.png", "7.21", async out => {
   await ctx.close();
 }, ["track-puntos-hora.png"]);
 
+scenario("poner-horas.png", "7.21", async out => {
+  const { ctx, page } = await openApp({ timezoneId: "Europe/Madrid" });
+  await drop(page, "travesia.kml", `<kml xmlns="http://www.opengis.net/kml/2.2"><Placemark><name>Travesía</name><LineString><coordinates>-3.905,40.742 -3.893,40.751 -3.888,40.760 -3.869,40.768</coordinates></LineString></Placemark></kml>`);
+  await page.evaluate(async () => {
+    const rows = () => [...document.querySelectorAll("#tree li")];
+    for (const li of rows()) await ensureMaterialized(li);
+    setMeasureUnit("km");
+    openHoursDialog(rows().find(x => trackLineOf(x)));
+    for (const [id, v] of [["th-start", "2026-09-12T09:00:00"], ["th-speed", "4"]]) {
+      const el = document.getElementById(id);
+      el.value = v; el.dispatchEvent(new Event("input"));
+    }
+    document.getElementById("th-speed").focus();
+  });
+  /* Without `stamps`: these dates come from the ones typed above, and have to add up */
+  await page.locator("#hours-dialog .dlg-box").screenshot({ path: out });
+  await ctx.close();
+});
+
 /* ===== Lanzador ===== */
 const wanted = SCENARIOS.filter(s => !ONLY.length || ONLY.includes(s.file.replace(/\.png$/, "")));
 if (args.includes("--lista")) {

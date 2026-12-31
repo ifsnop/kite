@@ -382,7 +382,7 @@ const DIALOG_DOC = {
   "desc-dialog": "Mostrar atributos", "icon-picker": "Cambiar…", "mobile-notice": "Mejor desde un ordenador",
   "kml-tags-picker": "Etiquetas en los nombres", "kml-dup-picker": "Marcadores duplicados",
   "geojson-name-picker": "Elegir nombre", "geocalc-dialog": "Cálculos geodésicos", "route-dialog": "Calcular itinerario", "profile-dialog": "Obtener perfil", "scr-az-dialog": "Horizonte por azimut", "scr-rad-dialog": "Línea de vista",
-  "points-dialog": "Ver y editar…", "log-dialog": "Registro de avisos", "url-dialog": "Añadir desde una dirección", "range-dialog": "Anillos de alcance", "attr-dialog": "Tabla de atributos", "attrstyle-dialog": "Estilo por atributo",
+  "points-dialog": "Ver y editar…", "log-dialog": "Registro de avisos", "url-dialog": "Añadir desde una dirección", "range-dialog": "Anillos de alcance", "hours-dialog": "Poner horas", "attr-dialog": "Tabla de atributos", "attrstyle-dialog": "Estilo por atributo",
   "restore-confirm": "Borrar todos los datos", "delete-confirm": "Borrar capas", "sh-creds": "credencial", "user-base": "Nueva capa base", "user-base-delete": "Eliminar capa base", "whats-new": "No volver a mostrar hasta la próxima versión"
 };
 const dialogIds = html => [...html.matchAll(/<div id="([a-z0-9-]+)" class="(?:dlg-overlay|dlg-float)"/g)].map(m => m[1]);

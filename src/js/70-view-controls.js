@@ -937,6 +937,7 @@ function layerCtxItems(li) {
      o, si ya lo tiene, «Mostrar»; el motivo de no poder obtenerlo va en
      el ítem deshabilitado (sin fuentes, demasiado larga).            */
   if (isRouteLi(li)) items.push(routeProfileCtxItem(li));
+  if (canPutHours(li)) items.push(hoursCtxItem(li));
   /* A marker can be an end of an itinerary, with its own name (69-routing.js) */
   if (soleMarker(li)) items.push(markerRouteCtxItem(li));
   return items;
@@ -989,6 +990,9 @@ function ctxItemsFor(hits) {
       items: routes.map(li => ({ ...routeProfileCtxItem(li), label: li._name }))
     });
   }
+  const lines = hits.filter(canPutHours);
+  if (lines.length === 1) items.push(hoursCtxItem(lines[0]));
+  else if (lines.length > 1) items.push({ ...hoursCtxItem(lines[0]), items: lines.map(li => ({ ...hoursCtxItem(li), label: li._name })) });
   /* Several markers under the cursor: one submenu per end, by name */
   const markers = hits.filter(li => soleMarker(li));
   if (markers.length === 1) items.push(markerRouteCtxItem(markers[0]));

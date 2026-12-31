@@ -1250,6 +1250,14 @@
   #range-dialog .dlg-row input[type="text"] { flex: none; width: 190px; }
   #range-dialog .dlg-row > select { max-width: 200px; }
   #range-dialog .dlg-row > label { flex: 1 1 auto; min-width: 0; }
+  /* «Poner horas…» (79-track-hours.js): the same layout */
+  #hours-dialog .dlg-box { width: min(92vw, 28rem); }
+  #hours-dialog .dlg-row > label { flex: 1 1 auto; min-width: 0; }
+  #hours-dialog .dlg-row input[type="number"] { width: 90px; }
+  #hours-dialog input[type="datetime-local"] {
+    font: inherit; padding: 3px 6px; color: var(--text); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 5px;
+  }
   /* La unidad (NM, km…) y el grado van tras el campo, con ancho fijo para
      que los campos queden alineados en todas las filas.                 */
   #range-dialog .rg-unit, #range-dialog .rg-deg { flex: none; width: 2.4em; color: var(--muted); }
@@ -2410,6 +2418,9 @@
       <div class="dlg-row" id="pg-points-row" hidden><span>Puntos</span>
         <button class="btn" id="pg-points">Ver y editar&#8230;</button>
       </div>
+      <div class="dlg-row" id="pg-hours-row" hidden><span>Horas</span>
+        <button class="btn" id="pg-hours">Poner horas&#8230;</button>
+      </div>
     </div>
     <!-- Medición (ruta o círculo). El relleno solo aplica al círculo:
          una ruta no encierra ninguna superficie. Los valores son de
@@ -2432,6 +2443,9 @@
       </div>
       <div class="dlg-row" id="ms-points-row"><span>Puntos</span>
         <button class="btn" id="ms-points">Ver y editar&#8230;</button>
+      </div>
+      <div class="dlg-row" id="ms-hours-row" hidden><span>Horas</span>
+        <button class="btn" id="ms-hours">Poner horas&#8230;</button>
       </div>
       <!-- Solo con UNA ruta (no círculo); el motivo de estar deshabilitado
            va en el title (sin MDS elegido, o ruta más larga que el límite) -->
@@ -3086,7 +3100,7 @@
       separadas por tabulador. Se puede copiar y pegar directamente en una hoja de c&#225;lculo.
       Al pegar tambi&#233;n se admiten comas o espacios como separador.</p>
     <p class="dlg-hint" id="points-rings" hidden></p>
-    <p class="dlg-hint" id="points-time-hint" hidden>La &#250;ltima columna es la hora de cada punto, tal como viene en el archivo (con una Z al final es UTC). Se puede corregir, y dejar en blanco si no se conoce.</p>
+    <p class="dlg-hint" id="points-time-hint" hidden></p>
     <div class="dlg-row" id="points-altmode-row" hidden><label for="points-altmode">Modo de altitud</label><select id="points-altmode">
       <option value="abs">Sobre el nivel del mar (AMSL)</option>
       <option value="agl">Sobre el terreno (AGL)</option>
@@ -3187,6 +3201,36 @@
     <div class="dlg-actions">
       <button class="btn" id="rg-cancel">Cancelar</button>
       <button class="btn" id="rg-accept">Aceptar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hours for a line or a measured route (79-track-hours.js) -->
+<div id="hours-dialog" class="dlg-overlay" hidden>
+  <div class="dlg-box">
+    <h2 class="dlg-head"><span class="dlg-title" id="th-title">Poner horas</span><button type="button" class="dlg-close" data-cancel="th-cancel" title="Cancelar" aria-label="Cancelar">&#215;</button></h2>
+    <p class="dlg-hint">Cada punto recibe la hora que le toca por su distancia. Son horas calculadas, no medidas.</p>
+    <p class="dlg-hint" id="th-zone"></p>
+    <div class="dlg-row"><label for="th-start">Salida</label><input type="datetime-local" id="th-start" step="1"></div>
+    <div class="dlg-row"><label for="th-mode">Calcular con</label>
+      <select id="th-mode">
+        <option value="speed">Velocidad constante</option>
+        <option value="arrival">Hora de llegada</option>
+      </select>
+    </div>
+    <div class="dlg-row" id="th-speed-row"><label for="th-speed">Velocidad</label><input type="number" id="th-speed" min="0" step="any">
+      <select id="th-unit" aria-label="Unidad de velocidad"><option value="kt">kt</option><option value="kmh">km/h</option><option value="mph">mph</option><option value="ms">m/s</option></select></div>
+    <div class="dlg-row" id="th-arrival-row" hidden><label for="th-arrival">Llegada</label><input type="datetime-local" id="th-arrival" step="1"></div>
+    <div class="dlg-row"><span>Distancia</span><span class="dlg-note" id="th-dist"></span></div>
+    <div class="dlg-row"><span>Duraci&#243;n</span><span class="dlg-note" id="th-duration"></span></div>
+    <div class="dlg-row"><span id="th-result-label">Llegada</span><span class="dlg-note" id="th-result"></span></div>
+    <div class="dlg-row"><span>En UTC</span><span class="dlg-note" id="th-utc"></span></div>
+    <p class="dlg-hint" id="th-note" hidden></p>
+    <p class="dlg-hint sh-bad" id="th-status" hidden></p>
+    <div class="dlg-actions">
+      <button class="btn" id="th-remove" hidden>Quitar horas</button>
+      <button class="btn" id="th-cancel">Cancelar</button>
+      <button class="btn" id="th-accept">Aceptar</button>
     </div>
   </div>
 </div>
@@ -3746,7 +3790,6 @@ registerLang("en", "English", {
   "Centrar la vista aquí y acercar (zoom {zoom})": "Center the view here and zoom in (zoom {zoom})",
   "Editar propiedades": "Edit properties",
   "Ver información de la capa": "Show layer information",
-  "Recorrer en el tiempo (con varios tracks seleccionados, todos a la vez)": "Play over time (with several tracks selected, all at once)",
   "Subir": "Move up",
   "Bajar": "Move down",
   "Borrar": "Delete",
@@ -3974,6 +4017,8 @@ registerLang("en", "English", {
   "No se pudo guardar la clave de openrouteservice: valdrá hasta cerrar la página.": "The openrouteservice key could not be saved: it will last until the page is closed.",
   "No se pudieron guardar los ajustes: valdrán hasta cerrar la página.": "The settings could not be saved: they will last until the page is closed.",
   "El idioma de la interfaz cambiará al recargar la página (F5).": "The interface language will change when the page is reloaded (F5).",
+  "La última columna es la hora de cada punto, tal como está guardada (con una Z al final es UTC). Se puede corregir, y dejar en blanco si no se conoce. Una que se escriba sin la Z es la hora de este equipo ({zone}) y se guarda en UTC.": "The last column is the time of each point, as it is stored (with a Z at the end it is UTC). It can be corrected, and left blank if it is not known. One typed without the Z is this computer's time ({zone}) and is stored in UTC.",
+  "Se puede añadir una cuarta columna con la hora de cada punto, como 2026-09-12T07:20:00. Es la hora de este equipo ({zone}) y se guarda en UTC; con una Z al final, ya es UTC.": "You can add a fourth column with the time of each point, like 2026-09-12T07:20:00. It is this computer's time ({zone}) and is stored in UTC; with a Z at the end, it is already UTC.",
   "Puntos de «{name}»": "Points of “{name}”",
   "{n} puntos": { one: "{n} point", other: "{n} points" },
   "Esta capa tiene {n} trazos (contorno exterior primero, luego los agujeros). Van separados por una línea en blanco; mantén esa separación.": "This layer has {n} paths (outer outline first, then the holes). They are separated by a blank line; keep that separation.",
@@ -4411,6 +4456,7 @@ registerLang("en", "English", {
   "Al añadir o borrar puntos de un track, los demás conservan su hora.": "When you add or delete points of a track, the others keep their time.",
   "Los recorridos con hora de un KML (los tracks de Google Earth) ya se cargan, y un track con horas se exporta a KML de la misma forma. Si a algún punto le falta la hora, KITE avisa al cargarlo.": "Timed tracks of a KML (the tracks of Google Earth) are now loaded, and a track with times is exported to KML in the same form. If any point lacks its time, KITE says so when loading it.",
   "La lista de puntos de un track enseña la hora de cada uno, tal como viene en el archivo, y se puede corregir.": "The list of points of a track shows the time of each one, just as the file has it, and it can be corrected.",
+  "Cualquier línea o ruta puede tener horas: con «Poner horas…» dices cuándo sale y a qué velocidad va, o cuándo llega, y ya se puede recorrer en el tiempo.": "Any line or route can have times: with “Set times…” you say when it starts and how fast it goes, or when it arrives, and it can then be played in time.",
   "Al señalar una estrella en la vista 3D, un asterisco junto al nombre de la constelación indica que la estrella no forma parte de su dibujo.": "When you point at a star in the 3D view, an asterisk next to the name of the constellation means that the star is not part of its drawing.",
   "En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑).": "In the 3D view you can look up at the sky without being stuck to the ground: at the end of the tilt, keep dragging up (or press Shift + ↑).",
   "Las estrellas de la vista 3D se ven más naturales: cada una con su brillo y su color, y solo las más brillantes con halo.": "The stars of the 3D view look more natural: each with its own brightness and colour, and only the brightest with a halo.",
@@ -4629,6 +4675,7 @@ registerLang("en", "English", {
   /* 77-view3d-dem.js */
   "Terreno 3D: el IGN no respondió a alguna tesela ({why}); se usa el terreno de AWS en esa zona.": "3D terrain: the IGN did not answer for some tile ({why}); the AWS terrain is used in that area.",
   /* 78-track-time.js */
+  "Recorrer en el tiempo (con varios tracks seleccionados, todos a la vez)": "Play over time (with several tracks selected, all at once)",
   "Hora de este equipo. En UTC: {utc}": "Time of this computer. In UTC: {utc}",
   "{n} tracks a la vez": "{n} tracks at once",
   "Track completo": "Whole track",
@@ -4636,6 +4683,26 @@ registerLang("en", "English", {
   "Reproducir": "Play",
   "Sin horas suficientes en sus puntos para recorrerlo en el tiempo: {names}.": "Not enough times in its points to play it over time: {names}.",
   "Todo el recorrido": "The whole path",
+  /* 79-track-hours.js */
+  "Todos los puntos están en el mismo sitio: no hay recorrido que repartir.": "All the points are in the same place: there is no distance to share the time out over.",
+  "Escribe la fecha y la hora de salida.": "Enter the start date and time.",
+  "Escribe la fecha y la hora de llegada.": "Enter the arrival date and time.",
+  "La llegada tiene que ser después de la salida.": "The arrival has to be after the start.",
+  "Escribe una velocidad mayor que 0.": "Enter a speed greater than 0.",
+  "Con esa velocidad el recorrido no dura nada.": "At that speed the journey takes no time.",
+  "Las fechas se salen del calendario admitido (años 1000 a 9998).": "The dates are outside the supported calendar (years 1000 to 9998).",
+  "Poner horas…": "Set times…",
+  "Las horas son las de este equipo: {zone} ({offset}). Se guardan en UTC.": "Times are this computer's: {zone} ({offset}). They are stored in UTC.",
+  "Velocidad media": "Average speed",
+  "Llegada": "Arrival",
+  "Poner horas a «{name}»": "Set times for “{name}”",
+  "Se crea una línea nueva con los puntos de la ruta; la medición se queda como está.": "A new line is created with the points of the route; the measurement stays as it is.",
+  "Esta línea ya tiene horas: al aceptar se sustituyen todas por las calculadas.": "This line already has times: accepting replaces them all with the calculated ones.",
+  "poner horas": "set times",
+  "crear track": "create track",
+  "Track": "Track",
+  "«{name}» ya tiene horas: pulsa ⏱ en su fila para recorrerlo en el tiempo.": "“{name}” now has times: press ⏱ on its row to play it in time.",
+  "quitar horas": "remove times",
   /* index.html */
   "KITE Local — KML Interactive Tree Explorer": "KITE Local — KML Interactive Tree Explorer",
   "KITE Local": "KITE Local",
@@ -4675,6 +4742,7 @@ registerLang("en", "English", {
   "Mostrar el nombre siempre (si no, solo al hacer click)": "Always show the name (otherwise only on click)",
   "Puntos": "Points",
   "Ver y editar…": "View and edit…",
+  "Horas": "Times",
   "Ancho del trazo": "Line width",
   "Color del trazo": "Line color",
   "Mostrar las etiquetas de distancia y rumbo": "Show the distance and bearing labels",
@@ -4922,7 +4990,6 @@ registerLang("en", "English", {
   "Distancia al horizonte": "Distance to the horizon",
   "Azimut": "Azimuth",
   "Puntos de la capa": "Points of the layer",
-  "La última columna es la hora de cada punto, tal como viene en el archivo (con una Z al final es UTC). Se puede corregir, y dejar en blanco si no se conoce.": "The last column is the time of each point, just as the file has it (with a Z at the end it is UTC). It can be corrected, and left blank if it is not known.",
   "Modo de altitud": "Altitude mode",
   "Sobre el nivel del mar (AMSL)": "Above sea level (AMSL)",
   "Sobre el terreno (AGL)": "Above ground (AGL)",
@@ -4944,6 +5011,17 @@ registerLang("en", "English", {
   "Azimut final": "End azimuth",
   "Radio exterior": "Outer radius",
   "Radio interior": "Inner radius",
+  "Poner horas": "Set times",
+  "Cada punto recibe la hora que le toca por su distancia. Son horas calculadas, no medidas.": "Each point gets the time that its distance along the line gives it. These times are calculated, not recorded.",
+  "Salida": "Start",
+  "Calcular con": "Calculate from",
+  "Velocidad constante": "Constant speed",
+  "Hora de llegada": "Arrival time",
+  "kt": "kt",
+  "km/h": "km/h",
+  "mph": "mph",
+  "En UTC": "In UTC",
+  "Quitar horas": "Remove times",
   "Tabla de atributos": "Attribute table",
   "Exportar CSV": "Export CSV",
   "Estilo por atributo…": "Style by attribute…",
@@ -5028,6 +5106,7 @@ registerLang("en", "English", {
   "Lectura bajo el cursor": "Reading under the cursor",
   "Altitud de todos los puntos, en metros": "Altitude of all the points, in metres",
   "Lista de puntos de la capa": "List of the layer's points",
+  "Unidad de velocidad": "Speed unit",
   "Filtrar filas": "Filter rows",
   "Buscar un lugar o unas coordenadas…": "Search for a place or coordinates…",
   "Nombre de carpeta": "Folder name",
@@ -6510,7 +6589,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202612311107";
+const BUILD = "202612311146";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -10093,10 +10172,7 @@ function makeActions(li, sortable, styleable, layer, focusable = styleable, { fi
     btn("\u2139", tr("Ver informaci\u00F3n de la capa"), "info-btn", () => showLayerInfo(li));
     box.lastChild.hidden = !hasInfo(li, layer);
   }
-  if (hasTrackTimes(layer)) {
-    btn("\u23F1\uFE0E", tr("Recorrer en el tiempo (con varios tracks seleccionados, todos a la vez)"), "time-btn", () => toggleTrackTime(li));
-    box.lastChild.setAttribute("aria-pressed", "false");
-  }
+  if (hasTrackTimes(layer)) box.appendChild(trackTimeButton(li));
   for (const x of extra) {
     btn(x.glyph, x.title, x.cls || "", x.fn);
     if (x.mode) box.lastChild.dataset.mode = x.mode; /* el estado del botón, nunca su texto (i18n.md) */
@@ -16300,11 +16376,12 @@ function nodeLayer(li) {
    <ExtendedData> sí tienen `.feature.properties`, y entonces una capa de
    KML tiene tabla de atributos igual que una de GeoJSON (la <description>
    sigue mandando en la ficha: baseInfoHtml).                          */
+/* The hours of a line are not an attribute to show on their own: with nothing else, it keeps its basic card */
+const ownProperties = props => (props && typeof props === "object" && Object.keys(props).some(k => k !== "coordTimes") ? props : null);
 function layerProperties(layer) {
   if (!layer || typeof layer.getLayers !== "function") return null;
   const sub = layer.getLayers()[0];
-  const props = sub && sub.feature && sub.feature.properties;
-  return (props && typeof props === "object" && Object.keys(props).length) ? props : null;
+  return ownProperties(sub && sub.feature && sub.feature.properties);
 }
 /* Lo mismo para un registro pendiente. Si su capa aún no existe (ver
    defineLazyLayer), las properties salen de su GeoJSON, que es de donde
@@ -16313,8 +16390,7 @@ function layerProperties(layer) {
 function recProperties(rec) {
   if (!recLayerPending(rec)) return layerProperties(rec._layer);
   const first = rec.geo && rec.geo.features && rec.geo.features[0];
-  const props = first && first.properties;
-  return (props && typeof props === "object" && Object.keys(props).length) ? props : null;
+  return ownProperties(first && first.properties);
 }
 
 /* null/undefined se muestran vacíos; objetos/arrays anidados, como JSON;
@@ -17025,7 +17101,8 @@ function pointsToText(rings, hours = null) {
    `known` (a Set) says that the list has a column of hours and which ones the
    file already had: `times` then holds the hour of each point, null for none.
    Those are taken as they are, whatever their form; a new one has to be ISO
-   («12/09/2026» is December to a browser). null: a fourth field is ignored. */
+   («12/09/2026» is December to a browser), and without a zone it is the browser's
+   own time, kept in UTC. null: a fourth field is ignored.                   */
 function textToPoints(text, known = null) {
   const rings = [], errors = [], times = [];
   let current = null, currentTimes = null;
@@ -17067,6 +17144,7 @@ function textToPoints(text, known = null) {
         errors.push({ line: i + 1, text: raw, why: tr("hora no válida; se escribe como 2026-09-12T07:20:00Z") });
         return;
       }
+      time = trackHourToUtc(time);
     }
     if (!current) { current = []; currentTimes = []; }
     current.push(pos);
@@ -17780,7 +17858,10 @@ function restoreVertexSnapshot(snap) {
        una sola llamada basta, sin el doble setLatLngs de antes.        */
     const coords = snap.nested || snap.rings.length > 1 ? snap.rings : snap.rings[0];
     const restored = setPathLayerClosed(snap.li, layer, snap.closed, coords);
-    if (snap.times && restored.feature && restored.feature.properties.coordTimes !== snap.times) setTrackTimes(restored, snap.times);
+    if (restored.feature?.properties?.coordTimes !== snap.times) {
+      if (snap.times) setTrackTimes(restored, snap.times); else removeTrackTimes(restored);
+      trackTimesChanged(snap.li);
+    }
     invalidateGeo(snap.li);
   } else if (snap.kind === "route") {
     const m = snap.li._measure;
@@ -19231,9 +19312,12 @@ function closePointsDialog() {
 
 /* Parte común de rellenar el textarea/contador/título y mostrar el
    diálogo, compartida entre un polígono/línea y una medición.        */
-function openPointsDialogCommon(li, rings, { showRingsHint, hours = null }) {
+function openPointsDialogCommon(li, rings, { showRingsHint, hours = null, line = false }) {
   pointsText.value = pointsToText(rings, hours);
-  $id("points-time-hint").hidden = !hours;
+  $id("points-time-hint").hidden = !line;
+  $id("points-time-hint").textContent = hours
+    ? tr("La última columna es la hora de cada punto, tal como está guardada (con una Z al final es UTC). Se puede corregir, y dejar en blanco si no se conoce. Una que se escriba sin la Z es la hora de este equipo ({zone}) y se guarda en UTC.", { zone: trackZoneName() })
+    : tr("Se puede añadir una cuarta columna con la hora de cada punto, como 2026-09-12T07:20:00. Es la hora de este equipo ({zone}) y se guarda en UTC; con una Z al final, ya es UTC.", { zone: trackZoneName() });
   pointsText.classList.remove("bad");
   pointsError.hidden = true;
   const total = rings.reduce((n, r) => n + r.length, 0);
@@ -19304,6 +19388,19 @@ pointsText.addEventListener("input", () => {
   pointsAltTimer = setTimeout(syncPointsAltNote, 300);
 });
 
+/* The list as it is written, with its hours. A line that had none takes them only
+   if the fourth column has some date with its hour: a list pasted from elsewhere
+   may bring anything there (a speed, a name), and that was always ignored. */
+function readPointsList() {
+  const { hours, line } = pointsTarget;
+  if (hours) return textToPoints(pointsText.value, new Set(hours.flat()));
+  if (line) {
+    const read = textToPoints(pointsText.value, new Set());
+    if (read.times.flat().some(t => t && t.includes("T"))) return read;
+  }
+  return textToPoints(pointsText.value);
+}
+
 function openPointsDialogForPath(li) {
   const path = solePath(li);
   if (!path) return;
@@ -19316,7 +19413,8 @@ function openPointsDialogForPath(li) {
   const extrude = !!(path.feature && path.feature.kiteExt === true);
   /* The hours of a track, one list per line, or null (78-track-time.js) */
   const hours = path instanceof L.Polygon ? null : trackTimeLists(path.feature?.properties?.coordTimes, rings);
-  pointsTarget = { li, path, nested, altMode, extrude, hours };
+  const line = !(path instanceof L.Polygon);
+  pointsTarget = { li, path, nested, altMode, extrude, hours, line };
   /* Las dos formas de editar la misma geometría no pueden convivir: si
      ya había manejadores interactivos para este nodo, se retiran aquí
      (mismo motivo que el comentario en syncVertexOwnerForDialog).
@@ -19324,7 +19422,7 @@ function openPointsDialogForPath(li) {
      aunque el diálogo de estilos siga mostrando el mismo nodo;
      closePointsDialog los restaura al cerrar.                        */
   if (vertexOwner && vertexOwner.kind === "polygon" && vertexOwner.li === li) teardownVertexOwner();
-  openPointsDialogCommon(li, rings, { showRingsHint: true, hours });
+  openPointsDialogCommon(li, rings, { showRingsHint: true, hours, line });
   /* Solo un polígono: una línea o una ruta no encierran nada que pueda
      tapar la visual. Va tras el común, que ya muestra el diálogo.     */
   pointsAltRow.hidden = pointsExtrudeRow.hidden = pointsSetAltRow.hidden = !(path instanceof L.Polygon);
@@ -19361,7 +19459,7 @@ $id("ms-points").addEventListener("click", () => {
 $id("points-cancel").addEventListener("click", closePointsDialog);
 $id("points-accept").addEventListener("click", () => {
   if (!pointsTarget) return closePointsDialog();
-  const { rings, errors, times } = textToPoints(pointsText.value, pointsTarget.hours && new Set(pointsTarget.hours.flat()));
+  const { rings, errors, times } = readPointsList();
   const bad = msg => {
     /* No se cierra con la lista rota: mismo criterio que las
        coordenadas del diálogo de estilos.                            */
@@ -19442,7 +19540,7 @@ $id("points-accept").addEventListener("click", () => {
   pushUndo(tr("editar puntos"));
   /* The hours written in the list; if it was pasted without that column, each
      point that is still there keeps its own.                              */
-  if (pointsTarget.hours && times.flat().some(Boolean)) putTrackTimes(path, pointsTarget.hours, times);
+  if (times.flat().some(Boolean)) putTrackTimes(path, pointsTarget.hours, times);
   else keepTrackTimes(path, rings);
   path.setLatLngs(nested || rings.length > 1 ? rings : rings[0]);
   /* Un Feature NUEVO, nunca el mismo con otra clave: la ficha de la capa se
@@ -19455,8 +19553,7 @@ $id("points-accept").addEventListener("click", () => {
     path.feature = { ...rest, ...(modeChanged ? { kiteAlt: pointsAltSel.value } : {}),
       ...(closed && pointsExtrude.checked ? { kiteExt: true } : {}) };
   }
-  invalidateGeo(li);   /* la geometría cambió: la caché serializada ya no vale */
-  scheduleSave();
+  trackTimesChanged(li); /* the geometry changed: the cached serialization no longer holds, and it saves */
   closePointsDialog();
   /* El diálogo de estilos sigue abierto detrás y muestra medidas ya
      obsoletas: se recalculan con la geometría nueva.                 */
@@ -20778,6 +20875,7 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
     $id("pg-points-row").classList.toggle("dim", !!pointsWhy);
     $id("pg-points").disabled = !!pointsWhy;
     $id("pg-points").title = pointsWhy;
+    $id("pg-hours-row").hidden = !(single && trackLineOf(styleTargets[0]));
     /* La edición interactiva de vértices (arrastrar/borrar/seleccionar
        en el mapa) la activa justamente ESTE diálogo: se enciende al
        final de la función (`syncVertexOwnerForDialog`, en
@@ -20818,7 +20916,7 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
        ruta terminada). «Mostrar perfil» si ya lo tiene (sin red); si no,
        «Obtener perfil», deshabilitado con el motivo en el title.     */
     const route = single && !isNew && styleTargets[0]._measure.type === "route";
-    $id("ms-profile-row").hidden = !route;
+    $id("ms-profile-row").hidden = $id("ms-hours-row").hidden = !route;
     if (route) {
       const item = routeProfileCtxItem(styleTargets[0]);
       const why = item.disabled();
@@ -22791,6 +22889,7 @@ document.addEventListener("keydown", e => {
   if (!shortcutsDialog.hidden) { toggleShortcuts(); return; }
   if (!logDialog.hidden) { toggleLog(); return; }
   if (!urlDialog.hidden) { closeUrlDialog(); return; }
+  if (isHoursDialogOpen()) { closeHoursDialog(); return; }
   if (isRangeDialogOpen()) { cancelRangeDialog(); return; }
   /* Picking an end of an itinerary: Escape gives up the pick, not the dialog */
   if (activeTool === "route-from" || activeTool === "route-to") { setTool(null); return; }
@@ -31647,6 +31746,7 @@ const WHATS_NEW = [
     N_("Al añadir o borrar puntos de un track, los demás conservan su hora."),
     N_("Los recorridos con hora de un KML (los tracks de Google Earth) ya se cargan, y un track con horas se exporta a KML de la misma forma. Si a algún punto le falta la hora, KITE avisa al cargarlo."),
     N_("La lista de puntos de un track enseña la hora de cada uno, tal como viene en el archivo, y se puede corregir."),
+    N_("Cualquier línea o ruta puede tener horas: con «Poner horas…» dices cuándo sale y a qué velocidad va, o cuándo llega, y ya se puede recorrer en el tiempo."),
     N_("Al señalar una estrella en la vista 3D, un asterisco junto al nombre de la constelación indica que la estrella no forma parte de su dibujo.")
   ] },
   { version: "3.4.0", items: [
@@ -33156,6 +33256,7 @@ function layerCtxItems(li) {
      o, si ya lo tiene, «Mostrar»; el motivo de no poder obtenerlo va en
      el ítem deshabilitado (sin fuentes, demasiado larga).            */
   if (isRouteLi(li)) items.push(routeProfileCtxItem(li));
+  if (canPutHours(li)) items.push(hoursCtxItem(li));
   /* A marker can be an end of an itinerary, with its own name (69-routing.js) */
   if (soleMarker(li)) items.push(markerRouteCtxItem(li));
   return items;
@@ -33208,6 +33309,9 @@ function ctxItemsFor(hits) {
       items: routes.map(li => ({ ...routeProfileCtxItem(li), label: li._name }))
     });
   }
+  const lines = hits.filter(canPutHours);
+  if (lines.length === 1) items.push(hoursCtxItem(lines[0]));
+  else if (lines.length > 1) items.push({ ...hoursCtxItem(lines[0]), items: lines.map(li => ({ ...hoursCtxItem(li), label: li._name })) });
   /* Several markers under the cursor: one submenu per end, by name */
   const markers = hits.filter(li => soleMarker(li));
   if (markers.length === 1) items.push(markerRouteCtxItem(markers[0]));
@@ -37114,7 +37218,20 @@ function alignTrackTimes(oldPts, times, newPts) {
 
 /* ===== Track time: layers and drawing ===== */
 
-const trackPathOf = layer => (layer && typeof layer.getLayers === "function" ? layer.getLayers()[0] : null);
+/* A line drawn here is the layer itself; an imported one comes inside a group */
+const trackPathOf = layer => (layer && typeof layer.getLayers === "function" ? layer.getLayers()[0] : layer);
+
+/* The ⏱ of a row: made with the row, or when its line is given hours */
+function trackTimeButton(li) {
+  const b = document.createElement("button");
+  b.className = "time-btn";
+  b.textContent = "\u23F1\uFE0E";
+  b.title = tr("Recorrer en el tiempo (con varios tracks seleccionados, todos a la vez)");
+  b.setAttribute("aria-label", b.title);
+  b.setAttribute("aria-pressed", "false");
+  b.addEventListener("click", e => { e.preventDefault(); toggleTrackTime(li); });
+  return b;
+}
 
 /* Does this layer get the ⏱ button? Cheap: it is asked for every row built */
 function hasTrackTimes(layer) {
@@ -37141,7 +37258,8 @@ function putTrackTimes(path, was, lists) {
   if (JSON.stringify(was) !== JSON.stringify(lists)) setTrackTimes(path, lists.length === 1 ? lists[0] : lists);
 }
 function setTrackTimes(path, coordTimes) {
-  path.feature = { ...path.feature, properties: { ...path.feature.properties, coordTimes } };
+  const { feature } = path; /* a line drawn here has none */
+  path.feature = { type: "Feature", ...feature, properties: { ...(feature && feature.properties), coordTimes } };
 }
 
 /* { items: [{ li, path, latlngs, times, tl }], t, start, end, playing, complete } while the bar is open */
@@ -37472,6 +37590,210 @@ function trackTimeEditing(li) {
   trackSlider.max = TRACK_SLIDER_MAX;
   trackSlider.addEventListener("input", () =>
     trackGoTo(trackTime.start + (trackTime.end - trackTime.start) * trackSlider.value / TRACK_SLIDER_MAX));
+}
+/* ================= Hours for a line («Poner horas…») =================
+   Turns any line into a track that can be played in time (78-track-time.js):
+   the user gives when it starts and either a constant speed or when it ends,
+   and each point takes the hour that its distance along the line gives it. A
+   measured route is not touched: it has nowhere to keep hours, so a new line
+   with its points is created.
+
+   Hours are typed in the time zone of the browser, which the dialog names, and
+   stored in UTC. They are worked out, not recorded: the dialog says so.
+
+   See .claude/rules/track-time.md.                                         */
+
+/* ===== Track hours: pure part ===== */
+
+const TRACK_SPEED_UNITS = { kt: 1852 / 3600, kmh: 1 / 3.6, mph: 1609.344 / 3600, ms: 1 }; /* m/s in each */
+const TRACK_SPEED_LABEL = { kt: "kt", kmh: "km/h", mph: "mph", ms: "m/s" };
+const TRACK_HOURS_MIN = Date.UTC(1000, 0, 1), TRACK_HOURS_MAX = Date.UTC(9999, 0, 1); /* four-digit years: TRACK_ISO_RE */
+
+/* An instant as it is stored: UTC, with the milliseconds only if there are any */
+const trackUtc = ms => new Date(ms).toISOString().replace(".000Z", "Z");
+
+/* An hour typed without a zone is the browser's; one with it stays as written */
+const trackHourToUtc = text => (/T[\d:.]+$/.test(text) ? trackUtc(trackMs(text)) : text);
+
+/* Hours of every point, one list per line, shared out by distance. The jump
+   between two lines of the same track is not travelled: the next one starts
+   when the one before ends. null if the line has no length.               */
+function trackHoursByDistance(rings, start, end, dist) {
+  let total = 0;
+  const along = rings.map(ring => ring.map((p, i) => (total += i ? dist(ring[i - 1], p) : 0)));
+  if (!(total > 0)) return null;
+  return along.map(list => list.map(d => trackUtc(Math.round(start + (end - start) * d / total))));
+}
+
+/* What the form asks for → { start, end, speed (m/s) }, or { why } not */
+function trackHoursPlan({ start, mode, speed, unit, arrival }, total) {
+  if (!(total > 0)) return { why: tr("Todos los puntos están en el mismo sitio: no hay recorrido que repartir.") };
+  if (!Number.isFinite(start)) return { why: tr("Escribe la fecha y la hora de salida.") };
+  let end = arrival;
+  if (mode === "arrival") {
+    if (!Number.isFinite(arrival)) return { why: tr("Escribe la fecha y la hora de llegada.") };
+    if (arrival <= start) return { why: tr("La llegada tiene que ser después de la salida.") };
+  } else {
+    if (!(speed > 0) || !Number.isFinite(speed)) return { why: tr("Escribe una velocidad mayor que 0.") };
+    end = Math.round(start + total / (speed * TRACK_SPEED_UNITS[unit]) * 1000);
+    if (end <= start) return { why: tr("Con esa velocidad el recorrido no dura nada.") };
+  }
+  if (start < TRACK_HOURS_MIN || !(end < TRACK_HOURS_MAX)) return { why: tr("Las fechas se salen del calendario admitido (años 1000 a 9998).") };
+  return { start, end, speed: total / ((end - start) / 1000) };
+}
+
+/* «UTC+1», «UTC-3:30»: of the browser at that instant (it changes with the season) */
+function trackZoneOffset(ms) {
+  const min = -new Date(ms).getTimezoneOffset(), abs = Math.abs(min);
+  return "UTC" + (min ? (min < 0 ? "-" : "+") + Math.floor(abs / 60) + (abs % 60 ? ":" + String(abs % 60).padStart(2, "0") : "") : "");
+}
+
+/* ===== Track hours: layers ===== */
+
+const trackZoneName = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+/* The line of a row that can have hours, or null: one line, not a polygon */
+function trackLineOf(li) {
+  const path = nodeLayer(li) && !li._measure ? solePath(li) : null;
+  return path && !(path instanceof L.Polygon) ? path : null;
+}
+const canPutHours = li => isRouteLi(li) || !!trackLineOf(li);
+const hoursCtxItem = li => ({ label: tr("Poner horas…"), action: () => openHoursDialog(li) });
+
+function removeTrackTimes(path) {
+  const { coordTimes, ...properties } = (path.feature && path.feature.properties) || {};
+  path.feature = { ...path.feature, properties };
+}
+
+/* The hours of a line have changed: its row gains or loses the ⏱ button, and
+   what was saved of it no longer holds                                    */
+function trackTimesChanged(li) {
+  const box = li.querySelector(":scope > .node-row .actions"), has = hasTrackTimes(nodeLayer(li));
+  const btn = box && box.querySelector(".time-btn");
+  if (btn && !has) btn.remove();
+  else if (box && !btn && has) {
+    const info = box.querySelector(".info-btn");
+    box.insertBefore(trackTimeButton(li), info ? info.nextSibling : null);
+  }
+  invalidateGeo(li);
+  scheduleSave();
+}
+
+/* ===== Track hours: the dialog ===== */
+
+const hoursDialog = $id("hours-dialog"), hoursBox = hoursDialog.querySelector(".dlg-box");
+let hoursTarget = null; /* { li, path (null: a route), rings, total } while it is open */
+let hoursSpeed = "", hoursUnit = null; /* the last ones used, while the page is open */
+
+makeDialogMovable(hoursBox);
+setupDialog(hoursBox, { modal: true });
+
+/* What a datetime-local control reads and writes is the browser's own time */
+const hoursLocal = ms => msgStamp(ms).replace(" ", "T");
+const hoursRead = id => { const v = $id(id).value; return v ? new Date(v).getTime() : NaN; };
+
+const hoursPlan = () => trackHoursPlan({ start: hoursRead("th-start"), mode: $id("th-mode").value,
+  speed: $id("th-speed").valueAsNumber, unit: $id("th-unit").value, arrival: hoursRead("th-arrival") }, hoursTarget.total);
+
+function renderHours() {
+  const byArrival = $id("th-mode").value === "arrival", plan = hoursPlan(), ok = !plan.why;
+  $id("th-speed-row").hidden = byArrival;
+  $id("th-arrival-row").hidden = !byArrival;
+  const start = hoursRead("th-start");
+  $id("th-zone").textContent = tr("Las horas son las de este equipo: {zone} ({offset}). Se guardan en UTC.",
+    { zone: trackZoneName(), offset: trackZoneOffset(Number.isFinite(start) ? start : Date.now()) });
+  $id("th-dist").textContent = fmtUnitDist(hoursTarget.total, measureUnit);
+  $id("th-duration").textContent = ok ? fmtDuration((plan.end - plan.start) / 1000) : "—";
+  $id("th-result-label").textContent = byArrival ? tr("Velocidad media") : tr("Llegada");
+  const unit = $id("th-unit").value;
+  $id("th-result").textContent = !ok ? "—"
+    : byArrival ? `${(plan.speed / TRACK_SPEED_UNITS[unit]).toFixed(1)} ${TRACK_SPEED_LABEL[unit]}`
+    : `${msgStamp(plan.end)} (${trackZoneOffset(plan.end)})`;
+  const utc = ms => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+  $id("th-utc").textContent = ok ? `${utc(plan.start)} → ${utc(plan.end)}` : "—";
+  $id("th-status").textContent = plan.why || "";
+  $id("th-status").hidden = ok;
+  $id("th-accept").disabled = !ok;
+}
+
+function openHoursDialog(li) {
+  const path = trackLineOf(li);
+  if (!path && !isRouteLi(li)) return;
+  const rings = path ? pathRings(path).rings : measureRings(li._measure).rings;
+  /* As with the list of points: no handles on the map while it is open */
+  if (vertexOwner && vertexOwner.li === li) teardownVertexOwner();
+  hoursTarget = { li, path, rings, total: rings.reduce((d, r) => d + ringPerimeter(r, false), 0) };
+  const had = path && hasTrackTimes(nodeLayer(li)) ? buildTrackTimeline(rings, path.feature.properties.coordTimes) : null;
+  $id("th-title").textContent = tr("Poner horas a «{name}»", { name: li._name });
+  $id("th-start").value = hoursLocal(had ? had.start : Math.floor(Date.now() / 60000) * 60000);
+  $id("th-arrival").value = had ? hoursLocal(had.end) : "";
+  $id("th-mode").value = had ? "arrival" : "speed";
+  $id("th-speed").value = hoursSpeed;
+  $id("th-unit").value = hoursUnit || { nm: "kt", mi: "mph", ft: "mph" }[measureUnit] || "kmh";
+  $id("th-note").textContent = !path
+    ? tr("Se crea una línea nueva con los puntos de la ruta; la medición se queda como está.")
+    : had ? tr("Esta línea ya tiene horas: al aceptar se sustituyen todas por las calculadas.") : "";
+  $id("th-note").hidden = !!path && !had;
+  $id("th-remove").hidden = !(path && hasTrackTimes(nodeLayer(li)));
+  hoursDialog.hidden = false;
+  renderHours();
+  fitInViewport(hoursBox);
+  focusDialog(hoursBox);
+}
+
+const isHoursDialogOpen = () => !hoursDialog.hidden;
+function closeHoursDialog() {
+  hoursDialog.hidden = true;
+  hoursTarget = null;
+  releaseFocus();
+  syncVertexOwnerForDialog(); /* the handles come back if the properties are still open */
+}
+
+function acceptHoursDialog() {
+  const plan = hoursPlan(), { path, rings } = hoursTarget;
+  let { li } = hoursTarget;
+  if (plan.why || !li.isConnected) return;
+  const lists = trackHoursByDistance(rings, plan.start, plan.end, (a, b) => map.distance(a, b));
+  if ($id("th-mode").value === "speed") hoursSpeed = $id("th-speed").value;
+  hoursUnit = $id("th-unit").value;
+  closeHoursDialog();
+  if (path) {
+    pushUndo(tr("poner horas"));
+    putTrackTimes(path, null, lists);
+    trackTimesChanged(li);
+  } else {
+    pushUndo(tr("crear track"));
+    const style = normalizePathStyle({ color: li._measure.style.color, weight: li._measure.style.weight, fill: false });
+    const line = L.polyline(rings[0].map(p => [p.lat, p.lng]), style);
+    putTrackTimes(line, null, lists);
+    line.addTo(rootGroup);
+    li = makeNode({ name: nextNumberedName(tr("Track")), layer: line, style });
+    ensureNamedSection(POLYGONS_SECTION).appendChild(li);
+    refreshAncestorChecks(li);
+    scheduleSave();
+    highlightNode(li);
+  }
+  navMessage(tr("«{name}» ya tiene horas: pulsa ⏱ en su fila para recorrerlo en el tiempo.", { name: li._name }), { tone: "info" });
+}
+
+function removeHours() {
+  const { li, path } = hoursTarget;
+  closeHoursDialog();
+  if (!path || !li.isConnected) return;
+  pushUndo(tr("quitar horas"));
+  removeTrackTimes(path);
+  trackTimesChanged(li);
+}
+
+for (const el of hoursBox.querySelectorAll("input, select")) {
+  el.addEventListener("input", renderHours);
+  el.addEventListener("change", renderHours);
+}
+$id("th-cancel").addEventListener("click", closeHoursDialog);
+$id("th-accept").addEventListener("click", acceptHoursDialog);
+$id("th-remove").addEventListener("click", removeHours);
+for (const id of ["pg-hours", "ms-hours"]) {
+  $id(id).addEventListener("click", () => { if (styleTargets.length === 1) openHoursDialog(styleTargets[0]); });
 }
 /* ================= Arranque: restaurar el árbol guardado ================= */
 (async () => {

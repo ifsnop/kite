@@ -248,6 +248,9 @@
       <div class="dlg-row" id="pg-points-row" hidden><span>Puntos</span>
         <button class="btn" id="pg-points">Ver y editar&#8230;</button>
       </div>
+      <div class="dlg-row" id="pg-hours-row" hidden><span>Horas</span>
+        <button class="btn" id="pg-hours">Poner horas&#8230;</button>
+      </div>
     </div>
     <!-- Medición (ruta o círculo). El relleno solo aplica al círculo:
          una ruta no encierra ninguna superficie. Los valores son de
@@ -270,6 +273,9 @@
       </div>
       <div class="dlg-row" id="ms-points-row"><span>Puntos</span>
         <button class="btn" id="ms-points">Ver y editar&#8230;</button>
+      </div>
+      <div class="dlg-row" id="ms-hours-row" hidden><span>Horas</span>
+        <button class="btn" id="ms-hours">Poner horas&#8230;</button>
       </div>
       <!-- Solo con UNA ruta (no círculo); el motivo de estar deshabilitado
            va en el title (sin MDS elegido, o ruta más larga que el límite) -->
@@ -924,7 +930,7 @@
       separadas por tabulador. Se puede copiar y pegar directamente en una hoja de c&#225;lculo.
       Al pegar tambi&#233;n se admiten comas o espacios como separador.</p>
     <p class="dlg-hint" id="points-rings" hidden></p>
-    <p class="dlg-hint" id="points-time-hint" hidden>La &#250;ltima columna es la hora de cada punto, tal como viene en el archivo (con una Z al final es UTC). Se puede corregir, y dejar en blanco si no se conoce.</p>
+    <p class="dlg-hint" id="points-time-hint" hidden></p>
     <div class="dlg-row" id="points-altmode-row" hidden><label for="points-altmode">Modo de altitud</label><select id="points-altmode">
       <option value="abs">Sobre el nivel del mar (AMSL)</option>
       <option value="agl">Sobre el terreno (AGL)</option>
@@ -1025,6 +1031,36 @@
     <div class="dlg-actions">
       <button class="btn" id="rg-cancel">Cancelar</button>
       <button class="btn" id="rg-accept">Aceptar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hours for a line or a measured route (79-track-hours.js) -->
+<div id="hours-dialog" class="dlg-overlay" hidden>
+  <div class="dlg-box">
+    <h2 class="dlg-head"><span class="dlg-title" id="th-title">Poner horas</span><button type="button" class="dlg-close" data-cancel="th-cancel" title="Cancelar" aria-label="Cancelar">&#215;</button></h2>
+    <p class="dlg-hint">Cada punto recibe la hora que le toca por su distancia. Son horas calculadas, no medidas.</p>
+    <p class="dlg-hint" id="th-zone"></p>
+    <div class="dlg-row"><label for="th-start">Salida</label><input type="datetime-local" id="th-start" step="1"></div>
+    <div class="dlg-row"><label for="th-mode">Calcular con</label>
+      <select id="th-mode">
+        <option value="speed">Velocidad constante</option>
+        <option value="arrival">Hora de llegada</option>
+      </select>
+    </div>
+    <div class="dlg-row" id="th-speed-row"><label for="th-speed">Velocidad</label><input type="number" id="th-speed" min="0" step="any">
+      <select id="th-unit" aria-label="Unidad de velocidad"><option value="kt">kt</option><option value="kmh">km/h</option><option value="mph">mph</option><option value="ms">m/s</option></select></div>
+    <div class="dlg-row" id="th-arrival-row" hidden><label for="th-arrival">Llegada</label><input type="datetime-local" id="th-arrival" step="1"></div>
+    <div class="dlg-row"><span>Distancia</span><span class="dlg-note" id="th-dist"></span></div>
+    <div class="dlg-row"><span>Duraci&#243;n</span><span class="dlg-note" id="th-duration"></span></div>
+    <div class="dlg-row"><span id="th-result-label">Llegada</span><span class="dlg-note" id="th-result"></span></div>
+    <div class="dlg-row"><span>En UTC</span><span class="dlg-note" id="th-utc"></span></div>
+    <p class="dlg-hint" id="th-note" hidden></p>
+    <p class="dlg-hint sh-bad" id="th-status" hidden></p>
+    <div class="dlg-actions">
+      <button class="btn" id="th-remove" hidden>Quitar horas</button>
+      <button class="btn" id="th-cancel">Cancelar</button>
+      <button class="btn" id="th-accept">Aceptar</button>
     </div>
   </div>
 </div>

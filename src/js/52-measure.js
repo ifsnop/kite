@@ -257,6 +257,7 @@ document.addEventListener("keydown", e => {
   if (!shortcutsDialog.hidden) { toggleShortcuts(); return; }
   if (!logDialog.hidden) { toggleLog(); return; }
   if (!urlDialog.hidden) { closeUrlDialog(); return; }
+  if (isHoursDialogOpen()) { closeHoursDialog(); return; }
   if (isRangeDialogOpen()) { cancelRangeDialog(); return; }
   /* Picking an end of an itinerary: Escape gives up the pick, not the dialog */
   if (activeTool === "route-from" || activeTool === "route-to") { setTool(null); return; }
