@@ -1398,6 +1398,7 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
     opacity: rasterState(t) ? rasterState(t).opacity : undefined,
     screening: t._screening ? { ...t._screening } : undefined
   }]));
+  view3dSelectionChanged(); /* what is being edited is seen there in its own colours */
   styleLivePreview = new Set();
   stylePreviewed = false;
   renderStyleAttrs();
@@ -1543,6 +1544,7 @@ function closeStyleDialog(commit = false) {
   if (!colorPicker.hidden) closeColorPicker();
   if (wasOpen) releaseFocus();
   styleTargets = [];
+  view3dSelectionChanged();
   styleKindOpen = null;
   styleDraft = null;
   pendingIcon = null;
@@ -2028,7 +2030,9 @@ function schedulePreview() {
   if (previewFrame || !styleDraft) return;
   previewFrame = requestAnimationFrame(() => {
     previewFrame = null;
-    if (styleDraft) applyDraftToTargets();
+    if (!styleDraft) return;
+    applyDraftToTargets();
+    scheduleView3dRefresh(); /* the preview does not go through scheduleSave */
   });
 }
 

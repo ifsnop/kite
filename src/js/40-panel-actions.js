@@ -773,12 +773,12 @@ document.addEventListener("keydown", e => {
   const t = e.target;
   /* Los campos de texto se quedan con todas las teclas */
   if (t.matches && t.matches("input:not([type=checkbox]), textarea, select, [contenteditable]")) return;
-  /* Con el mapa enfocado, las flechas son el desplazamiento de Leaflet y el
-     resto de teclas del árbol no valen; SÍ valen deshacer y rehacer, que
-     son del espacio de trabajo entero y no de la fila seleccionada. Sin una
-     herramienta de dibujo en marcha: a medias de una forma, un Ctrl+Z que
-     revirtiera de pronto la última operación del árbol sorprendería.     */
-  if (t.closest && t.closest("#map")) {
+  /* With the viewer focused (2D or 3D) the arrows pan the map and the rest of
+     the tree's keys do not apply. Undo and redo DO, as they belong to the whole
+     workspace and not to the selected row, unless a drawing tool is on: halfway
+     through a shape, a Ctrl+Z that reverted the last tree operation would be a
+     surprise. (Supr is not here: 41-selection.js, everywhere.)          */
+  if (t.closest && t.closest("#map, #map3d")) {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !activeTool) {
       const k = e.key.toLowerCase();
       if (k === "z") { e.preventDefault(); undoLast(); }

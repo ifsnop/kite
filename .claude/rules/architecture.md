@@ -199,7 +199,7 @@ paths:
     `showWhatsNewAtBoot` and `52-measure.js` closes it with Escape. See
     `whats-new.md`.
 12. **Controles de vista**: autoescala, ES/IC, retícula, coordenadas.
-12b. **3D view** (`72-view3d.js`, after `70`): read-only; the pure part (camera,
+12b. **3D view** (`72-view3d.js`, after `70`): edits no geometry; the pure part (camera,
     altitude, scene, tile sources) is tested in Node. It reads `serializeTree`
     (`32`), `recordFeatures`/`featureAltMode` (`35`, `20`), `baseState` (`11`)
     and `ensureLib` (`07`) at run time only; `scheduleSave` (`32`) and the 3D
@@ -225,6 +225,13 @@ paths:
     `view3d` (`72`) and `skyCameraBasis` (`76`). `72` calls `view3dBuildingsSync`/`Load`/
     `Stop` and `view3dBuildingAt`; `43`, `32` and `99` choose, save and load the source.
     See `view3d.md`.
+12b5. **Selecting in the 3D view** (`81-view3d-select.js`, after `80`): click, right click
+    and the highlight. Constants and functions only, nothing at load time. `72` calls
+    `view3dNodeId`/`view3dMark` and uses the `VIEW3D_MARK_*` constants when the view
+    opens; `setSelected` (`30`) calls `view3dSelectionChanged`; it uses `showCtxMenu`
+    (`70`), `resolveRecordLi` (`40`) and `serializeTree(origins)` (`32`). In the other
+    direction, `applyBaseLayer` (`10`) and `scheduleBaseSave` (`70`) call
+    `view3dBasesChanged` (`72`). See `view3d.md`.
 12c. **PREDICT screening** (`73-screening.js`, after `72`): the pure core of a
     single-radar coverage from a `.scr` v2 file (parser, per-azimuth model,
     crossings of a flight level, intervals, cone, rings, Vincenty); no DOM, no

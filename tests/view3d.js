@@ -10,9 +10,11 @@ let failed = 0;
 const ok = (c, m) => { if (!c) { console.error("FAIL: " + m); failed++; } };
 const same = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: ${JSON.stringify(a)}`);
 
-const src = between("const VIEW3D_DEM_TILES", "let view3d = null;");
+const src = between("const VIEW3D_DEM_TILES", "let view3d = null;")
+  + ["VIEW3D_MARK_COLOR", "VIEW3D_MARK_EXTRA_PX", "VIEW3D_MARK_RADIUS", "VIEW3D_MARK_ALPHA"].map(constDecl).join("\n")
+  + between("/* view3dselect:pure begin */", "/* view3dselect:pure end */");
 const v = new Function("normalizePathStyle", "recordFeatures", "featureAltMode", src
-  + "\nreturn { view3dBearing, view3dCamera, view2dCamera, view3dAltKind, view3dRgba, view3dScene, view3dTileSource, view3dStyle, view3dTipPlace, view3dTilt, view3dLens, view3dGaze };")(
+  + "\nreturn { view3dBearing, view3dCamera, view2dCamera, view3dAltKind, view3dRgba, view3dScene, view3dTileSource, view3dStyle, view3dTipPlace, view3dTilt, view3dLens, view3dGaze, view3dBaseChanges, view3dMarkFill, view3dMarkFilter, view3dMarkedNodes };")(
   s => ({ color: "#3388ff", weight: 2, fillOpacity: 0.35, fillColor: (s && s.color) || "#3388ff", ...s }),
   rec => (rec.t === "layer" ? rec.geo.features : null),
   f => f.kiteAlt || null);
@@ -122,10 +124,35 @@ ok(wms.tiles[0].startsWith("https://w.test/ows?map=1&service=WMS&layers=a%20b&ve
   && wms.tiles[0].includes("crs=EPSG%3A3857") && wms.tiles[0].endsWith("&bbox={bbox-epsg-3857}"), "WMS: " + wms.tiles[0]);
 const wms11 = v.view3dTileSource({ _url: "https://w.test/ows", options: {}, wmsParams: { version: "1.1.1" } });
 ok(wms11.tiles[0].includes("srs=EPSG%3A3857"), "WMS 1.1 says srs");
-const style = v.view3dStyle([{ layer: { _url: "https://t.test/{z}/{x}/{y}.png", options: {} }, opacity: 0.5 }], 2);
+const base = (id, url, opacity = 1) => ({ id: "base-" + id, source: v.view3dTileSource({ _url: url, options: {} }), opacity });
+const style = v.view3dStyle([base("a", "https://t.test/{z}/{x}/{y}.png", 0.5)], 2);
 ok(style.terrain.exaggeration === 2 && style.layers[1].paint["raster-opacity"] === 0.5, "base map with its opacity, over the background");
 ok(style.layers[0].type === "background" && style.layers[0].paint["background-color"] === "#000", "the 3D background is black");
 ok(style.sources.dem.encoding === "terrarium" && style.sources.shade !== style.sources.dem, "terrain and hillshade apart");
+/* A layer that lies on the terrain after one that does not costs another whole pass of
+   the terrain, four times slower per frame                                */
+const lies = style.layers.map(l => ["background", "raster", "hillshade", "fill", "line"].includes(l.type));
+ok(lies.lastIndexOf(true) < lies.indexOf(false), "everything that lies on the terrain is painted together: " + style.layers.map(l => l.id));
+/* Changed with the view open: only what is different goes and comes */
+const A = base("a", "https://a.test/{z}/{x}/{y}.png"), B = base("b", "https://b.test/{z}/{x}/{y}.png"), B2 = base("b", "https://b.test/2024/{z}/{x}/{y}.png");
+const change = (from, to) => { const c = v.view3dBaseChanges(from, to); return [c.remove, c.add.map(b => b.source.tiles[0])]; };
+same(change([A], [A, B]), [[], ["https://b.test/{z}/{x}/{y}.png"]], "one switched on");
+same(change([A, B], [B]), [["base-a"], []], "one switched off");
+same(change([A, B], [A, B2]), [["base-b"], ["https://b.test/2024/{z}/{x}/{y}.png"]], "another layer of the same server: out and in again");
+same(change([A, B], [{ ...B }, { ...A, opacity: 0.2 }]), [[], []], "order and opacity ask for nothing new");
+
+/* ---------- 4b. Selection ---------- */
+/* Every piece says which record it comes from, also with the name repeated */
+const twins = [poly("z", 500, { kiteAlt: "abs", kiteExt: true }), poly("z", 900, { kiteAlt: "abs" }), poly("z", 0)];
+const numbered = v.view3dScene(twins, undefined, rec => twins.indexOf(rec));
+same([...new Set(numbered.solids.map(s => s.node))], [0, 1], "each volume, its own record");
+same([numbered.paths.filter(p => p.node === 0).length, numbered.drape.map(d => d.properties.node)], [1 + 3, [2]], "the edges and the draped one too");
+const row = { nodeType: 1 }, opened = { _li: { nodeType: 1 } }, unopened = {};
+same([...v.view3dMarkedNodes([row, opened, unopened, { nodeType: 1 }], new Set([row, opened._li]))], [0, 1],
+  "marked: the selected rows, and the record whose row was built later; one without a row, never");
+same(v.view3dMarkFill([0, 0, 255, 40]), [128, 107, 133, 130], "a marked face keeps something of its colour and is no longer faint");
+ok(v.view3dMarkFill([0, 0, 0, 255])[3] === 255, "nor does an opaque one turn translucent");
+same(style.layers.filter(l => /^pick/.test(l.id)).map(l => l.filter[2][2]), [["literal", []], ["literal", []]], "at the start nothing draped is marked");
 
 /* ---------- 5. <extrude> and the altitude mode in KML, there and back ---------- */
 /* The name under the pointer flips to the other side before leaving the box */

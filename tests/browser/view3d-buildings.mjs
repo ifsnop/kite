@@ -262,13 +262,13 @@ ok(await choose("osm", "#props-accept") === "https://tiles.openfreemap.org/plane
 await page.waitForFunction(() => msgLog.some(m => /Edificios de la vista 3D/.test(m.text)));
 await page.waitForFunction(() => view3d.gl.loaded());
 ok(await messages() === 1, "several tiles fail and it is told once: " + await messages());
-before = tiles.length;
 await choose("", "#props-accept");
 ok(await page.evaluate(() => !view3d.gl.getLayer("buildings") && !view3d.gl.getSource("buildings") && !/OpenFreeMap/.test(document.querySelector("#map3d .maplibregl-ctrl-attrib").textContent)) && await status() === "", "«Ninguna»: no buildings and no credit");
 await page.waitForFunction(async () => await dbLoadBuildingSource() === null);
+before = tiles.length; /* only now: with the source on, the view may still ask for a tile */
 await reload();
 await enter();
-ok(await page.evaluate(() => buildingSource) === null && tiles.length === before, "none is kept as none, not as the default, and nothing is asked");
+ok(await page.evaluate(() => buildingSource) === null && tiles.length === before, "none is kept as none, not as the default, and nothing is asked: " + await page.evaluate(() => buildingSource) + " " + tiles.slice(before));
 await page.click("#map3d-back");
 await page.evaluate(() => openDb().then(db => new Promise(res => {
   const tx = db.transaction(DB_TREE, "readwrite");

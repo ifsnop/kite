@@ -1671,6 +1671,16 @@ BROWSER VIEW 3D BUILDINGS TESTS OK
 
 The buildings of the 3D view in the page, with both services served by the suite: a real OpenFreeMap tile of Madrid (`tests/fixtures/openfreemap-madrid.pbf`, only its building layer around the Puerta del Sol, and `openfreemap-planet.json`, its index), the real Cadastre fixture for its block and the same buildings moved to the others, and flat terrain at 650 m, like Madrid. **OpenStreetMap:** drawn with nothing touched and without asking the Cadastre; no tiles of the horizon; our credit and not the HTML of the server; the pointer agrees with what is painted; the label with and without height; base and roof exaggerated; tiles that fail told once. **The Cadastre:** chosen in Propiedades it takes the place of the other, credit included; the block in the centre first, three at a time, each once; every building that arrives is in MapLibre's source (joined updates once lost whole blocks in silence); **the pointer agrees with what is painted**, point by point over the canvas (MapLibre's own query ignores the terrain of an extrusion and looked 650 m under), and the text of the label; metres per floor and exaggeration at once; Cancel; from far away nothing is asked and the bar says why; no data here; blocks that fail told once and asked again later; leaving cancels what is on its way; the choice kept after a reload, «Ninguna» as none (nothing is asked), and a saved source that is not in the catalogue read as the default.
 
+### `browser/view3d-select.mjs`
+
+**Salida de `npm test`:**
+```
+── Browser: selecting in the 3D view — a click selects and highlights, a list when several layers overlap, the short right-click menu, a folder never opened, looking up, and the base maps changed without leaving
+BROWSER VIEW 3D SELECT TESTS OK
+```
+
+Selecting layers and changing the base maps from the 3D view, with real clicks over a flat terrain. **Selecting:** a click selects the row and highlights the volume (or the draped polygon) without redrawing the scene; the row of a folder never opened is built; nothing under the pointer keeps the selection, Escape clears it; Supr and Ctrl+Z act as on the 2D map and the arrows are not the tree's; three layers at one point (two with the same name) give a list with each one once, nearest first, and each entry marks its own; what is selected in the tree is highlighted too; a click while looking up finds what is drawn there. **Right button:** the three entries and no others, over the 3D view, with the focus back on it; submenus with several layers; a right drag turns the camera and leaves no menu. **Base maps:** the panel is the one of the 2D map, without the background colour; ticked, faded, reordered and unticked, each change is in MapLibre at once and under the relief; it closes on acting outside; on leaving it is back in its place, closed, with the same maps on, and it comes along on entering again. The window is small on purpose: in software WebGL the first hit test after a camera move waits for the frame, and that time grows with the pixels.
+
 ### `browser/bases-export.mjs`
 
 **Salida de `npm test`:**

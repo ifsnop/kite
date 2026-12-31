@@ -1324,7 +1324,7 @@ async function settle3d(page) {
 
 /* ===== 7.19 3D view ===== */
 /* Real terrain and OpenStreetMap; headless Chromium draws WebGL 2 in software */
-scenario("vista-3d.png", "7.19", async out => {
+async function airspace3d(pitch) {
   const { ctx, page } = await openApp({ route: page => page.route(/elevation-tiles-prod/, tileRoute) });
   await page.evaluate(() => { elevSources.mdt = null; }); /* the figure uses the AWS tile: reproducible, no IGN */
   const ring = (coords, z) => coords.map(([x, y]) => `${x},${y},${z}`).join(" ");
@@ -1349,10 +1349,43 @@ scenario("vista-3d.png", "7.19", async out => {
     view3dSkyClock = () => new Date("2026-06-21T11:00:00Z");
     const sel = document.getElementById("map3d-sky");
     sel.value = "day"; sel.dispatchEvent(new Event("change"));
-    view3d.gl.jumpTo({ pitch: 78 });
   });
+  await page.evaluate(p => view3d.gl.jumpTo({ pitch: p }), pitch);
   await settle3d(page);
   await stamps(page);
+  return { ctx, page };
+}
+scenario("vista-3d.png", "7.19", async out => {
+  const { ctx, page } = await airspace3d(78);
+  await fullShot(page, out);
+  await ctx.close();
+});
+
+/* A layer picked with the right button: highlighted, and its menu */
+scenario("vista-3d-seleccion.png", "7.19", async out => {
+  const { ctx, page } = await airspace3d(60);
+  const at = await page.evaluate(() => {
+    highlightNode([...document.querySelectorAll("#tree li")].find(li => /^Zona/.test(li._name || "")));
+    const r = view3d.gl.getCanvas().getBoundingClientRect();
+    const [x, y] = view3d.overlay._deck.getViewports()[0].project([-3.98, 40.775, 3000]); /* on its roof */
+    return { x: r.left + x, y: r.top + y };
+  });
+  await page.waitForTimeout(1500);
+  await page.mouse.click(at.x, at.y, { button: "right" });
+  await page.waitForFunction(() => !ctxMenuEl.hidden, null, { timeout: 30000 });
+  await page.locator(".ctx-menu-item").nth(2).hover();
+  await page.waitForTimeout(500);
+  await fullShot(page, out);
+  await ctx.close();
+});
+
+/* The list of base maps, open in the 3D view, with the orthophoto just switched on */
+scenario("vista-3d-mapas-base.png", "7.19", async out => {
+  const { ctx, page } = await airspace3d(60);
+  await page.click("#map3d .base-toggle");
+  await page.locator("#base-pnoa").check();
+  await page.waitForFunction(() => view3d.gl.getLayer("base-pnoa"));
+  await settle3d(page);
   await fullShot(page, out);
   await ctx.close();
 });

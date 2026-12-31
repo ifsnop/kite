@@ -55,6 +55,7 @@ const src = `
   }
   const nodeRow = li => li._row;
   const selection = new Set();
+  const view3dSelectionChanged = () => {};
   let selCursor = null, selAnchor = null;
   const isRow = li => li && li.tagName === "LI" && li._name !== undefined && !li.hidden;
   const isOpen = li => nodeUl(li) && (!li.classList.contains("collapsed") || li.classList.contains("filter-open"));

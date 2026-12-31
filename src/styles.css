@@ -550,6 +550,8 @@
     border: 1px solid var(--border); border-radius: 6px; font-size: 12px;
   }
   #map3d-back { white-space: nowrap; }
+  /* The colour behind the tiles is only of the 2D map: the 3D view is black there */
+  #map3d .base-row-bg { display: none; }
   #map3d-buildings { font-variant-numeric: tabular-nums; }
   #map3d-buildings:empty { display: none; }
   /* The tilt indicator, in the look of MapLibre's buttons (always light, as they are) */
