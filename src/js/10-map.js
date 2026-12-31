@@ -137,7 +137,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202612311319";
+const BUILD = "202612311906";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -434,5 +434,6 @@ function applyBaseLayer(id) {
   } else if (st.layer && map.hasLayer(st.layer)) {
     map.removeLayer(st.layer);
   }
+  view3dBasesChanged(); /* the 3D view draws the same ones */
 }
 

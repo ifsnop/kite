@@ -550,6 +550,8 @@
     border: 1px solid var(--border); border-radius: 6px; font-size: 12px;
   }
   #map3d-back { white-space: nowrap; }
+  /* The colour behind the tiles is only of the 2D map: the 3D view is black there */
+  #map3d .base-row-bg { display: none; }
   #map3d-buildings { font-variant-numeric: tabular-nums; }
   #map3d-buildings:empty { display: none; }
   /* The tilt indicator, in the look of MapLibre's buttons (always light, as they are) */
@@ -1967,6 +1969,8 @@
      ocupa TODA la fila.                                                  */
   #props-tab-sources .dlg-row { flex-direction: column; align-items: stretch; gap: 4px; }
   #props-tab-sources .dlg-row > select { max-width: none; width: 100%; }
+  /* A checkbox stays beside its text */
+  #props-tab-sources .dlg-row:has(> input[type="checkbox"]) { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 8px; }
   /* The itineraries' block of «Fuentes de datos»: a heading of its own under
      the elevation sources, and the key field as wide as the selectors. */
   .props-src-head { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; }

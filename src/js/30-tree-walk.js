@@ -29,6 +29,7 @@ function setSelected(li, on) {
   nodeRow(li).classList.toggle("selected", on);
   li.setAttribute("aria-selected", String(on));
   if (on) selection.add(li); else selection.delete(li);
+  view3dSelectionChanged(); /* it is highlighted there too (81-view3d-select.js) */
 }
 function clearSelection() {
   for (const li of [...selection]) setSelected(li, false);

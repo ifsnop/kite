@@ -244,3 +244,4 @@ paths:
   - `background` only if `#rrggbb` (`setMapBackground` + `dbSaveMapBackground`);
   - no `pushUndo` (base maps are outside the tree's undo, like deleting a user layer).
   Tested in `tests/basesexport.js` (pure) and `tests/browser/bases-export.mjs` (real download, drop, reuse, reload).
+- **In the 3D view the panel is the same element, moved there** (`View3dBasesControl`, `72-view3d.js`, see `view3d.md`): «outside the list» is still read from `baseControl.getContainer()`, so it needs no exception.

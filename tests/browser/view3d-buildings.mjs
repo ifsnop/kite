@@ -188,8 +188,24 @@ const tip = await page.evaluate(async () => {
 });
 ok(tip, "tilted, it is still found");
 if (tip) {
-  await page.mouse.move(mid[0] + tip[0] - 3, mid[1] + tip[1]);
-  await page.mouse.move(mid[0] + tip[0], mid[1] + tip[1]);
+  const point = async () => {
+    await page.mouse.move(mid[0] + tip[0] - 3, mid[1] + tip[1]);
+    await page.mouse.move(mid[0] + tip[0], mid[1] + tip[1]);
+    await page.waitForFunction(() => view3d.pointer && !view3d.frame); /* the hit test of this move is done */
+  };
+  /* Asked for by the user: its data are said only with the box of Propiedades ticked */
+  await point();
+  ok(await page.evaluate(() => !buildingInfo && document.getElementById("map3d-tip").hidden), "with nothing touched the pointer says nothing of a building");
+  const box = async (on, button) => {
+    await page.click("#gnp-editor-btn");
+    await page.click("#props-tab-btn-sources");
+    await page.setChecked("#props-building-info", on);
+    await page.click(button);
+  };
+  await box(true, "#props-cancel");
+  ok(await page.evaluate(() => !buildingInfo), "Cancel leaves the box as it was");
+  await box(true, "#props-accept");
+  await point();
   await page.waitForFunction(() => !document.getElementById("map3d-tip").hidden);
   const text = await page.textContent("#map3d-tip");
   ok(text === `Edificio de ${target} plantas (≈ ${target * 3} m) · 0444101VK4704C`, "the name: floors, estimated height and cadastral reference: " + text);
@@ -262,13 +278,15 @@ ok(await choose("osm", "#props-accept") === "https://tiles.openfreemap.org/plane
 await page.waitForFunction(() => msgLog.some(m => /Edificios de la vista 3D/.test(m.text)));
 await page.waitForFunction(() => view3d.gl.loaded());
 ok(await messages() === 1, "several tiles fail and it is told once: " + await messages());
-before = tiles.length;
 await choose("", "#props-accept");
 ok(await page.evaluate(() => !view3d.gl.getLayer("buildings") && !view3d.gl.getSource("buildings") && !/OpenFreeMap/.test(document.querySelector("#map3d .maplibregl-ctrl-attrib").textContent)) && await status() === "", "«Ninguna»: no buildings and no credit");
 await page.waitForFunction(async () => await dbLoadBuildingSource() === null);
+await page.waitForFunction(async () => await dbLoadBuildingInfo() === true);
+before = tiles.length; /* only now: with the source on, the view may still ask for a tile */
 await reload();
 await enter();
-ok(await page.evaluate(() => buildingSource) === null && tiles.length === before, "none is kept as none, not as the default, and nothing is asked");
+ok(await page.evaluate(() => buildingInfo), "the box of the data is kept too");
+ok(await page.evaluate(() => buildingSource) === null && tiles.length === before, "none is kept as none, not as the default, and nothing is asked: " + await page.evaluate(() => buildingSource) + " " + tiles.slice(before));
 await page.click("#map3d-back");
 await page.evaluate(() => openDb().then(db => new Promise(res => {
   const tx = db.transaction(DB_TREE, "readwrite");

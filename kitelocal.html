@@ -633,6 +633,8 @@
     border: 1px solid var(--border); border-radius: 6px; font-size: 12px;
   }
   #map3d-back { white-space: nowrap; }
+  /* The colour behind the tiles is only of the 2D map: the 3D view is black there */
+  #map3d .base-row-bg { display: none; }
   #map3d-buildings { font-variant-numeric: tabular-nums; }
   #map3d-buildings:empty { display: none; }
   /* The tilt indicator, in the look of MapLibre's buttons (always light, as they are) */
@@ -2050,6 +2052,8 @@
      ocupa TODA la fila.                                                  */
   #props-tab-sources .dlg-row { flex-direction: column; align-items: stretch; gap: 4px; }
   #props-tab-sources .dlg-row > select { max-width: none; width: 100%; }
+  /* A checkbox stays beside its text */
+  #props-tab-sources .dlg-row:has(> input[type="checkbox"]) { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 8px; }
   /* The itineraries' block of «Fuentes de datos»: a heading of its own under
      the elevation sources, and the key field as wide as the selectors. */
   .props-src-head { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; }
@@ -2352,7 +2356,7 @@
     <button type="button" class="btn" id="map3d-back" title="Volver al mapa 2D (May&#250;s+3)">Cerrar Vista</button>
     <label>Relieve <select id="map3d-exaggeration" title="Exageraci&#243;n vertical: &#215;1 es la escala real"></select></label>
     <label>Cielo <select id="map3d-sky" title="El cielo de la vista 3D, que se ve al inclinar la c&#225;mara hacia el horizonte: seg&#250;n la hora y el lugar, o forzado a d&#237;a o a noche"></select></label>
-    <span>Vista 3D: solo lectura</span>
+    <span title="Un clic selecciona una capa y el bot&#243;n derecho abre su men&#250;. Para dibujar, medir o mover puntos, cierre la vista 3D.">Para dibujar o medir, cierre la vista</span>
     <span id="map3d-buildings" role="status"></span>
   </div>
   <div id="map3d-tip" hidden></div>
@@ -2567,6 +2571,8 @@
         <tr><td>Ctrl + arrastrar, o arrastrar con el bot&#243;n derecho (en la vista 3D)</td><td>Girar e inclinar la c&#225;mara; con la inclinaci&#243;n al tope, seguir subiendo mira hacia el cielo</td></tr>
         <tr><td>May&#250;s + &#8593; / &#8595; (en la vista 3D, con el mapa enfocado)</td><td>Inclinar la c&#225;mara y, con la inclinaci&#243;n al tope, mirar hacia el cielo</td></tr>
         <tr><td>Clic en el indicador de inclinaci&#243;n (en la vista 3D)</td><td>Ver desde arriba, o volver a inclinar la c&#225;mara</td></tr>
+        <tr><td>Clic en una capa (en la vista 3D)</td><td>Seleccionarla; si hay varias, elegir en una lista</td></tr>
+        <tr><td>Clic derecho en una capa (en la vista 3D)</td><td>Men&#250; de la capa: ir al nodo, atributos y propiedades</td></tr>
       </table>
       <table class="keys">
         <tr><th colspan="2">Gr&#225;fica del perfil de una ruta</th></tr>
@@ -2835,6 +2841,7 @@
       <p class="dlg-hint">La vista 3D dibuja los edificios de alrededor cuando te acercas. OpenStreetMap cubre todo el mundo y llega enseguida, pero muchos edificios no tienen altura y se dibujan a 5 m. El Catastro tiene las plantas de cada parte de un edificio: la altura es una estimaci&#243;n, a 3 m por planta (se cambia en las preferencias avanzadas, &#171;Mapa y teclado&#187;). No cubre el Pa&#237;s Vasco ni Navarra, y en el centro de una ciudad cada zona tarda unos segundos.</p>
       <div class="dlg-row"><label for="props-src-buildings">Edificios</label><select id="props-src-buildings"></select></div>
       <p class="dlg-hint props-src-url" id="props-src-buildings-url"></p>
+      <div class="dlg-row" title="Al pasar el rat&#243;n por un edificio de la vista 3D, un r&#243;tulo dice su altura y, si es del Catastro, sus plantas y su referencia catastral"><label for="props-building-info">Mostrar datos de la capa de edificios</label><input type="checkbox" id="props-building-info"></div>
       <!-- Itineraries (69-routing.js): the user's own openrouteservice key,
            stored only in this browser, and the address it is sent to (filled
            from ORS_HOST when the dialog opens). -->
@@ -4468,6 +4475,9 @@ registerLang("en", "English", {
   "Cualquier línea o ruta puede tener horas: con «Poner horas…» dices cuándo sale y a qué velocidad va, o cuándo llega, y ya se puede recorrer en el tiempo.": "Any line or route can have times: with “Set times…” you say when it starts and how fast it goes, or when it arrives, and it can then be played in time.",
   "Al señalar una estrella en la vista 3D, un asterisco junto al nombre de la constelación indica que la estrella no forma parte de su dibujo.": "When you point at a star in the 3D view, an asterisk next to the name of the constellation means that the star is not part of its drawing.",
   "La vista 3D levanta los edificios al acercarte: los de OpenStreetMap o, en España, los del Catastro, que tiene más detalle (se elige en Propiedades → Fuentes de datos).": "The 3D view raises the buildings when you get close: those of OpenStreetMap or, in Spain, those of the Cadastre, which has more detail (choose it in Properties → Data sources).",
+  "Si quieres ver la altura de un edificio de la vista 3D al pasar el ratón, marca «Mostrar datos de la capa de edificios» en Propiedades → Fuentes de datos.": "To see the height of a building of the 3D view under the pointer, tick «Show the data of the buildings layer» in Properties → Data sources.",
+  "En la vista 3D, un clic selecciona una capa y la resalta, y el botón derecho abre sus atributos y propiedades.": "In the 3D view, a click selects a layer and highlights it, and the right button opens its attributes and properties.",
+  "Los mapas base se pueden cambiar sin salir de la vista 3D.": "Base maps can be changed without leaving the 3D view.",
   "En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑).": "In the 3D view you can look up at the sky without being stuck to the ground: at the end of the tilt, keep dragging up (or press Shift + ↑).",
   "Las estrellas de la vista 3D se ven más naturales: cada una con su brillo y su color, y solo las más brillantes con halo.": "The stars of the 3D view look more natural: each with its own brightness and colour, and only the brightest with a halo.",
   "Al señalar una estrella en la vista 3D ya no se enciende una constelación que no es la suya o que queda lejos de ella.": "Pointing at a star in the 3D view no longer lights up a constellation that is not its own or that is far from it.",
@@ -4739,7 +4749,7 @@ registerLang("en", "English", {
   "Cerrar Vista": "Close View",
   "Relieve": "Relief",
   "Cielo": "Sky",
-  "Vista 3D: solo lectura": "3D view: read only",
+  "Para dibujar o medir, cierre la vista": "To draw or measure, close the view",
   "Propiedades": "Properties",
   "Estilos": "Styles",
   "Coberturas": "Coverage",
@@ -4858,6 +4868,10 @@ registerLang("en", "English", {
   "Inclinar la cámara y, con la inclinación al tope, mirar hacia el cielo": "Tilt the camera and, at the end of the tilt, look up at the sky",
   "Clic en el indicador de inclinación (en la vista 3D)": "Click on the tilt indicator (in the 3D view)",
   "Ver desde arriba, o volver a inclinar la cámara": "Look from above, or tilt the camera again",
+  "Clic en una capa (en la vista 3D)": "Click a layer (in the 3D view)",
+  "Seleccionarla; si hay varias, elegir en una lista": "Select it; if there are several, pick from a list",
+  "Clic derecho en una capa (en la vista 3D)": "Right-click a layer (in the 3D view)",
+  "Menú de la capa: ir al nodo, atributos y propiedades": "Layer menu: go to its node, attributes and properties",
   "Gráfica del perfil de una ruta": "Route profile chart",
   "Rueda del ratón sobre la gráfica": "Mouse wheel over the chart",
   "Acercar / alejar la distancia hacia el puntero (de la ruta entera a 0,1 m por píxel)": "Zoom the distance in / out towards the pointer (from the whole route to 0.1 m per pixel)",
@@ -4950,6 +4964,7 @@ registerLang("en", "English", {
   "Edificios de la vista 3D": "Buildings of the 3D view",
   "La vista 3D dibuja los edificios de alrededor cuando te acercas. OpenStreetMap cubre todo el mundo y llega enseguida, pero muchos edificios no tienen altura y se dibujan a 5 m. El Catastro tiene las plantas de cada parte de un edificio: la altura es una estimación, a 3 m por planta (se cambia en las preferencias avanzadas, «Mapa y teclado»). No cubre el País Vasco ni Navarra, y en el centro de una ciudad cada zona tarda unos segundos.": "The 3D view draws the buildings around when you get close. OpenStreetMap covers the whole world and arrives at once, but many buildings have no height and are drawn at 5 m. The Cadastre has the floors of each part of a building: the height is an estimate, at 3 m per floor (change it in the advanced preferences, «Map and keyboard»). It does not cover the Basque Country or Navarre, and in a city centre each block takes a few seconds.",
   "Edificios": "Buildings",
+  "Mostrar datos de la capa de edificios": "Show the data of the buildings layer",
   "Itinerarios (openrouteservice, HeiGIT)": "Itineraries (openrouteservice, HeiGIT)",
   "Clave de la API de openrouteservice (HeiGIT) para calcular itinerarios entre dos puntos desde el menú del botón derecho. Se guarda solo en este navegador y únicamente se envía a la dirección de abajo. Sin clave, el cálculo de itinerarios está deshabilitado; vacíe el campo para borrarla.": "openrouteservice (HeiGIT) API key to calculate itineraries between two points from the right-click menu. It is kept only in this browser and only sent to the address below. Without a key, itineraries are disabled; empty the field to delete it.",
   "Clave de openrouteservice": "openrouteservice key",
@@ -5082,6 +5097,7 @@ registerLang("en", "English", {
   "Volver al mapa 2D (Mayús+3)": "Back to the 2D map (Shift+3)",
   "Exageración vertical: ×1 es la escala real": "Vertical exaggeration: ×1 is true scale",
   "El cielo de la vista 3D, que se ve al inclinar la cámara hacia el horizonte: según la hora y el lugar, o forzado a día o a noche": "The sky of the 3D view, seen when you tilt the camera towards the horizon: following the time and the place, or forced to day or night",
+  "Un clic selecciona una capa y el botón derecho abre su menú. Para dibujar, medir o mover puntos, cierre la vista 3D.": "A click selects a layer and the right button opens its menu. To draw, measure or move points, close the 3D view.",
   "Con la casilla marcada se dibujan varios niveles, del inicial al final y de paso en paso. Sin marcar, uno solo": "Ticked, several levels are drawn, from the start to the end in steps. Unticked, just one",
   "Diferencia entre un nivel y el siguiente": "Difference between one level and the next",
   "Semiángulo del cono de silencio, medido desde la vertical de la antena. 0 = sin cono": "Half-angle of the cone of silence, measured from the antenna's vertical. 0 = no cone",
@@ -5090,6 +5106,7 @@ registerLang("en", "English", {
   "Altitud frente a distancia a lo largo de un azimut, con el nivel y lo cubierto": "Altitude against distance along an azimuth, with the level and what is covered",
   "Notación anterior": "Previous notation",
   "Notación siguiente": "Next notation",
+  "Al pasar el ratón por un edificio de la vista 3D, un rótulo dice su altura y, si es del Catastro, sus plantas y su referencia catastral": "With the pointer over a building of the 3D view, a label tells its height and, if it is from the Cadastre, its floors and its cadastral reference",
   "Intercambiar origen y destino": "Swap origin and destination",
   "Recta negra entre las dos torres (MDS; si no está elegido, MDT), con sus alturas de torre. Antes de la torre de inicio y después de la final sigue, discontinua, hasta los extremos de la ruta": "Black line between the two towers (MDS; MDT if it is not chosen), with their tower heights. Before the start tower and after the end one it continues, dashed, to the ends of the route",
   "Primera zona de Fresnel alrededor de la línea inicio–fin, entre las dos torres (contorno discontinuo) y, rellena, su zona del 60 %, que debe quedar libre de obstáculos. La frecuencia se elige en Propiedades → Elevación y perfil": "First Fresnel zone around the start–end line, between the two towers (dashed outline) and, filled, its 60 % zone, which must be free of obstacles. The frequency is chosen in Properties → Elevation and profile",
@@ -6616,7 +6633,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202612311319";
+const BUILD = "202612311906";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -6913,6 +6930,7 @@ function applyBaseLayer(id) {
   } else if (st.layer && map.hasLayer(st.layer)) {
     map.removeLayer(st.layer);
   }
+  view3dBasesChanged(); /* the 3D view draws the same ones */
 }
 
 /* ---------- Panel de mapas base ---------- */
@@ -8940,6 +8958,7 @@ function setSelected(li, on) {
   nodeRow(li).classList.toggle("selected", on);
   li.setAttribute("aria-selected", String(on));
   if (on) selection.add(li); else selection.delete(li);
+  view3dSelectionChanged(); /* it is highlighted there too (81-view3d-select.js) */
 }
 function clearSelection() {
   for (const li of [...selection]) setSelected(li, false);
@@ -11929,6 +11948,27 @@ async function dbLoadBuildingSource() {
   });
 }
 
+/* Whether the pointer says the data of a building of the 3D view: nothing saved = no */
+const BUILDING_INFO_KEY = "buildingInfo";
+const BUILDING_INFO_SCHEMA = 1;
+async function dbSaveBuildingInfo(on) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_TREE, "readwrite");
+    tx.objectStore(DB_TREE).put({ v: BUILDING_INFO_SCHEMA, on }, BUILDING_INFO_KEY);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function dbLoadBuildingInfo() {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const rq = db.transaction(DB_TREE, "readonly").objectStore(DB_TREE).get(BUILDING_INFO_KEY);
+    rq.onsuccess = () => resolve(!!rq.result && rq.result.v === BUILDING_INFO_SCHEMA && rq.result.on === true);
+    rq.onerror = () => reject(rq.error);
+  });
+}
+
 /* Unidad de medida y formato de latitud/longitud: mismo patrón que
    VERTMAX_KEY/VERTMAX_SCHEMA, ajustes GLOBALES (panel de Propiedades,
    43-points-editor.js) que antes vivían solo en memoria, sin persistir
@@ -12606,13 +12646,18 @@ async function dbLoadTree() {
    Serializing one node is its own function because the same records feed
    two consumers: the automatic save of the whole tree and the export of a
    single folder to a file.                                             */
+/* Set only while serializeTree(origins) runs: each layer or measurement record
+   → the row or pending record it was made from. The 3D view goes from what it
+   draws to its row with it; an ordinary save does not pay for it.      */
+let recordOrigins = null;
+const withOrigin = (rec, origin) => { if (recordOrigins) recordOrigins.set(rec, origin); return rec; };
 function serializeNode(li) {
   if (li._name === undefined) return []; /* mensajes tipo "Sin geometrías" */
   const chk = li.querySelector(":scope > .node-row > input[type=checkbox]");
   const base = { name: li._name, checked: chk ? chk.checked : true };
   if (li._measure) {
-    return [{ ...base, t: "measure", mtype: li._measure.type, style: li._style,
-              waypoints: measureWaypoints(li._measure) }];
+    return [withOrigin({ ...base, t: "measure", mtype: li._measure.type, style: li._style,
+              waypoints: measureWaypoints(li._measure) }, li)];
   }
   if (li._elevGrid) {
     const rec = { ...base, t: "elevGrid", cells: li._elevGrid.cells };
@@ -12673,8 +12718,8 @@ function serializeNode(li) {
   if (!li._geo) li._geo = chk._layer.toGeoJSON();
   const rec = { ...base, t: "layer", style: li._style, geo: li._geo };
   if (li._mstyle) rec.mstyle = li._mstyle; /* marker style, if customized */
-  if (li._desc) rec.desc = li._desc;       /* ficha original del archivo   */
-  return [rec];
+  if (li._desc) rec.desc = li._desc;       /* the file's own info card     */
+  return [withOrigin(rec, li)];
 }
 const serializeNodes = ul => [...ul.children].flatMap(serializeNode);
 
@@ -12772,15 +12817,15 @@ function serializePendingRecords(records) {
       const out = { name: rec.name, checked: rec.checked, t: "layer", style: rec.style, geo: rec.geo };
       if (rec.mstyle) out.mstyle = rec.mstyle;
       if (rec.desc) out.desc = rec.desc;
-      return out;
+      return withOrigin(out, rec);
     }
     if (rec.t === "measure") {
       /* Posición siempre en vivo: los manejadores son arrastrables
          sobre el mapa aunque la fila siga pendiente (ver
          buildMeasureRecord), así que cachear los waypoints se quedaría
          obsoleto.                                                     */
-      return { name: rec.name, checked: rec.checked, t: "measure", mtype: rec.mtype,
-                style: rec.style, waypoints: measureWaypoints(rec._m) };
+      return withOrigin({ name: rec.name, checked: rec.checked, t: "measure", mtype: rec.mtype,
+                style: rec.style, waypoints: measureWaypoints(rec._m) }, rec);
     }
     if (rec.t === "elevGrid") {
       const out = { name: rec.name, checked: rec.checked, t: "elevGrid", cells: rec.cells };
@@ -12816,9 +12861,10 @@ function serializePendingRecords(records) {
               box: rec.box, dataUrl: rec.dataUrl, opacity: rec.opacity };
   });
 }
-function serializeTree() {
+function serializeTree(origins = null) {
   if (!rootUl || !rootUl.isConnected) return [];
-  return serializeNodes(rootUl);
+  recordOrigins = origins;
+  try { return serializeNodes(rootUl); } finally { recordOrigins = null; }
 }
 
 /* ---------- Exportar e importar carpetas ----------
@@ -16092,12 +16138,12 @@ document.addEventListener("keydown", e => {
   const t = e.target;
   /* Los campos de texto se quedan con todas las teclas */
   if (t.matches && t.matches("input:not([type=checkbox]), textarea, select, [contenteditable]")) return;
-  /* Con el mapa enfocado, las flechas son el desplazamiento de Leaflet y el
-     resto de teclas del árbol no valen; SÍ valen deshacer y rehacer, que
-     son del espacio de trabajo entero y no de la fila seleccionada. Sin una
-     herramienta de dibujo en marcha: a medias de una forma, un Ctrl+Z que
-     revirtiera de pronto la última operación del árbol sorprendería.     */
-  if (t.closest && t.closest("#map")) {
+  /* With the viewer focused (2D or 3D) the arrows pan the map and the rest of
+     the tree's keys do not apply. Undo and redo DO, as they belong to the whole
+     workspace and not to the selected row, unless a drawing tool is on: halfway
+     through a shape, a Ctrl+Z that reverted the last tree operation would be a
+     surprise. (Supr is not here: 41-selection.js, everywhere.)          */
+  if (t.closest && t.closest("#map, #map3d")) {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !activeTool) {
       const k = e.key.toLowerCase();
       if (k === "z") { e.preventDefault(); undoLast(); }
@@ -19047,10 +19093,12 @@ function renderPropsSourceUrl(kind) {
 function renderPropsBuildings() {
   propsSrcBuildings.replaceChildren(...BUILDING_SOURCES.map(s => new Option(s.label, s.id)), new Option(tr("Ninguna"), ""));
   propsSrcBuildings.value = buildingSource || "";
+  propsBuildingInfo.checked = buildingInfo;
   renderPropsBuildingsUrl();
 }
 function renderPropsBuildingsUrl() {
   const s = buildingSourceById(buildingSource);
+  propsBuildingInfo.disabled = !s; /* no buildings, no data */
   document.getElementById("props-src-buildings-url").textContent = s ? s.base : tr("No se consulta.");
 }
 const propsSrcBuildings = document.getElementById("props-src-buildings");
@@ -19059,6 +19107,8 @@ propsSrcBuildings.addEventListener("change", () => {
   renderPropsBuildingsUrl();
   view3dBuildingsSync(); /* seen at once if the 3D view is open; Cancel puts it back */
 });
+const propsBuildingInfo = document.getElementById("props-building-info");
+propsBuildingInfo.addEventListener("change", () => { buildingInfo = propsBuildingInfo.checked; });
 /* The address the openrouteservice key is sent to (69-routing.js, loaded
    later: read when the tab is drawn, not at load) */
 function renderPropsOrsUrl() {
@@ -19272,7 +19322,7 @@ async function togglePropsDialog() {
   if (!gnpStore) gnpStore = await dbLoadGnp();
   propsDraftGnp = { ...gnpStore };
   propsOriginal = { uiTheme, unit: measureUnit, altitudeUnit, profileMaxM, fresnelFreqMHz, coordFormat, vertexEditMax,
-                    arcSegments, kmzMaxUncompressedMB, elevSources, buildingSource, tunables: { ...CFG }, advancedPrefs, orsKey };
+                    arcSegments, kmzMaxUncompressedMB, elevSources, buildingSource, buildingInfo, tunables: { ...CFG }, advancedPrefs, orsKey };
   applyAdvancedPrefs(advancedPrefs);
   propsOrsKeyInput.value = orsKey || "";
   showOrsKey(false);
@@ -19321,6 +19371,7 @@ function cancelPropsDialog() {
     buildingSource = propsOriginal.buildingSource;
     view3dBuildingsSync();
   }
+  buildingInfo = propsOriginal.buildingInfo;
   for (const [id, v] of Object.entries(propsOriginal.tunables)) setTunable(id, v);
   advancedPrefs = propsOriginal.advancedPrefs;
   orsKey = propsOriginal.orsKey;
@@ -19344,6 +19395,7 @@ document.getElementById("props-accept").addEventListener("click", () => {
   dbSaveKmzMax(kmzMaxUncompressedMB);
   dbSaveElevSources(elevSources);
   dbSaveBuildingSource(buildingSource).catch(() => { /* chosen until the page is closed */ });
+  dbSaveBuildingInfo(buildingInfo).catch(() => { /* the same */ });
   if (propsOriginal && orsKey !== propsOriginal.orsKey) {
     (orsKey ? dbSaveOrsKey(orsKey) : dbDeleteOrsKey())
       .catch(() => navMessage(tr("No se pudo guardar la clave de openrouteservice: valdrá hasta cerrar la página.")));
@@ -21041,6 +21093,7 @@ function openStyleDialog(li, { isNew = false, focus = true } = {}) {
     opacity: rasterState(t) ? rasterState(t).opacity : undefined,
     screening: t._screening ? { ...t._screening } : undefined
   }]));
+  view3dSelectionChanged(); /* what is being edited is seen there in its own colours */
   styleLivePreview = new Set();
   stylePreviewed = false;
   renderStyleAttrs();
@@ -21186,6 +21239,7 @@ function closeStyleDialog(commit = false) {
   if (!colorPicker.hidden) closeColorPicker();
   if (wasOpen) releaseFocus();
   styleTargets = [];
+  view3dSelectionChanged();
   styleKindOpen = null;
   styleDraft = null;
   pendingIcon = null;
@@ -21671,7 +21725,9 @@ function schedulePreview() {
   if (previewFrame || !styleDraft) return;
   previewFrame = requestAnimationFrame(() => {
     previewFrame = null;
-    if (styleDraft) applyDraftToTargets();
+    if (!styleDraft) return;
+    applyDraftToTargets();
+    scheduleView3dRefresh(); /* the preview does not go through scheduleSave */
   });
 }
 
@@ -31832,7 +31888,10 @@ const WHATS_NEW = [
     N_("La lista de puntos de un track enseña la hora de cada uno, tal como viene en el archivo, y se puede corregir."),
     N_("Cualquier línea o ruta puede tener horas: con «Poner horas…» dices cuándo sale y a qué velocidad va, o cuándo llega, y ya se puede recorrer en el tiempo."),
     N_("Al señalar una estrella en la vista 3D, un asterisco junto al nombre de la constelación indica que la estrella no forma parte de su dibujo."),
-    N_("La vista 3D levanta los edificios al acercarte: los de OpenStreetMap o, en España, los del Catastro, que tiene más detalle (se elige en Propiedades → Fuentes de datos).")
+    N_("La vista 3D levanta los edificios al acercarte: los de OpenStreetMap o, en España, los del Catastro, que tiene más detalle (se elige en Propiedades → Fuentes de datos)."),
+    N_("Si quieres ver la altura de un edificio de la vista 3D al pasar el ratón, marca «Mostrar datos de la capa de edificios» en Propiedades → Fuentes de datos."),
+    N_("En la vista 3D, un clic selecciona una capa y la resalta, y el botón derecho abre sus atributos y propiedades."),
+    N_("Los mapas base se pueden cambiar sin salir de la vista 3D.")
   ] },
   { version: "3.4.0", items: [
     N_("En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑)."),
@@ -33468,7 +33527,7 @@ function renderCtxItems(container, items, latlng) {
          closes — so it must already be the viewer by then.           */
       btn.addEventListener("click", () => {
         closeCtxMenu();
-        map.getContainer().focus({ preventScroll: true });
+        focusViewer();
         item.action(latlng);
       });
     }
@@ -33495,9 +33554,15 @@ function openCtxSubmenu(triggerBtn, items, latlng) {
   ctxSubmenuEl.style.top = `${Math.max(0, Math.min(r.top, window.innerHeight - sh - 4))}px`;
 }
 
-function openCtxMenu(latlng, x, y, hits = []) {
+/* The 2D container is inert while the 3D view covers it */
+function focusViewer() {
+  (view3d ? view3d.gl.getCanvas() : map.getContainer()).focus({ preventScroll: true });
+}
+function openCtxMenu(latlng, x, y, hits = []) { showCtxMenu(ctxItemsFor(hits), latlng, x, y); }
+/* The menu itself, with the rows it is given: the 3D view has its own */
+function showCtxMenu(items, latlng, x, y) {
   closeCtxSubmenu();
-  renderCtxItems(ctxMenuEl, ctxItemsFor(hits), latlng);
+  renderCtxItems(ctxMenuEl, items, latlng);
   ctxMenuEl.hidden = false;
   /* Clamp to viewport so a click near an edge doesn't open off-screen */
   /* offsetWidth/Height, NOT getBoundingClientRect: the box is mid-entrance
@@ -33558,6 +33623,7 @@ document.addEventListener("mousedown", e => {
 /* ---------- Memoria de los mapas base ---------- */
 let baseTimer = null;
 function scheduleBaseSave() {
+  view3dBasesChanged(); /* order and opacity do not go through applyBaseLayer */
   clearTimeout(baseTimer);
   baseTimer = setTimeout(() => {
     const bases = {};
@@ -33899,6 +33965,7 @@ function view3dDrape(scene, geometry, rec, look) {
   const point = geometry.type === "Point";
   scene.drape.push({ type: "Feature", geometry, properties: {
     name: look.name,
+    node: look.node,
     line: look.css.color,
     lineWidth: look.width,
     lineOpacity: look.css.opacity ?? 1,
@@ -33912,22 +33979,22 @@ function view3dAddPoint(scene, g, rec, look, mode) {
   const kind = view3dAltKind(mode, [g.coordinates]);
   if (kind === "ground") { view3dDrape(scene, g, rec, look); return; }
   const rel = kind === "agl", position = view3dPos(g.coordinates);
-  scene.points.push({ name: look.name, position, color: look.marker, rel });
+  scene.points.push({ name: look.name, node: look.node, position, color: look.marker, rel });
   /* The stem that says where on the ground the point stands */
-  scene.paths.push({ name: look.name, path: [[position[0], position[1], 0], position], color: look.marker, width: 1, rel });
+  scene.paths.push({ name: look.name, node: look.node, path: [[position[0], position[1], 0], position], color: look.marker, width: 1, rel });
 }
 
 function view3dAddLine(scene, g, rec, look, mode, extrude) {
   const kind = view3dAltKind(mode, g.coordinates);
   if (kind === "ground") { view3dDrape(scene, g, rec, look); return; }
   const rel = kind === "agl", path = g.coordinates.map(view3dPos);
-  scene.paths.push({ name: look.name, path, color: look.line, width: look.width, rel });
+  scene.paths.push({ name: look.name, node: look.node, path, color: look.line, width: look.width, rel });
   if (!extrude) return;
   const fill = look.line.slice(0, 3).concat(Math.round(VIEW3D_WALL_ALPHA * 255));
-  for (const polygon of view3dWalls(path)) scene.solids.push({ name: look.name, polygon: [polygon], fill, rel });
+  for (const polygon of view3dWalls(path)) scene.solids.push({ name: look.name, node: look.node, polygon: [polygon], fill, rel });
   /* The edge on each vertex, in the line's own colour and width, like a polygon's */
   if (look.width) {
-    for (const edge of view3dVertexEdges(path)) scene.paths.push({ name: look.name, path: edge, color: look.line, width: look.width, rel });
+    for (const edge of view3dVertexEdges(path)) scene.paths.push({ name: look.name, node: look.node, path: edge, color: look.line, width: look.width, rel });
   }
 }
 
@@ -33940,16 +34007,16 @@ function view3dAddPolygon(scene, g, rec, look, mode, extrude) {
   if (kind === "ground") { view3dDrape(scene, g, rec, look); return; }
   const rel = kind === "agl";
   const rings = g.coordinates.map(r => r.map(view3dPos));
-  scene.solids.push({ name: look.name, polygon: rings, fill: look.fill, rel });
+  scene.solids.push({ name: look.name, node: look.node, polygon: rings, fill: look.fill, rel });
   for (const path of rings) {
-    if (look.width) scene.paths.push({ name: look.name, path, color: look.line, width: look.width, rel });
+    if (look.width) scene.paths.push({ name: look.name, node: look.node, path, color: look.line, width: look.width, rel });
     if (extrude) {
-      for (const polygon of view3dWalls(path)) scene.solids.push({ name: look.name, polygon: [polygon], fill: look.fill, rel });
+      for (const polygon of view3dWalls(path)) scene.solids.push({ name: look.name, node: look.node, polygon: [polygon], fill: look.fill, rel });
       /* The walls are the fill's colour and translucent; the edge on each
          vertex is the OUTLINE's (colour, opacity and width), so the cube
          reads as a cube. With no outline there are no edges.            */
       if (look.width) {
-        for (const edge of view3dVertexEdges(path)) scene.paths.push({ name: look.name, path: edge, color: look.line, width: look.width, rel });
+        for (const edge of view3dVertexEdges(path)) scene.paths.push({ name: look.name, node: look.node, path: edge, color: look.line, width: look.width, rel });
       }
     }
   }
@@ -33959,8 +34026,10 @@ const VIEW3D_ADD = { Point: view3dAddPoint, LineString: view3dAddLine, Polygon: 
 const view3dCount = c => (typeof c[0] === "number" ? 1 : c.reduce((n, x) => n + view3dCount(x), 0));
 
 /* Serialized records (what is saved and exported) → what to draw. Only the
-   leaves switched on; no Leaflet layer is built for this.                */
-function view3dScene(records, maxVertices = VIEW3D_MAX_VERTICES) {
+   leaves switched on; no Leaflet layer is built for this. Every piece carries
+   the `node` that `nodeOf(record)` gives, so a hit leads back to its row (two
+   rows may have the same name).                                          */
+function view3dScene(records, maxVertices = VIEW3D_MAX_VERTICES, nodeOf = () => 0) {
   const scene = { drape: [], solids: [], paths: [], points: [], hidden: 0, truncated: 0 };
   let vertices = 0;
   const walk = recs => {
@@ -33970,7 +34039,7 @@ function view3dScene(records, maxVertices = VIEW3D_MAX_VERTICES) {
       if (!rec.checked) continue;
       const feats = recordFeatures(rec);
       if (!feats) { scene.hidden++; continue; }
-      const look = view3dLook(rec);
+      const look = { ...view3dLook(rec), node: nodeOf(rec) };
       for (const f of feats) {
         for (const g of view3dParts(f.geometry)) {
           const n = view3dCount(g.coordinates);
@@ -34018,6 +34087,17 @@ function view3dTileSource(layer) {
   return source;
 }
 
+const view3dBaseLayer = b => ({ id: b.id, type: "raster", source: b.id, paint: { "raster-opacity": b.opacity } });
+
+/* What has to change in MapLibre to go from the base maps it draws to the ones
+   wanted now: ids to take away and bases to add. One whose address changed
+   (another layer of a WMS) is both. Opacity and order are always applied.  */
+function view3dBaseChanges(before, after) {
+  const same = (a, b) => a.id === b.id && JSON.stringify(a.source) === JSON.stringify(b.source);
+  return { remove: before.filter(a => !after.some(b => same(a, b))).map(a => a.id),
+           add: after.filter(b => !before.some(a => same(a, b))) };
+}
+
 /* The whole style: background, the base maps that are on (bottom first),
    the terrain with its hillshade, and the layers of our own geometries.  */
 function view3dStyle(bases, exaggeration, demCredit = VIEW3D_DEM_CREDIT) {
@@ -34028,10 +34108,10 @@ function view3dStyle(bases, exaggeration, demCredit = VIEW3D_DEM_CREDIT) {
      degrades both (MapLibre warns about it)                              */
   const sources = { dem: { ...dem, attribution: demCredit }, shade: dem, drape: empty() };
   const layers = [{ id: "bg", type: "background", paint: { "background-color": VIEW3D_BACKGROUND } }];
-  bases.forEach((b, i) => {
-    sources["base" + i] = view3dTileSource(b.layer);
-    layers.push({ id: "base" + i, type: "raster", source: "base" + i, paint: { "raster-opacity": b.opacity } });
-  });
+  for (const b of bases) {
+    sources[b.id] = b.source;
+    layers.push(view3dBaseLayer(b));
+  }
   const get = key => ["get", key];
   layers.push(
     { id: "shade", type: "hillshade", source: "shade", paint: { "hillshade-exaggeration": 0.25 } },
@@ -34039,9 +34119,18 @@ function view3dStyle(bases, exaggeration, demCredit = VIEW3D_DEM_CREDIT) {
       paint: { "fill-color": get("fill"), "fill-opacity": get("fillOpacity") } },
     { id: "drape-line", type: "line", source: "drape", filter: ["!=", ["geometry-type"], "Point"],
       paint: { "line-color": get("line"), "line-width": get("lineWidth"), "line-opacity": get("lineOpacity") } },
+    /* The selected ones again, over the rest: view3dMark (81-view3d-select.js) fills the
+       filters in. This line goes BEFORE the points: MapLibre paints in one pass what
+       lies on the terrain, a circle does not, and a line after one costs another whole
+       pass (four times slower per frame, measured)                       */
+    { id: "pick-line", type: "line", source: "drape", filter: view3dMarkFilter("pick-line", []),
+      paint: { "line-color": VIEW3D_MARK_COLOR, "line-width": ["+", get("lineWidth"), VIEW3D_MARK_EXTRA_PX] } },
     { id: "drape-point", type: "circle", source: "drape", filter: ["==", ["geometry-type"], "Point"],
       paint: { "circle-color": get("marker"), "circle-radius": 6,
-               "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
+               "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } },
+    { id: "pick-point", type: "circle", source: "drape", filter: view3dMarkFilter("pick-point", []),
+      paint: { "circle-color": get("marker"), "circle-radius": VIEW3D_MARK_RADIUS,
+               "circle-stroke-color": VIEW3D_MARK_COLOR, "circle-stroke-width": VIEW3D_MARK_EXTRA_PX } });
   return { version: 8, sources, layers, terrain: { source: "dem", exaggeration } };
 }
 
@@ -34055,10 +34144,60 @@ let view3dUi = null;
 const view3dSupported = () => !!document.createElement("canvas").getContext("webgl2");
 
 function view3dBases() {
-  return [...baseState.values()]
-    .filter(st => st.on && st.layer)
-    .sort((a, b) => a.zIndex - b.zIndex)
-    .map(st => ({ layer: st.layer, opacity: st.opacity, name: st.def.name }));
+  return [...baseState]
+    .filter(([, st]) => st.on && st.layer)
+    .sort(([, a], [, b]) => a.zIndex - b.zIndex)
+    .map(([id, st]) => ({ id: "base-" + id, source: view3dTileSource(st.layer), opacity: st.opacity, name: st.def.name }));
+}
+
+/* The list of base maps changed (applyBaseLayer, scheduleBaseSave): once per frame,
+   as the opacity slider calls on every step                              */
+function view3dBasesChanged() {
+  if (!view3d || view3d.basesFrame) return;
+  view3d.basesFrame = requestAnimationFrame(() => {
+    if (!view3d) return;
+    view3d.basesFrame = 0;
+    view3dBasesSync();
+  });
+}
+
+function view3dBasesSync() {
+  if (!view3d || !view3d.overlay) return; /* the style is not there yet: style.load calls this again */
+  const { gl, failed } = view3d, bases = view3dBases();
+  const { remove, add } = view3dBaseChanges(view3d.bases, bases);
+  view3d.bases = bases;
+  for (const id of remove) {
+    gl.removeLayer(id);
+    gl.removeSource(id);
+    failed.delete(id); /* switched on again, it says again that it fails */
+  }
+  for (const b of add) {
+    gl.addSource(b.id, b.source);
+    gl.addLayer(view3dBaseLayer(b), "shade");
+  }
+  for (const b of bases) {
+    gl.setPaintProperty(b.id, "raster-opacity", b.opacity);
+    gl.moveLayer(b.id, "shade"); /* bottom first: each one ends over the previous */
+  }
+}
+
+/* The panel of base maps of the 2D map, the very same element: it moves here while
+   the 3D view is open and goes back on leaving, so there is one list, one state
+   and one place where a base map is added, configured or saved.          */
+class View3dBasesControl {
+  onAdd() {
+    const panel = baseControl.getContainer();
+    this._home = { parent: panel.parentNode, next: panel.nextSibling };
+    this._box = document.createElement("div");
+    this._box.className = "maplibregl-ctrl";
+    this._box.appendChild(panel);
+    return this._box;
+  }
+  onRemove() {
+    closeBasePanel();
+    this._home.parent.insertBefore(baseControl.getContainer(), this._home.next);
+    this._box.remove();
+  }
 }
 
 /* ---------- Looking up ----------
@@ -34281,29 +34420,34 @@ function enterView3d(maplibre, deckgl) {
     }
   });
   view3d = { gl, deckgl, look: 0, lookFrame: 0, fov: gl.transform.fov, overlay: null, scene: null, bases, moved: false, timer: 0, frame: 0,
-             buildings: view3dBuildingsNew(), heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
+             buildings: view3dBuildingsNew(), clicks: 0, ids: new Map(), origins: [], marked: new Set(), heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
   view3dLoading = 0;
   view3dSkyStart(ui);
   gl.addControl(new maplibre.NavigationControl(), "top-right"); /* the compass stays flat: see View3dTiltControl */
   gl.addControl(new View3dTiltControl(), "top-right");
+  gl.addControl(new View3dBasesControl(), "top-right"); /* the last one: its list opens downwards */
   gl.addControl(new maplibre.AttributionControl({ compact: false,
     customAttribution: `v${VERSION} (${BUILD}) | <a href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a>` }), "bottom-right");
   /* Only what the USER moved goes back to the 2D map */
   gl.on("movestart", e => {
     if (e.originalEvent) view3d.moved = true;
     view3dHideTip();
+    closeCtxMenu();
   });
   gl.on("error", e => view3dTileError(e));
   gl.on("idle", () => { view3dBuildingsDrawn(); view3dDrawOverlay(); });
   gl.on("moveend", view3dBuildingsLoad);
   gl.on("mousemove", e => view3dHover(e));
   gl.on("mouseout", view3dHideTip);
+  gl.on("click", view3dClick);
+  gl.on("contextmenu", view3dContextMenu);
   /* Not "load": that one waits for the tiles, and when they all fail (no
      network, no CORS) nothing repaints and it never comes.             */
   gl.once("style.load", () => {
     view3d.overlay = new deckgl.MapboxOverlay({ interleaved: true, layers: [] });
     gl.addControl(view3d.overlay);
     view3dSyncLens();
+    view3dBasesSync(); /* what changed while the style was loading */
     refreshView3d();
     view3dBuildingsSync();
   });
@@ -34313,11 +34457,11 @@ function enterView3d(maplibre, deckgl) {
 function view3dTileError(e) {
   view3d.gl.triggerRepaint(); /* a failed tile repaints nothing by itself: "idle" must still come */
   if (e.sourceId === "buildings") view3dBuildingsTileError();
-  const i = /^base(\d+)$/.exec(e.sourceId || "");
-  if (!i || view3d.failed.has(e.sourceId)) return;
+  const base = view3d.bases.find(b => b.id === e.sourceId);
+  if (!base || view3d.failed.has(e.sourceId)) return;
   view3d.failed.add(e.sourceId);
   navMessage(tr("El mapa base «{name}» no se puede usar en la vista 3D (el servidor no responde o no permite pedirlo así).",
-    { name: view3d.bases[Number(i[1])].name }));
+    { name: base.name }));
 }
 
 function leaveView3d() {
@@ -34327,6 +34471,7 @@ function leaveView3d() {
   map.getContainer().inert = false;
   trackTimeIn3d(false);
   if (!view3d) return;
+  closeCtxMenu(); /* its rows are those of this view */
   const { gl, moved, timer, frame, lookFrame } = view3d;
   const to = view2dCamera(gl.getCenter(), gl.getZoom(), gl.getBearing());
   clearTimeout(timer);
@@ -34352,11 +34497,12 @@ function scheduleView3dRefresh() {
 
 function refreshView3d() {
   if (!view3d || !view3d.overlay) return;
-  const scene = view3dScene(serializeTree());
+  const origins = new Map(), records = serializeTree(origins);
+  const scene = view3dScene(records, undefined, rec => view3dNodeId(origins.get(rec)));
   view3d.scene = scene;
   view3d.heights = "";
   view3d.gl.getSource("drape").setData({ type: "FeatureCollection", features: scene.drape });
-  view3dDrawOverlay();
+  view3dMark();
   if (view3d.noticed) return;
   view3d.noticed = true;
   if (scene.hidden) {
@@ -34371,10 +34517,10 @@ function refreshView3d() {
 
 /* Heights above ground need the terrain under each vertex, known only once
    its tiles are in: "idle" calls this again, and it redraws only when the
-   ground it read has changed (a redraw ends in another "idle").          */
+   ground it read or the selection has changed (a redraw ends in another "idle"). */
 function view3dDrawOverlay() {
   if (!view3d || !view3d.overlay || !view3d.scene) return;
-  const { gl, scene, deckgl, overlay } = view3d;
+  const { gl, scene, deckgl, overlay, marked } = view3d;
   const x = view3dExaggeration, read = [];
   const lift = (p, rel) => {
     if (!rel) return [p[0], p[1], p[2] * x];
@@ -34385,21 +34531,23 @@ function view3dDrawOverlay() {
   const solids = scene.solids.map(s => ({ ...s, polygon: s.polygon.map(r => r.map(p => lift(p, s.rel))) }));
   const paths = scene.paths.map(s => ({ ...s, path: s.path.map(p => lift(p, s.rel)) }));
   const points = scene.points.map(s => ({ ...s, position: lift(s.position, s.rel) }));
-  const key = `${x}:${read.join()}`;
+  const key = `${x}:${[...marked].join()}:${read.join()}`;
   if (view3d.heights === key) return;
   view3d.heights = key;
+  const picked = d => marked.has(d.node);
   overlay.setProps({ layers: [
     /* SolidPolygonLayer and not PolygonLayer: the latter does not hand
        `_full3d` to the layer that triangulates, and vertical faces (the
        walls) came out with no triangles at all. No face culling: a wall is
        seen from either side. No depth write: translucent faces add up.  */
-    new deckgl.SolidPolygonLayer({ id: "solids", data: solids, getPolygon: d => d.polygon, getFillColor: d => d.fill,
+    new deckgl.SolidPolygonLayer({ id: "solids", data: solids, getPolygon: d => d.polygon, getFillColor: d => picked(d) ? view3dMarkFill(d.fill) : d.fill,
       _full3d: true, pickable: true, parameters: { cullMode: "none", depthWriteEnabled: false } }),
-    new deckgl.PathLayer({ id: "paths", data: paths, getPath: d => d.path, getColor: d => d.color,
-      getWidth: d => d.width, widthUnits: "pixels", billboard: true, pickable: true }),
+    new deckgl.PathLayer({ id: "paths", data: paths, getPath: d => d.path, getColor: d => picked(d) ? view3dRgba(VIEW3D_MARK_COLOR, 1) : d.color,
+      getWidth: d => d.width + (picked(d) ? VIEW3D_MARK_EXTRA_PX : 0), widthUnits: "pixels", billboard: true, pickable: true }),
     new deckgl.ScatterplotLayer({ id: "points", data: points, getPosition: d => d.position, getFillColor: d => d.color,
-      getRadius: 6, radiusUnits: "pixels", billboard: true, stroked: true, getLineColor: [255, 255, 255],
-      lineWidthUnits: "pixels", getLineWidth: 1.5, pickable: true })
+      getRadius: d => picked(d) ? VIEW3D_MARK_RADIUS : 6, radiusUnits: "pixels", billboard: true, stroked: true,
+      getLineColor: d => picked(d) ? view3dRgba(VIEW3D_MARK_COLOR, 1) : [255, 255, 255],
+      lineWidthUnits: "pixels", getLineWidth: d => picked(d) ? VIEW3D_MARK_EXTRA_PX : 1.5, pickable: true })
   ] });
 }
 
@@ -34416,6 +34564,7 @@ function view3dHideTip() {
   cancelAnimationFrame(view3d.frame); /* or a pending hit test shows it again */
   view3d.frame = 0;
   view3dUi.tip.hidden = true;
+  view3d.gl.getCanvas().style.cursor = "";
   view3dSkyClearHover();
 }
 
@@ -34431,18 +34580,15 @@ function view3dHover(e) {
     view3d.frame = 0;
     const { gl, overlay } = view3d, { x, y } = view3d.pointer;
     const picked = overlay && overlay.pickObject({ x, y, radius: VIEW3D_HIT_PX });
-    const drawn = () => gl.queryRenderedFeatures(
-      [[x - VIEW3D_HIT_PX, y - VIEW3D_HIT_PX], [x + VIEW3D_HIT_PX, y + VIEW3D_HIT_PX]],
-      { layers: ["drape-point", "drape-line", "drape-fill"] })[0];
     /* A building hides the ground behind it: it is asked before what is draped */
     const building = picked?.object ? null : view3dBuildingAt(x, y);
-    /* getLayer, not isStyleLoaded: the latter is false while any tile is
-       still coming, and the draped names went missing after every move   */
-    const name = picked?.object?.name ?? (building ? buildingName(building.properties, CFG.BUILDING_FLOOR_M)
-      : gl.getLayer("drape-fill") ? drawn()?.properties.name : undefined);
+    const layer = picked?.object?.name ?? (building ? undefined : view3dDrapedAt(x, y)[0]?.properties.name);
+    const name = layer ?? (building && buildingInfo ? buildingName(building.properties, CFG.BUILDING_FLOOR_M) : undefined);
+    gl.getCanvas().style.cursor = layer === undefined ? "" : "pointer"; /* a click selects it */
     const tip = view3dUi.tip;
-    /* Nothing of the data under the pointer: maybe a star of the sky (two lines) */
-    const star = name ? (view3dSkyClearHover(), null) : view3dSkyStarAt(x, y);
+    /* Nothing of the data under the pointer: maybe a star of the sky (two lines). Not
+       through a building, which says nothing unless its data were asked for   */
+    const star = name || building ? (view3dSkyClearHover(), null) : view3dSkyStarAt(x, y);
     const text = name ?? star;
     tip.hidden = !text;
     tip.classList.toggle("star", !!star);
@@ -38099,6 +38245,7 @@ function buildingName({ id, floors, render_height: height }, floorM) {
 /* buildings:pure end */
 
 let buildingSource = BUILDING_SOURCE_DEFAULT; /* an id of BUILDING_SOURCES, or null: none */
+let buildingInfo = false; /* the pointer says the data of a building (Propiedades) */
 const buildingTiles = new Map(); /* block → its features, for the session; the last used, at the end */
 
 /* `view3d.buildings`: what lives as long as the view is open. `ground` is the
@@ -38301,6 +38448,129 @@ function view3dBuildingsStatus() {
     : b.want.every(key => buildingTiles.has(key) && !buildingTiles.get(key).length) ? tr("Edificios: el Catastro no tiene datos aquí")
     : "";
 }
+/* ================= Selecting in the 3D view =================
+   What the pointer hits in the 3D view leads back to its row in the tree, and
+   what is selected there (from either side) is highlighted here. The view edits
+   no geometry: the menu of a layer has only what makes sense without the 2D map
+   (its row, its attributes, its properties).                              */
+const VIEW3D_MARK_COLOR = "#ffd60a";
+const VIEW3D_MARK_EXTRA_PX = 3;  /* a selected line is this much wider */
+const VIEW3D_MARK_RADIUS = 9;    /* a selected point, over the usual 6 px */
+const VIEW3D_MARK_ALPHA = 130;   /* a selected face is at least this opaque (of 255) */
+/* Pieces looked at under the pointer, not layers: a volume is a face, its walls
+   and its edges. Each one is a drawing pass of deck.gl.                   */
+const VIEW3D_PICK_DEPTH = 16;
+const VIEW3D_LIST_WAIT_MS = 300; /* the list of a click waits to know it is not a double click */
+
+/* view3dselect:pure begin */
+/* A face half way to the mark's colour: its own is still recognised */
+function view3dMarkFill(fill) {
+  const mark = view3dRgba(VIEW3D_MARK_COLOR, 1);
+  return [0, 1, 2].map(i => Math.round((fill[i] + mark[i]) / 2)).concat(Math.max(fill[3], VIEW3D_MARK_ALPHA));
+}
+
+/* Which draped geometries the `pick-*` layers of the style draw */
+function view3dMarkFilter(id, nodes) {
+  return ["all", [id === "pick-point" ? "==" : "!=", ["geometry-type"], "Point"], ["in", ["get", "node"], ["literal", nodes]]];
+}
+
+/* The nodes whose row is selected. An origin is a row or a pending record, whose
+   row (`_li`) exists once its folder has been opened.                      */
+function view3dMarkedNodes(origins, selected) {
+  const out = new Set();
+  origins.forEach((o, i) => { if (selected.has(o.nodeType ? o : o._li)) out.add(i); });
+  return out;
+}
+/* view3dselect:pure end */
+
+/* The number of a row (or pending record) while the view is open. It never changes
+   on a refresh: the draped geometries are swapped in a worker, and a click in
+   between must not land on another layer.                                 */
+function view3dNodeId(origin) {
+  const { ids, origins } = view3d;
+  if (!ids.has(origin)) ids.set(origin, origins.push(origin) - 1);
+  return ids.get(origin);
+}
+
+/* The draped geometries around a point, top first. getLayer, not isStyleLoaded:
+   the latter is false while any tile is still coming, and the draped names went
+   missing after every move.                                               */
+function view3dDrapedAt(x, y) {
+  const { gl } = view3d, r = VIEW3D_HIT_PX;
+  if (!gl.getLayer("drape-fill")) return [];
+  return gl.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers: ["drape-point", "drape-line", "drape-fill"] });
+}
+
+/* Every layer under a point, nearest first and each one once. Like the name under
+   the pointer: a building hides what is draped behind it.                 */
+function view3dNodesAt(x, y) {
+  if (!view3d.overlay) return [];
+  const hits = view3d.overlay.pickMultipleObjects({ x, y, radius: VIEW3D_HIT_PX, depth: VIEW3D_PICK_DEPTH }).map(p => p.object);
+  if (!view3dBuildingAt(x, y)) hits.push(...view3dDrapedAt(x, y).map(f => f.properties));
+  return [...new Set(hits.filter(Boolean).map(h => h.node))];
+}
+
+/* Their rows, building those of a folder never opened. One deleted meanwhile is left out. */
+async function view3dRowsAt({ x, y }) {
+  const origins = view3dNodesAt(x, y).map(n => view3d.origins[n]);
+  const rows = await Promise.all(origins.map(o => (o.nodeType ? o : resolveRecordLi(o))));
+  return view3d ? rows.filter(li => li && li.isConnected) : [];
+}
+
+/* A click selects the row; with several layers there, a list asks which one. Not at
+   once: it opens under the pointer, and the second click of a double click (which
+   zooms in) would land on it.                                             */
+async function view3dClick(e) {
+  const turn = ++view3d.clicks, { clientX, clientY, detail } = e.originalEvent;
+  if (detail > 1) return;
+  const start = performance.now(), rows = await view3dRowsAt(e.point);
+  if (rows.length === 1) { highlightNode(rows[0]); return; }
+  if (!rows.length) return;
+  setTimeout(() => {
+    if (!view3d || view3d.clicks !== turn) return;
+    showCtxMenu(rows.map(li => ({ label: li._name, action: () => highlightNode(li) })), null, clientX, clientY);
+  }, Math.max(0, VIEW3D_LIST_WAIT_MS - (performance.now() - start)));
+}
+
+/* MapLibre keeps this event back while the right button turns the camera */
+async function view3dContextMenu(e) {
+  const { clientX, clientY } = e.originalEvent, rows = await view3dRowsAt(e.point);
+  if (rows.length) showCtxMenu(view3dCtxItems(rows), null, clientX, clientY);
+}
+
+/* The same rows as the 2D menu, without what needs the 2D map. Being selected says
+   which layer it is, where the 2D map blinks it; a multiple selection it is part
+   of is kept (the properties dialog edits them all).                      */
+function view3dCtxItems(rows) {
+  const mark = li => { if (!selection.has(li)) highlightNode(li); };
+  const entries = [
+    [tr("Ir al nodo en el panel"), () => true, highlightNode],
+    [tr("Mostrar atributos"), li => infoHtmlFor(li) != null, li => { mark(li); showLayerInfo(li); }],
+    [tr("Editar propiedades"), li => STYLE_EDITABLE_KINDS.has(styleKind(li)), li => { mark(li); openStyleDialog(li); }]
+  ];
+  return entries.map(([label, applies, act]) => {
+    const items = rows.filter(applies).map(li => ({ label: li._name, action: () => act(li) }));
+    return rows.length === 1 ? items[0] && { ...items[0], label } : items.length && { label, items };
+  }).filter(Boolean);
+}
+
+/* Called for every row whose selection changes: once per frame is enough */
+function view3dSelectionChanged() {
+  if (!view3d || view3d.markFrame) return;
+  view3d.markFrame = requestAnimationFrame(() => {
+    if (!view3d) return;
+    view3d.markFrame = 0;
+    view3dMark();
+  });
+}
+
+/* Not the ones in the properties dialog: the mark would hide the colour being chosen */
+function view3dMark() {
+  if (!view3d.overlay) return;
+  view3d.marked = view3dMarkedNodes(view3d.origins, new Set([...selection].filter(li => !styleTargets.includes(li))));
+  for (const id of ["pick-line", "pick-point"]) view3d.gl.setFilter(id, view3dMarkFilter(id, [...view3d.marked]));
+  view3dDrawOverlay();
+}
 /* ================= Arranque: restaurar el árbol guardado ================= */
 (async () => {
   /* El tema antes que nada: con «Automático» el CSS ya acertó sin JS,
@@ -38406,7 +38676,8 @@ function view3dBuildingsStatus() {
   } catch { /* fuentes por defecto (IGN) */ }
   try {
     buildingSource = await dbLoadBuildingSource();
-  } catch { /* the default source */ }
+    buildingInfo = await dbLoadBuildingInfo();
+  } catch { /* the default source, without its data */ }
 
   /* La credencial de Copernicus antes que los mapas base: sin ella la
      capa no puede ni construir su URL (ver shWmsUrl).                */

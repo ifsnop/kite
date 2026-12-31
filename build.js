@@ -124,6 +124,8 @@ const JS = [
                              uses 42, 43, 51, 52, 69, 78 at run time, and #hours-dialog */
   "80-view3d-buildings.js",   /* buildings of the 3D view: blocks of the Cadastre's WFS, floors → height;
                              uses 65, 72 at run time */
+  "81-view3d-select.js",      /* 3D view: click and right click on a layer, and the selection highlighted;
+                                 the style of 72 uses its constants, only once it opens */
   "99-boot.js"            /* arranque: restaurar el árbol guardado */
 ];
 

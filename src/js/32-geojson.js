@@ -1169,6 +1169,27 @@ async function dbLoadBuildingSource() {
   });
 }
 
+/* Whether the pointer says the data of a building of the 3D view: nothing saved = no */
+const BUILDING_INFO_KEY = "buildingInfo";
+const BUILDING_INFO_SCHEMA = 1;
+async function dbSaveBuildingInfo(on) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_TREE, "readwrite");
+    tx.objectStore(DB_TREE).put({ v: BUILDING_INFO_SCHEMA, on }, BUILDING_INFO_KEY);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function dbLoadBuildingInfo() {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const rq = db.transaction(DB_TREE, "readonly").objectStore(DB_TREE).get(BUILDING_INFO_KEY);
+    rq.onsuccess = () => resolve(!!rq.result && rq.result.v === BUILDING_INFO_SCHEMA && rq.result.on === true);
+    rq.onerror = () => reject(rq.error);
+  });
+}
+
 /* Unidad de medida y formato de latitud/longitud: mismo patrón que
    VERTMAX_KEY/VERTMAX_SCHEMA, ajustes GLOBALES (panel de Propiedades,
    43-points-editor.js) que antes vivían solo en memoria, sin persistir
@@ -1846,13 +1867,18 @@ async function dbLoadTree() {
    Serializing one node is its own function because the same records feed
    two consumers: the automatic save of the whole tree and the export of a
    single folder to a file.                                             */
+/* Set only while serializeTree(origins) runs: each layer or measurement record
+   → the row or pending record it was made from. The 3D view goes from what it
+   draws to its row with it; an ordinary save does not pay for it.      */
+let recordOrigins = null;
+const withOrigin = (rec, origin) => { if (recordOrigins) recordOrigins.set(rec, origin); return rec; };
 function serializeNode(li) {
   if (li._name === undefined) return []; /* mensajes tipo "Sin geometrías" */
   const chk = li.querySelector(":scope > .node-row > input[type=checkbox]");
   const base = { name: li._name, checked: chk ? chk.checked : true };
   if (li._measure) {
-    return [{ ...base, t: "measure", mtype: li._measure.type, style: li._style,
-              waypoints: measureWaypoints(li._measure) }];
+    return [withOrigin({ ...base, t: "measure", mtype: li._measure.type, style: li._style,
+              waypoints: measureWaypoints(li._measure) }, li)];
   }
   if (li._elevGrid) {
     const rec = { ...base, t: "elevGrid", cells: li._elevGrid.cells };
@@ -1913,8 +1939,8 @@ function serializeNode(li) {
   if (!li._geo) li._geo = chk._layer.toGeoJSON();
   const rec = { ...base, t: "layer", style: li._style, geo: li._geo };
   if (li._mstyle) rec.mstyle = li._mstyle; /* marker style, if customized */
-  if (li._desc) rec.desc = li._desc;       /* ficha original del archivo   */
-  return [rec];
+  if (li._desc) rec.desc = li._desc;       /* the file's own info card     */
+  return [withOrigin(rec, li)];
 }
 const serializeNodes = ul => [...ul.children].flatMap(serializeNode);
 
@@ -2012,15 +2038,15 @@ function serializePendingRecords(records) {
       const out = { name: rec.name, checked: rec.checked, t: "layer", style: rec.style, geo: rec.geo };
       if (rec.mstyle) out.mstyle = rec.mstyle;
       if (rec.desc) out.desc = rec.desc;
-      return out;
+      return withOrigin(out, rec);
     }
     if (rec.t === "measure") {
       /* Posición siempre en vivo: los manejadores son arrastrables
          sobre el mapa aunque la fila siga pendiente (ver
          buildMeasureRecord), así que cachear los waypoints se quedaría
          obsoleto.                                                     */
-      return { name: rec.name, checked: rec.checked, t: "measure", mtype: rec.mtype,
-                style: rec.style, waypoints: measureWaypoints(rec._m) };
+      return withOrigin({ name: rec.name, checked: rec.checked, t: "measure", mtype: rec.mtype,
+                style: rec.style, waypoints: measureWaypoints(rec._m) }, rec);
     }
     if (rec.t === "elevGrid") {
       const out = { name: rec.name, checked: rec.checked, t: "elevGrid", cells: rec.cells };
@@ -2056,9 +2082,10 @@ function serializePendingRecords(records) {
               box: rec.box, dataUrl: rec.dataUrl, opacity: rec.opacity };
   });
 }
-function serializeTree() {
+function serializeTree(origins = null) {
   if (!rootUl || !rootUl.isConnected) return [];
-  return serializeNodes(rootUl);
+  recordOrigins = origins;
+  try { return serializeNodes(rootUl); } finally { recordOrigins = null; }
 }
 
 /* ---------- Exportar e importar carpetas ----------

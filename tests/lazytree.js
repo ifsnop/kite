@@ -98,7 +98,7 @@ function makeNode({ name, layer = null, isFolder = false, isFile = false, checke
 const src = [
   "const nodeUl = li => li.querySelector(':scope > ul.node-list');",
   "const nodeRow = li => li._row || li.querySelector(':scope > .node-row');",
-  "let selCursor = null; let selAnchor = null;",
+  "let selCursor = null; let selAnchor = null; const view3dSelectionChanged = () => {}; const withOrigin = rec => rec;",
   fn("setSelected"), fn("clearSelection"), fn("setSelCursor"),
   fn("layerKind"), fn("styleKind"), fn("nodeLayer"), fn("setLayerVisible"), fn("ensureMarkerDefaults"),
   fn("materializeRecords"), fn("ensureMaterialized"), fn("materializeSubtree"), fn("selectFolderLayers"),

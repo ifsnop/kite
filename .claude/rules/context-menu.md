@@ -87,3 +87,4 @@ paths:
   `setTool`, `teardownVertexOwner`/`syncVertexOwnerForDialog` y
   `openStyleDialog`/`closeStyleDialog`.
 - **Itineraries** (`69-routing.js`, see `routing.md`): «Consultas» also holds «Ruta desde aquí» and «Ruta hasta aquí», and over a marker (`soleMarker`) `layerCtxItems` adds the submenu «Itinerario ›» (`markerRouteCtxItem`: «Desde este marcador» / «Hasta este marcador»); with several markers under the cursor `ctxItemsFor` adds «Itinerario desde» and «Itinerario hasta», one entry per marker. All of them carry `disabled: () => routeDisabled()` (no openrouteservice key).
+- **3D view** (`81-view3d-select.js`, see `view3d.md`): a menu of its own through `showCtxMenu(items, latlng, x, y)`, with the labels of `layerCtxItems` that make sense there and no «Consultas». `focusViewer` gives the focus to the 3D canvas while the view is open (the 2D container is inert).

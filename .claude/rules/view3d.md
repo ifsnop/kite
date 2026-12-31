@@ -3,10 +3,12 @@ description: 3D view (MapLibre GL + deck.gl) — decisions, camera, what draws w
 paths:
   - "src/js/72-view3d.js"
   - "src/js/80-view3d-buildings.js"
+  - "src/js/81-view3d-select.js"
   - "src/js/07-lazy-libs.js"
   - "tests/view3d.js"
   - "tests/view3dbuildings.js"
   - "tests/browser/view3d-buildings.mjs"
+  - "tests/browser/view3d-select.mjs"
   - "tests/browser/view3d.mjs"
 ---
 
@@ -15,7 +17,8 @@ paths:
 Asked for by the user (2026-12-08): see objects in 3D without giving up the 2D
 viewer. Decided with the user: **altitudes/volumes and terrain first**
 (buildings came on 2026-12-31, below; KMZ models later), **MapLibre GL + deck.gl**, and a **2D/3D
-switch** in the viewer, with 3D **read-only**. Ruled out: CesiumJS (about 2 MB
+switch** in the viewer, with 3D **read-only** (since 2026-12-31 it selects layers and
+changes base maps, below; it still edits no geometry). Ruled out: CesiumJS (about 2 MB
 compressed, workers and assets without SRI, terrain and buildings need an ion
 account; the one to revisit if Earth curvature ever matters), deck.gl alone
 (base map, terrain and camera by hand), Leaflet 2.5D plugins (no pitch, clash
@@ -28,7 +31,7 @@ with the rotation code), three.js/iTowns by hand.
   bearing = −Leaflet bearing. The 2D view is written back **only if the user
   moved the 3D camera** (`originalEvent`). A 2D `moveend` (🔍, place search)
   makes the 3D camera follow; a mere resize is ignored.
-- **Data**: `view3dScene(serializeTree())`, checked leaves only, via
+- **Data**: `view3dScene(serializeTree(origins))`, checked leaves only, via
   `recordFeatures`. No Leaflet layer is built (`performance.md`, lazy layers).
   Refreshed from `scheduleSave` with a delay.
 - **Who draws what**: MapLibre draws what is on the ground (`drape`). deck.gl,
@@ -50,6 +53,15 @@ with the rotation code), three.js/iTowns by hand.
   Do not bring it back** for the user's volumes (a building does have one flat roof).
 - **Base maps** come from the live Leaflet layers that are on (`baseState`), so
   user and dynamic layers work too. MapLibre fetches tiles: no CORS, no map.
+  **Changed from the view** (asked for by the user, 2026-12-31): the panel is THE
+  2D one, the same DOM element, moved into a MapLibre control (`View3dBasesControl`,
+  the last one at the top right, because its list opens downwards) and put back on
+  leaving. So `baseControl._list` must never be looked for under `#map`. Its first row,
+  the background colour, is hidden by CSS (black here). `applyBaseLayer` and
+  `scheduleBaseSave` call `view3dBasesChanged` (once per frame), and
+  `view3dBaseChanges` compares sources by address: a WMS layer switched to
+  another one is taken out and in; opacity and order never reload anything. The ids
+  are `base-<id>`, not positions: a failed one is named by its id.
 - **Sky** (`76-view3d-sky.js`, asked for by the user 2026-12-16: gradient by sun
   elevation (A), real stars (B), procedural clouds by day (D1), and a selector
   «Tiempo real / Día / Noche» in `#map3d-bar`). Architecture: a SECOND canvas
@@ -163,11 +175,44 @@ with the rotation code), three.js/iTowns by hand.
 - **Altitude**: `view3dAltKind`. No mode = AMSL (as in the profile), but all
   zeros = on the ground, which is what the points editor writes.
 
+### Selecting (`81-view3d-select.js`)
+Asked for by the user (2026-12-31): a click selects the row and highlights the layer, a
+list when several overlap, and a right-click menu with only what makes sense without the
+2D map (row, attributes, properties).
+- **From what is drawn to its row**: every piece carries a `node`, a number given to the
+  row or pending record it came from (`view3dNodeId`). `serializeTree(origins)` fills
+  record → origin only when it is asked for, so a save pays nothing. By NAME it would be
+  wrong (repeated names), and by the identity of `geo` too (a copy may share it). The
+  number does not change on a refresh, because the draped source is swapped in a worker
+  and a click in between would land on another layer.
+- **The highlight follows the tree's selection**, whoever made it: `setSelected` calls
+  `view3dSelectionChanged`. In deck.gl by colour and width (its key in
+  `view3dDrawOverlay` includes the selection); draped, with the `pick-line`/`pick-point`
+  layers, whose filter lists the nodes. There is no blink: it switches the Leaflet layer,
+  which is not seen here. The layers in the properties dialog are left out of the mark:
+  it would hide the colour being chosen, which is previewed live (`schedulePreview`).
+- **Order of the style's layers**: everything that lies on the terrain (background, raster,
+  hillshade, fill, line) goes BEFORE the circles. MapLibre paints it in one pass; the
+  `pick-line` layer after `drape-point` cost a second one, four times slower per frame
+  with nothing selected (measured; `tests/view3d.js` watches it).
+- **`pickMultipleObjects` counts PIECES** (face, walls, edges), hence the depth of 16 and
+  the removal of repeats. A building hides what is draped behind it, as with the name.
+- **The list of a click waits 300 ms** (`VIEW3D_LIST_WAIT_MS`): it opens under the
+  pointer, so on a double click the second click landed on it instead of zooming in.
+- **The right button also turns the camera**: MapLibre's `contextmenu` event is held back
+  after a drag, so the menu needs no rule of its own (tested).
+- **Keys**: with the focus in `#map3d` the tree's arrows do not apply, as in `#map`; Supr
+  does delete the selection, as on the 2D map.
+
 ### Buildings (`80-view3d-buildings.js`)
 Asked for by the user (2026-12-31), pointing at the INSPIRE ATOM of the Cadastre, with
 a new setting in «Fuentes de datos» and a test in Madrid; the same day the user asked for
 OpenStreetMap as a second source, **on by default** (`BUILDING_SOURCE_DEFAULT`).
 `buildingSource` null is «Ninguna», chosen and saved: it is not the default.
+**The pointer says nothing of a building** unless «Mostrar datos de la capa de edificios»
+(`buildingInfo`, off by default) is ticked in Propiedades (asked for by the user, 2026-12-31:
+neither its size nor its cadastral reference). The hit test is still done: it hides what is
+draped behind it, and no star is named through it.
 
 **OpenStreetMap** (`tiles: true`): the vector tiles of OpenFreeMap (`tiles.openfreemap.org`,
 OpenMapTiles schema, layer `building`), which MapLibre asks for and draws by itself.

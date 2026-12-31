@@ -1064,7 +1064,7 @@ function renderCtxItems(container, items, latlng) {
          closes — so it must already be the viewer by then.           */
       btn.addEventListener("click", () => {
         closeCtxMenu();
-        map.getContainer().focus({ preventScroll: true });
+        focusViewer();
         item.action(latlng);
       });
     }
@@ -1091,9 +1091,15 @@ function openCtxSubmenu(triggerBtn, items, latlng) {
   ctxSubmenuEl.style.top = `${Math.max(0, Math.min(r.top, window.innerHeight - sh - 4))}px`;
 }
 
-function openCtxMenu(latlng, x, y, hits = []) {
+/* The 2D container is inert while the 3D view covers it */
+function focusViewer() {
+  (view3d ? view3d.gl.getCanvas() : map.getContainer()).focus({ preventScroll: true });
+}
+function openCtxMenu(latlng, x, y, hits = []) { showCtxMenu(ctxItemsFor(hits), latlng, x, y); }
+/* The menu itself, with the rows it is given: the 3D view has its own */
+function showCtxMenu(items, latlng, x, y) {
   closeCtxSubmenu();
-  renderCtxItems(ctxMenuEl, ctxItemsFor(hits), latlng);
+  renderCtxItems(ctxMenuEl, items, latlng);
   ctxMenuEl.hidden = false;
   /* Clamp to viewport so a click near an edge doesn't open off-screen */
   /* offsetWidth/Height, NOT getBoundingClientRect: the box is mid-entrance
@@ -1154,6 +1160,7 @@ document.addEventListener("mousedown", e => {
 /* ---------- Memoria de los mapas base ---------- */
 let baseTimer = null;
 function scheduleBaseSave() {
+  view3dBasesChanged(); /* order and opacity do not go through applyBaseLayer */
   clearTimeout(baseTimer);
   baseTimer = setTimeout(() => {
     const bases = {};

@@ -114,13 +114,14 @@ A `<ScreenOverlay>` is drawn where the file puts it, at its size, fixed to the v
 
 ### 1.17 3D view: what the first version leaves out
 
-The 3D view (manual 7.19, `.claude/rules/view3d.md`) is read-only and draws geometries over the terrain. Left out or not verified:
+The 3D view (manual 7.19, `.claude/rules/view3d.md`) draws geometries over the terrain and lets the user select them, without editing any. Left out or not verified:
 
 - **Not drawn**: orthophotos (COG and KMZ ground overlays), ArcGIS services, elevation cells, KML legends (all counted in a notice), the graticule, day/night, marker icons (circles instead) and labels.
 - **Data with real Z that was sampled on the ground** (a GPX track) is read as above sea level and can dip under the terrain model in places, which hides it. A «clamp to ground» switch in the view would cover it.
 - **Extrude is editable only on polygons** (a checkbox in their points list, also for one drawn in KITE); a line or a route keeps what its KML said and cannot be given walls from the interface.
 - **Lines and points imported before the view existed** have no altitude mode stored: re-import the file. The points editor only lets the user change the mode of a polygon.
-- **Base maps are chosen in 2D**; a server without CORS cannot be used in 3D.
+- **A base map whose server does not allow CORS cannot be used in 3D** (a notice says so).
+- **Selecting in 3D**: no selection by area or adding with Ctrl; the menu leaves out what needs the 2D map (profile, hours, itinerary, coordinates of the point); the name list does not say which of two layers with the same name is which until one is picked.
 - **No Earth curvature.** The terrain is the IGN MDT chosen in Propiedades (MDT200/MDT25/MDT05 by zoom, AWS Terrain Tiles where the IGN does not cover or fails), so it is the model of the elevation query only inside Spain and only at the matching zoom; neighbouring tiles of different models show small steps, and the datums differ by about 1 m (not corrected).
 - **3D terrain cost**: a first view asks the IGN for some 60 tiles (about 590 KB each as ASCII, 15 s at the shared 4 requests per second), and the cache lives only in memory. Left for later if it proves slow: 512 px tiles (a quarter of the requests), GeoTIFF instead of ASCII (131 KB), or keeping the tiles in IndexedDB.
 - **Nothing measured on a machine with a GPU** (only software WebGL), and no timing of a large tree inside the application; the scene is rebuilt from scratch on every change of the tree.

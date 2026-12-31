@@ -156,6 +156,7 @@ function view3dDrape(scene, geometry, rec, look) {
   const point = geometry.type === "Point";
   scene.drape.push({ type: "Feature", geometry, properties: {
     name: look.name,
+    node: look.node,
     line: look.css.color,
     lineWidth: look.width,
     lineOpacity: look.css.opacity ?? 1,
@@ -169,22 +170,22 @@ function view3dAddPoint(scene, g, rec, look, mode) {
   const kind = view3dAltKind(mode, [g.coordinates]);
   if (kind === "ground") { view3dDrape(scene, g, rec, look); return; }
   const rel = kind === "agl", position = view3dPos(g.coordinates);
-  scene.points.push({ name: look.name, position, color: look.marker, rel });
+  scene.points.push({ name: look.name, node: look.node, position, color: look.marker, rel });
   /* The stem that says where on the ground the point stands */
-  scene.paths.push({ name: look.name, path: [[position[0], position[1], 0], position], color: look.marker, width: 1, rel });
+  scene.paths.push({ name: look.name, node: look.node, path: [[position[0], position[1], 0], position], color: look.marker, width: 1, rel });
 }
 
 function view3dAddLine(scene, g, rec, look, mode, extrude) {
   const kind = view3dAltKind(mode, g.coordinates);
   if (kind === "ground") { view3dDrape(scene, g, rec, look); return; }
   const rel = kind === "agl", path = g.coordinates.map(view3dPos);
-  scene.paths.push({ name: look.name, path, color: look.line, width: look.width, rel });
+  scene.paths.push({ name: look.name, node: look.node, path, color: look.line, width: look.width, rel });
   if (!extrude) return;
   const fill = look.line.slice(0, 3).concat(Math.round(VIEW3D_WALL_ALPHA * 255));
-  for (const polygon of view3dWalls(path)) scene.solids.push({ name: look.name, polygon: [polygon], fill, rel });
+  for (const polygon of view3dWalls(path)) scene.solids.push({ name: look.name, node: look.node, polygon: [polygon], fill, rel });
   /* The edge on each vertex, in the line's own colour and width, like a polygon's */
   if (look.width) {
-    for (const edge of view3dVertexEdges(path)) scene.paths.push({ name: look.name, path: edge, color: look.line, width: look.width, rel });
+    for (const edge of view3dVertexEdges(path)) scene.paths.push({ name: look.name, node: look.node, path: edge, color: look.line, width: look.width, rel });
   }
 }
 
@@ -197,16 +198,16 @@ function view3dAddPolygon(scene, g, rec, look, mode, extrude) {
   if (kind === "ground") { view3dDrape(scene, g, rec, look); return; }
   const rel = kind === "agl";
   const rings = g.coordinates.map(r => r.map(view3dPos));
-  scene.solids.push({ name: look.name, polygon: rings, fill: look.fill, rel });
+  scene.solids.push({ name: look.name, node: look.node, polygon: rings, fill: look.fill, rel });
   for (const path of rings) {
-    if (look.width) scene.paths.push({ name: look.name, path, color: look.line, width: look.width, rel });
+    if (look.width) scene.paths.push({ name: look.name, node: look.node, path, color: look.line, width: look.width, rel });
     if (extrude) {
-      for (const polygon of view3dWalls(path)) scene.solids.push({ name: look.name, polygon: [polygon], fill: look.fill, rel });
+      for (const polygon of view3dWalls(path)) scene.solids.push({ name: look.name, node: look.node, polygon: [polygon], fill: look.fill, rel });
       /* The walls are the fill's colour and translucent; the edge on each
          vertex is the OUTLINE's (colour, opacity and width), so the cube
          reads as a cube. With no outline there are no edges.            */
       if (look.width) {
-        for (const edge of view3dVertexEdges(path)) scene.paths.push({ name: look.name, path: edge, color: look.line, width: look.width, rel });
+        for (const edge of view3dVertexEdges(path)) scene.paths.push({ name: look.name, node: look.node, path: edge, color: look.line, width: look.width, rel });
       }
     }
   }
@@ -216,8 +217,10 @@ const VIEW3D_ADD = { Point: view3dAddPoint, LineString: view3dAddLine, Polygon: 
 const view3dCount = c => (typeof c[0] === "number" ? 1 : c.reduce((n, x) => n + view3dCount(x), 0));
 
 /* Serialized records (what is saved and exported) → what to draw. Only the
-   leaves switched on; no Leaflet layer is built for this.                */
-function view3dScene(records, maxVertices = VIEW3D_MAX_VERTICES) {
+   leaves switched on; no Leaflet layer is built for this. Every piece carries
+   the `node` that `nodeOf(record)` gives, so a hit leads back to its row (two
+   rows may have the same name).                                          */
+function view3dScene(records, maxVertices = VIEW3D_MAX_VERTICES, nodeOf = () => 0) {
   const scene = { drape: [], solids: [], paths: [], points: [], hidden: 0, truncated: 0 };
   let vertices = 0;
   const walk = recs => {
@@ -227,7 +230,7 @@ function view3dScene(records, maxVertices = VIEW3D_MAX_VERTICES) {
       if (!rec.checked) continue;
       const feats = recordFeatures(rec);
       if (!feats) { scene.hidden++; continue; }
-      const look = view3dLook(rec);
+      const look = { ...view3dLook(rec), node: nodeOf(rec) };
       for (const f of feats) {
         for (const g of view3dParts(f.geometry)) {
           const n = view3dCount(g.coordinates);
@@ -275,6 +278,17 @@ function view3dTileSource(layer) {
   return source;
 }
 
+const view3dBaseLayer = b => ({ id: b.id, type: "raster", source: b.id, paint: { "raster-opacity": b.opacity } });
+
+/* What has to change in MapLibre to go from the base maps it draws to the ones
+   wanted now: ids to take away and bases to add. One whose address changed
+   (another layer of a WMS) is both. Opacity and order are always applied.  */
+function view3dBaseChanges(before, after) {
+  const same = (a, b) => a.id === b.id && JSON.stringify(a.source) === JSON.stringify(b.source);
+  return { remove: before.filter(a => !after.some(b => same(a, b))).map(a => a.id),
+           add: after.filter(b => !before.some(a => same(a, b))) };
+}
+
 /* The whole style: background, the base maps that are on (bottom first),
    the terrain with its hillshade, and the layers of our own geometries.  */
 function view3dStyle(bases, exaggeration, demCredit = VIEW3D_DEM_CREDIT) {
@@ -285,10 +299,10 @@ function view3dStyle(bases, exaggeration, demCredit = VIEW3D_DEM_CREDIT) {
      degrades both (MapLibre warns about it)                              */
   const sources = { dem: { ...dem, attribution: demCredit }, shade: dem, drape: empty() };
   const layers = [{ id: "bg", type: "background", paint: { "background-color": VIEW3D_BACKGROUND } }];
-  bases.forEach((b, i) => {
-    sources["base" + i] = view3dTileSource(b.layer);
-    layers.push({ id: "base" + i, type: "raster", source: "base" + i, paint: { "raster-opacity": b.opacity } });
-  });
+  for (const b of bases) {
+    sources[b.id] = b.source;
+    layers.push(view3dBaseLayer(b));
+  }
   const get = key => ["get", key];
   layers.push(
     { id: "shade", type: "hillshade", source: "shade", paint: { "hillshade-exaggeration": 0.25 } },
@@ -296,9 +310,18 @@ function view3dStyle(bases, exaggeration, demCredit = VIEW3D_DEM_CREDIT) {
       paint: { "fill-color": get("fill"), "fill-opacity": get("fillOpacity") } },
     { id: "drape-line", type: "line", source: "drape", filter: ["!=", ["geometry-type"], "Point"],
       paint: { "line-color": get("line"), "line-width": get("lineWidth"), "line-opacity": get("lineOpacity") } },
+    /* The selected ones again, over the rest: view3dMark (81-view3d-select.js) fills the
+       filters in. This line goes BEFORE the points: MapLibre paints in one pass what
+       lies on the terrain, a circle does not, and a line after one costs another whole
+       pass (four times slower per frame, measured)                       */
+    { id: "pick-line", type: "line", source: "drape", filter: view3dMarkFilter("pick-line", []),
+      paint: { "line-color": VIEW3D_MARK_COLOR, "line-width": ["+", get("lineWidth"), VIEW3D_MARK_EXTRA_PX] } },
     { id: "drape-point", type: "circle", source: "drape", filter: ["==", ["geometry-type"], "Point"],
       paint: { "circle-color": get("marker"), "circle-radius": 6,
-               "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
+               "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } },
+    { id: "pick-point", type: "circle", source: "drape", filter: view3dMarkFilter("pick-point", []),
+      paint: { "circle-color": get("marker"), "circle-radius": VIEW3D_MARK_RADIUS,
+               "circle-stroke-color": VIEW3D_MARK_COLOR, "circle-stroke-width": VIEW3D_MARK_EXTRA_PX } });
   return { version: 8, sources, layers, terrain: { source: "dem", exaggeration } };
 }
 
@@ -312,10 +335,60 @@ let view3dUi = null;
 const view3dSupported = () => !!document.createElement("canvas").getContext("webgl2");
 
 function view3dBases() {
-  return [...baseState.values()]
-    .filter(st => st.on && st.layer)
-    .sort((a, b) => a.zIndex - b.zIndex)
-    .map(st => ({ layer: st.layer, opacity: st.opacity, name: st.def.name }));
+  return [...baseState]
+    .filter(([, st]) => st.on && st.layer)
+    .sort(([, a], [, b]) => a.zIndex - b.zIndex)
+    .map(([id, st]) => ({ id: "base-" + id, source: view3dTileSource(st.layer), opacity: st.opacity, name: st.def.name }));
+}
+
+/* The list of base maps changed (applyBaseLayer, scheduleBaseSave): once per frame,
+   as the opacity slider calls on every step                              */
+function view3dBasesChanged() {
+  if (!view3d || view3d.basesFrame) return;
+  view3d.basesFrame = requestAnimationFrame(() => {
+    if (!view3d) return;
+    view3d.basesFrame = 0;
+    view3dBasesSync();
+  });
+}
+
+function view3dBasesSync() {
+  if (!view3d || !view3d.overlay) return; /* the style is not there yet: style.load calls this again */
+  const { gl, failed } = view3d, bases = view3dBases();
+  const { remove, add } = view3dBaseChanges(view3d.bases, bases);
+  view3d.bases = bases;
+  for (const id of remove) {
+    gl.removeLayer(id);
+    gl.removeSource(id);
+    failed.delete(id); /* switched on again, it says again that it fails */
+  }
+  for (const b of add) {
+    gl.addSource(b.id, b.source);
+    gl.addLayer(view3dBaseLayer(b), "shade");
+  }
+  for (const b of bases) {
+    gl.setPaintProperty(b.id, "raster-opacity", b.opacity);
+    gl.moveLayer(b.id, "shade"); /* bottom first: each one ends over the previous */
+  }
+}
+
+/* The panel of base maps of the 2D map, the very same element: it moves here while
+   the 3D view is open and goes back on leaving, so there is one list, one state
+   and one place where a base map is added, configured or saved.          */
+class View3dBasesControl {
+  onAdd() {
+    const panel = baseControl.getContainer();
+    this._home = { parent: panel.parentNode, next: panel.nextSibling };
+    this._box = document.createElement("div");
+    this._box.className = "maplibregl-ctrl";
+    this._box.appendChild(panel);
+    return this._box;
+  }
+  onRemove() {
+    closeBasePanel();
+    this._home.parent.insertBefore(baseControl.getContainer(), this._home.next);
+    this._box.remove();
+  }
 }
 
 /* ---------- Looking up ----------
@@ -538,29 +611,34 @@ function enterView3d(maplibre, deckgl) {
     }
   });
   view3d = { gl, deckgl, look: 0, lookFrame: 0, fov: gl.transform.fov, overlay: null, scene: null, bases, moved: false, timer: 0, frame: 0,
-             buildings: view3dBuildingsNew(), heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
+             buildings: view3dBuildingsNew(), clicks: 0, ids: new Map(), origins: [], marked: new Set(), heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
   view3dLoading = 0;
   view3dSkyStart(ui);
   gl.addControl(new maplibre.NavigationControl(), "top-right"); /* the compass stays flat: see View3dTiltControl */
   gl.addControl(new View3dTiltControl(), "top-right");
+  gl.addControl(new View3dBasesControl(), "top-right"); /* the last one: its list opens downwards */
   gl.addControl(new maplibre.AttributionControl({ compact: false,
     customAttribution: `v${VERSION} (${BUILD}) | <a href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a>` }), "bottom-right");
   /* Only what the USER moved goes back to the 2D map */
   gl.on("movestart", e => {
     if (e.originalEvent) view3d.moved = true;
     view3dHideTip();
+    closeCtxMenu();
   });
   gl.on("error", e => view3dTileError(e));
   gl.on("idle", () => { view3dBuildingsDrawn(); view3dDrawOverlay(); });
   gl.on("moveend", view3dBuildingsLoad);
   gl.on("mousemove", e => view3dHover(e));
   gl.on("mouseout", view3dHideTip);
+  gl.on("click", view3dClick);
+  gl.on("contextmenu", view3dContextMenu);
   /* Not "load": that one waits for the tiles, and when they all fail (no
      network, no CORS) nothing repaints and it never comes.             */
   gl.once("style.load", () => {
     view3d.overlay = new deckgl.MapboxOverlay({ interleaved: true, layers: [] });
     gl.addControl(view3d.overlay);
     view3dSyncLens();
+    view3dBasesSync(); /* what changed while the style was loading */
     refreshView3d();
     view3dBuildingsSync();
   });
@@ -570,11 +648,11 @@ function enterView3d(maplibre, deckgl) {
 function view3dTileError(e) {
   view3d.gl.triggerRepaint(); /* a failed tile repaints nothing by itself: "idle" must still come */
   if (e.sourceId === "buildings") view3dBuildingsTileError();
-  const i = /^base(\d+)$/.exec(e.sourceId || "");
-  if (!i || view3d.failed.has(e.sourceId)) return;
+  const base = view3d.bases.find(b => b.id === e.sourceId);
+  if (!base || view3d.failed.has(e.sourceId)) return;
   view3d.failed.add(e.sourceId);
   navMessage(tr("El mapa base «{name}» no se puede usar en la vista 3D (el servidor no responde o no permite pedirlo así).",
-    { name: view3d.bases[Number(i[1])].name }));
+    { name: base.name }));
 }
 
 function leaveView3d() {
@@ -584,6 +662,7 @@ function leaveView3d() {
   map.getContainer().inert = false;
   trackTimeIn3d(false);
   if (!view3d) return;
+  closeCtxMenu(); /* its rows are those of this view */
   const { gl, moved, timer, frame, lookFrame } = view3d;
   const to = view2dCamera(gl.getCenter(), gl.getZoom(), gl.getBearing());
   clearTimeout(timer);
@@ -609,11 +688,12 @@ function scheduleView3dRefresh() {
 
 function refreshView3d() {
   if (!view3d || !view3d.overlay) return;
-  const scene = view3dScene(serializeTree());
+  const origins = new Map(), records = serializeTree(origins);
+  const scene = view3dScene(records, undefined, rec => view3dNodeId(origins.get(rec)));
   view3d.scene = scene;
   view3d.heights = "";
   view3d.gl.getSource("drape").setData({ type: "FeatureCollection", features: scene.drape });
-  view3dDrawOverlay();
+  view3dMark();
   if (view3d.noticed) return;
   view3d.noticed = true;
   if (scene.hidden) {
@@ -628,10 +708,10 @@ function refreshView3d() {
 
 /* Heights above ground need the terrain under each vertex, known only once
    its tiles are in: "idle" calls this again, and it redraws only when the
-   ground it read has changed (a redraw ends in another "idle").          */
+   ground it read or the selection has changed (a redraw ends in another "idle"). */
 function view3dDrawOverlay() {
   if (!view3d || !view3d.overlay || !view3d.scene) return;
-  const { gl, scene, deckgl, overlay } = view3d;
+  const { gl, scene, deckgl, overlay, marked } = view3d;
   const x = view3dExaggeration, read = [];
   const lift = (p, rel) => {
     if (!rel) return [p[0], p[1], p[2] * x];
@@ -642,21 +722,23 @@ function view3dDrawOverlay() {
   const solids = scene.solids.map(s => ({ ...s, polygon: s.polygon.map(r => r.map(p => lift(p, s.rel))) }));
   const paths = scene.paths.map(s => ({ ...s, path: s.path.map(p => lift(p, s.rel)) }));
   const points = scene.points.map(s => ({ ...s, position: lift(s.position, s.rel) }));
-  const key = `${x}:${read.join()}`;
+  const key = `${x}:${[...marked].join()}:${read.join()}`;
   if (view3d.heights === key) return;
   view3d.heights = key;
+  const picked = d => marked.has(d.node);
   overlay.setProps({ layers: [
     /* SolidPolygonLayer and not PolygonLayer: the latter does not hand
        `_full3d` to the layer that triangulates, and vertical faces (the
        walls) came out with no triangles at all. No face culling: a wall is
        seen from either side. No depth write: translucent faces add up.  */
-    new deckgl.SolidPolygonLayer({ id: "solids", data: solids, getPolygon: d => d.polygon, getFillColor: d => d.fill,
+    new deckgl.SolidPolygonLayer({ id: "solids", data: solids, getPolygon: d => d.polygon, getFillColor: d => picked(d) ? view3dMarkFill(d.fill) : d.fill,
       _full3d: true, pickable: true, parameters: { cullMode: "none", depthWriteEnabled: false } }),
-    new deckgl.PathLayer({ id: "paths", data: paths, getPath: d => d.path, getColor: d => d.color,
-      getWidth: d => d.width, widthUnits: "pixels", billboard: true, pickable: true }),
+    new deckgl.PathLayer({ id: "paths", data: paths, getPath: d => d.path, getColor: d => picked(d) ? view3dRgba(VIEW3D_MARK_COLOR, 1) : d.color,
+      getWidth: d => d.width + (picked(d) ? VIEW3D_MARK_EXTRA_PX : 0), widthUnits: "pixels", billboard: true, pickable: true }),
     new deckgl.ScatterplotLayer({ id: "points", data: points, getPosition: d => d.position, getFillColor: d => d.color,
-      getRadius: 6, radiusUnits: "pixels", billboard: true, stroked: true, getLineColor: [255, 255, 255],
-      lineWidthUnits: "pixels", getLineWidth: 1.5, pickable: true })
+      getRadius: d => picked(d) ? VIEW3D_MARK_RADIUS : 6, radiusUnits: "pixels", billboard: true, stroked: true,
+      getLineColor: d => picked(d) ? view3dRgba(VIEW3D_MARK_COLOR, 1) : [255, 255, 255],
+      lineWidthUnits: "pixels", getLineWidth: d => picked(d) ? VIEW3D_MARK_EXTRA_PX : 1.5, pickable: true })
   ] });
 }
 
@@ -673,6 +755,7 @@ function view3dHideTip() {
   cancelAnimationFrame(view3d.frame); /* or a pending hit test shows it again */
   view3d.frame = 0;
   view3dUi.tip.hidden = true;
+  view3d.gl.getCanvas().style.cursor = "";
   view3dSkyClearHover();
 }
 
@@ -688,18 +771,15 @@ function view3dHover(e) {
     view3d.frame = 0;
     const { gl, overlay } = view3d, { x, y } = view3d.pointer;
     const picked = overlay && overlay.pickObject({ x, y, radius: VIEW3D_HIT_PX });
-    const drawn = () => gl.queryRenderedFeatures(
-      [[x - VIEW3D_HIT_PX, y - VIEW3D_HIT_PX], [x + VIEW3D_HIT_PX, y + VIEW3D_HIT_PX]],
-      { layers: ["drape-point", "drape-line", "drape-fill"] })[0];
     /* A building hides the ground behind it: it is asked before what is draped */
     const building = picked?.object ? null : view3dBuildingAt(x, y);
-    /* getLayer, not isStyleLoaded: the latter is false while any tile is
-       still coming, and the draped names went missing after every move   */
-    const name = picked?.object?.name ?? (building ? buildingName(building.properties, CFG.BUILDING_FLOOR_M)
-      : gl.getLayer("drape-fill") ? drawn()?.properties.name : undefined);
+    const layer = picked?.object?.name ?? (building ? undefined : view3dDrapedAt(x, y)[0]?.properties.name);
+    const name = layer ?? (building && buildingInfo ? buildingName(building.properties, CFG.BUILDING_FLOOR_M) : undefined);
+    gl.getCanvas().style.cursor = layer === undefined ? "" : "pointer"; /* a click selects it */
     const tip = view3dUi.tip;
-    /* Nothing of the data under the pointer: maybe a star of the sky (two lines) */
-    const star = name ? (view3dSkyClearHover(), null) : view3dSkyStarAt(x, y);
+    /* Nothing of the data under the pointer: maybe a star of the sky (two lines). Not
+       through a building, which says nothing unless its data were asked for   */
+    const star = name || building ? (view3dSkyClearHover(), null) : view3dSkyStarAt(x, y);
     const text = name ?? star;
     tip.hidden = !text;
     tip.classList.toggle("star", !!star);

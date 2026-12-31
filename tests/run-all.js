@@ -175,6 +175,7 @@ const BROWSER = [
   ["browser/track-time.mjs", "Browser: GPX tracks in time — the ⏱ button, the whole track by default, every speed against a virtual clock, slider, several tracks at once, the fading trail, a rotated map, edited, switched off and deleted tracks, the files of real programs, the hour column of the points list"],
   ["browser/view3d.mjs", "Browser: 3D view — libraries and terrain only on demand, each altitude mode at its height, walls with triangles, what is off is not drawn, view kept and brought back, Shift+3, and no tile at all"],
   ["browser/view3d-buildings.mjs", "Browser: buildings of the 3D view — OpenStreetMap by default and the Cadastre when chosen, the nearest blocks first and few at a time, none lost, the pointer over real terrain, a block that fails, cancelling, the setting kept"],
+  ["browser/view3d-select.mjs", "Browser: selecting in the 3D view — a click selects and highlights, a list when several layers overlap, the short right-click menu, a folder never opened, looking up, and the base maps changed without leaving"],
   ["browser/bases-export.mjs", "Navegador: guardar y cargar la configuración de las capas base — 💾 al pie de la lista descarga orden, activación, opacidad, capas propias y color de fondo sin credencial; soltar el archivo en el panel de navegación lo aplica sin borrar nada (un servidor nuevo llega apagado y se nombra, lo no nombrado se queda apagado al final), cargarlo otra vez no duplica, y todo sigue tras recargar"]
 ];
 

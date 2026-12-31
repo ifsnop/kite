@@ -27,10 +27,10 @@
       "build": "202612240103"
     },
     "atajos.png": {
-      "sha256": "ad736bc193e61585be8f1cf60f5bfc55e5249c710f800d0511d878b3aef603df",
+      "sha256": "4dbbdab71bcdbbce5c805f5ec26660c763ae09cb15dec4e998e7e3ec679465f4",
       "section": "8",
       "version": "3.4.0",
-      "build": "202612240103"
+      "build": "202612311319"
     },
     "aviso-movil.png": {
       "sha256": "0db126770cf8d9f95495494fb32b484ca7368224b544f8f2698316d480bb62c5",
@@ -340,10 +340,10 @@
       "build": "202612240103"
     },
     "propiedades-fuentes.png": {
-      "sha256": "cc7073283316f1bb6ef635090a7ecd80f93ba05a91b88cb2f35ea6a5cc2a400e",
+      "sha256": "3c5a10434842ce9114794cab5c192c2239c3a2b48a2b18cdb0bc59ad547edb99",
       "section": "2.1",
       "version": "3.4.0",
-      "build": "202612311233"
+      "build": "202612311859"
     },
     "propiedades-preferencias.png": {
       "sha256": "9b4017a389bb944465c802cb54ab7daf3b8ff4b25a1bb0ca063f975906f085ec",
@@ -436,28 +436,40 @@
       "build": "202612240103"
     },
     "vista-3d-edificios-catastro.png": {
-      "sha256": "0218db7b297febefd3a4596d13d14b5770235084ecb91aee30a5231d42e0b0a9",
+      "sha256": "141d6dec8c4a871558fe0ffa6e262f8a525a6ae544b3b4ffeab38fb01497a1d9",
       "section": "7.19",
       "version": "3.4.0",
-      "build": "202612311233"
+      "build": "202612311319"
     },
     "vista-3d-edificios.png": {
-      "sha256": "4d262099505c8a339237dd699757a2500a38d0994118b4f6f089a5bcf94148ad",
+      "sha256": "2738919fc2a1cfec690d021af7e9647e3ef054acd33aece0c8f1c0eb107a54fa",
       "section": "7.19",
       "version": "3.4.0",
-      "build": "202612311233"
+      "build": "202612311319"
     },
     "vista-3d-estrellas.png": {
-      "sha256": "c059ca0edff950a71ffb96b76c50b61876b6f1ec5beca99a19114b217c8c8507",
+      "sha256": "bfc2b4ee81cb5190e547e6317f189305ae2e2f7c06ae3b446d38b603023044ee",
       "section": "7.19",
       "version": "3.4.0",
-      "build": "202612311233"
+      "build": "202612311319"
+    },
+    "vista-3d-mapas-base.png": {
+      "sha256": "7f4756591cbd97ed58546a952d7404496382cb2cede167cbf676b7af1adf9067",
+      "section": "7.19",
+      "version": "3.4.0",
+      "build": "202612311319"
+    },
+    "vista-3d-seleccion.png": {
+      "sha256": "c9ad6f72cde8883d7938e692823bff42cf0bf0470a4cc472e0fa0d113dca3a88",
+      "section": "7.19",
+      "version": "3.4.0",
+      "build": "202612311319"
     },
     "vista-3d.png": {
-      "sha256": "062538edda01794a0e1d3a0bd20db9fa14b0a4ca0ddf088ecbfdc16bbe04e218",
+      "sha256": "a380b2a813ac1fc467069b99be2869d9efc47ffce0f22e4a8df09c75493ae3f6",
       "section": "7.19",
       "version": "3.4.0",
-      "build": "202612311233"
+      "build": "202612311319"
     },
     "vista-general.png": {
       "sha256": "d4efb7f8d6e202ea9baa6967ca4321e5b23eac6e70f3115919eb100b30583733",

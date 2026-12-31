@@ -1952,10 +1952,12 @@ function renderPropsSourceUrl(kind) {
 function renderPropsBuildings() {
   propsSrcBuildings.replaceChildren(...BUILDING_SOURCES.map(s => new Option(s.label, s.id)), new Option(tr("Ninguna"), ""));
   propsSrcBuildings.value = buildingSource || "";
+  propsBuildingInfo.checked = buildingInfo;
   renderPropsBuildingsUrl();
 }
 function renderPropsBuildingsUrl() {
   const s = buildingSourceById(buildingSource);
+  propsBuildingInfo.disabled = !s; /* no buildings, no data */
   document.getElementById("props-src-buildings-url").textContent = s ? s.base : tr("No se consulta.");
 }
 const propsSrcBuildings = document.getElementById("props-src-buildings");
@@ -1964,6 +1966,8 @@ propsSrcBuildings.addEventListener("change", () => {
   renderPropsBuildingsUrl();
   view3dBuildingsSync(); /* seen at once if the 3D view is open; Cancel puts it back */
 });
+const propsBuildingInfo = document.getElementById("props-building-info");
+propsBuildingInfo.addEventListener("change", () => { buildingInfo = propsBuildingInfo.checked; });
 /* The address the openrouteservice key is sent to (69-routing.js, loaded
    later: read when the tab is drawn, not at load) */
 function renderPropsOrsUrl() {
@@ -2177,7 +2181,7 @@ async function togglePropsDialog() {
   if (!gnpStore) gnpStore = await dbLoadGnp();
   propsDraftGnp = { ...gnpStore };
   propsOriginal = { uiTheme, unit: measureUnit, altitudeUnit, profileMaxM, fresnelFreqMHz, coordFormat, vertexEditMax,
-                    arcSegments, kmzMaxUncompressedMB, elevSources, buildingSource, tunables: { ...CFG }, advancedPrefs, orsKey };
+                    arcSegments, kmzMaxUncompressedMB, elevSources, buildingSource, buildingInfo, tunables: { ...CFG }, advancedPrefs, orsKey };
   applyAdvancedPrefs(advancedPrefs);
   propsOrsKeyInput.value = orsKey || "";
   showOrsKey(false);
@@ -2226,6 +2230,7 @@ function cancelPropsDialog() {
     buildingSource = propsOriginal.buildingSource;
     view3dBuildingsSync();
   }
+  buildingInfo = propsOriginal.buildingInfo;
   for (const [id, v] of Object.entries(propsOriginal.tunables)) setTunable(id, v);
   advancedPrefs = propsOriginal.advancedPrefs;
   orsKey = propsOriginal.orsKey;
@@ -2249,6 +2254,7 @@ document.getElementById("props-accept").addEventListener("click", () => {
   dbSaveKmzMax(kmzMaxUncompressedMB);
   dbSaveElevSources(elevSources);
   dbSaveBuildingSource(buildingSource).catch(() => { /* chosen until the page is closed */ });
+  dbSaveBuildingInfo(buildingInfo).catch(() => { /* the same */ });
   if (propsOriginal && orsKey !== propsOriginal.orsKey) {
     (orsKey ? dbSaveOrsKey(orsKey) : dbDeleteOrsKey())
       .catch(() => navMessage(tr("No se pudo guardar la clave de openrouteservice: valdrá hasta cerrar la página.")));
