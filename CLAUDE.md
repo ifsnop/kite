@@ -32,7 +32,7 @@ nuevo, no que la regla no exista.
 |---|---|---|
 | `00-principles.md` | Principios no negociables, vocabulario, pendientes, checklist | **siempre** |
 | `architecture.md` | Orden y dependencias del manifiesto de `src/js` | `src/js/**`, `build.js` |
-| `import-parsing.md` | Parseo KML/KMZ/GeoJSON, shapefile y GPX (piezas, `.prj`, ED50, codificación), namespaces, estilos, tolerancias, duplicados | `20-kml-geom.js`, `32-geojson.js`, `33-kml-import.js`, `34-shp-import.js`, `36-gpx-import.js` |
+| `import-parsing.md` | Parseo KML/KMZ/GeoJSON (con los tracks `gx:Track`), shapefile y GPX (piezas, `.prj`, ED50, codificación), namespaces, estilos, tolerancias, duplicados | `20-kml-geom.js`, `32-geojson.js`, `33-kml-import.js`, `34-shp-import.js`, `36-gpx-import.js` |
 | `build-and-release.md` | `build.js`, minificado, SRI, versión y proceso de release | `build.js`, `package.json`, `src/index.html`, `scripts/hooks/**`, `fetch-icons.js`, `.github/workflows/**` |
 | `tree-navigation-selection.md` | Árbol: visibilidad, checkbox de tres estados, teclado, selección, exportar/importar carpetas, arrastrar y soltar, deshacer/rehacer | `30-tree-walk.js`, `31-tree-node.js`, `35-export-formats.js`, `40-panel-actions.js`, `41-selection.js`, `70-view-controls.js` |
 | `multi-edit-clipboard.md` | Editar varios nodos a la vez, portapapeles interno y del sistema | `44-dialogs.js`, `41-selection.js`, `40-panel-actions.js` |
@@ -59,6 +59,7 @@ nuevo, no que la regla no exista.
 | `routing.md` | Itinerarios entre dos puntos con openrouteservice (HeiGIT): clave del usuario en Preferencias, entradas del menú contextual, diálogo «Calcular itinerario», petición simple y su validación, errores sin reintentar la cuota, capa en «Itinerarios» y su atribución | `69-routing.js`, `70-view-controls.js`, `52-measure.js`, `tests/routing.js`, `tests/browser/routing.mjs` |
 | `view3d.md` | 3D view (MapLibre GL + deck.gl), read-only: decisions, camera, what draws what, altitude reading, base maps and terrain, the CSP exception, traps | `72-view3d.js`, `07-lazy-libs.js`, `tests/view3d.js`, `tests/browser/view3d.mjs` |
 | `screening.md` | PREDICT screening files (.scr v2) as single-radar coverage: user decisions, the pure core (parser, crossings, rings, Vincenty), traps from BERTA, what is tested against its values, what is still to do | `73-screening.js`, `tests/screening.js`, `docs/screening-predict/**` |
+| `track-time.md` | GPX and KML tracks played in time (⏱), the hour column of the points list: user decisions, shared clock, the line hidden and drawn on its own canvas, trail, dirty hours, the hours that follow edited points | `78-track-time.js`, `36-gpx-import.js`, `tests/tracktime.js`, `tests/browser/track-time.mjs` |
 | `wikipedia.md` | Artículos de Wikipedia cercanos desde el menú contextual: geosearch + extracts de la API de MediaWiki, errores dentro de un 200, texto hostil, marcadores «W» en una carpeta numerada, crédito CC BY-SA | `67-wikipedia.js` |
 | `url-import.md` | Botón 🔗, descarga de una URL en dos pasos | `40-panel-actions.js`, `src/index.html` |
 | `context-menu.md` | Menú contextual del visor, hit-testing por geometría | `42-hittest.js`, `70-view-controls.js` |

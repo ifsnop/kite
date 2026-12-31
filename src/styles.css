@@ -133,7 +133,7 @@
   .leaflet-bar a, .dlg-pin, .info-tab-btn, .info-tab-pin { transition: transform .1s ease-out, filter .1s ease-out; }
   .btn:not(:disabled):active, .dlg-close:active, #nav-toggle:active, .base-toggle:active,
   .color-btn:not(:disabled):active, .ctx-menu-item:not(:disabled):active,
-  .leaflet-bar a:not(.leaflet-disabled):active, .dlg-pin:active, .info-tab-btn:active, .info-tab-pin:active {
+  .leaflet-bar a:not(.leaflet-disabled):active, .dlg-pin:active, .info-tab-btn:active, .info-tab-pin:active, .time-buttons button:active {
     transform: scale(.97);
     filter: brightness(.94);
     transition-duration: 0s;
@@ -508,6 +508,30 @@
      #dfe8ef de aquí; setMapBackground (10-map.js) la fija cuando el
      usuario elige otro color desde el panel de mapas base.            */
   #map { flex: 1; background: var(--map-bg, #dfe8ef); }
+
+  /* Tracks in time (78-track-time.js): the canvas over the layers, under the
+     controls (800); the bar over the map, under the 3D view (1050).        */
+  .track-time-canvas { position: absolute; inset: 0; z-index: 500; pointer-events: none; }
+  .track-time-canvas[hidden], #time-bar[hidden] { display: none; }
+  #time-bar {
+    position: fixed; z-index: 1040; transform: translateX(-50%); width: 660px; box-sizing: border-box; padding: 6px 10px 8px;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 1px 6px var(--shadow-soft); font-size: 12px;
+  }
+  #time-bar .time-head, #time-bar .time-row { display: flex; align-items: center; gap: 6px 10px; }
+  #time-bar .time-row { flex-wrap: wrap; }
+  #time-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  #time-now { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #time-slider { flex: 1 1 150px; min-width: 100px; accent-color: var(--accent); }
+  .time-buttons { display: inline-flex; gap: 4px; }
+  .time-buttons button {
+    display: grid; place-items: center; width: 30px; height: 28px; padding: 0; cursor: pointer;
+    background: var(--bg); color: inherit; border: 1px solid var(--border); border-radius: 6px;
+  }
+  .time-buttons button:hover { border-color: var(--accent); color: var(--accent); }
+  .time-buttons svg { fill: currentColor; }
+  #time-play[data-mode="pause"] .play, #time-play:not([data-mode="pause"]) .pause { display: none; }
+  .actions .time-btn.on { color: var(--accent); outline: 1px solid currentColor; border-radius: 4px; }
 
   /* 3D view (72-view3d.js): placed over #map by script. Above Leaflet's
      controls (1000), below the panel toggle (1100) and the windows.    */
@@ -1823,6 +1847,7 @@
   #points-text {
     flex: 1 1 auto; min-height: 8em; width: 100%;
     resize: none; overflow: auto; white-space: pre;
+    tab-size: 16; /* wider than any value, so the header sits over its column */
     font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; line-height: 1.35;
     border: 1px solid var(--border); border-radius: 4px; padding: 6px; box-sizing: border-box;
   }
@@ -2114,7 +2139,7 @@
     .btn:not(:disabled):active, .dlg-close:active, .base-toggle:active,
     .color-btn:not(:disabled):active, .ctx-menu-item:not(:disabled):active,
     .leaflet-bar a:not(.leaflet-disabled):active, .dlg-pin:active,
-    .info-tab-btn:active, .info-tab-pin:active { transform: none; }
+    .info-tab-btn:active, .info-tab-pin:active, .time-buttons button:active { transform: none; }
     /* Not `none`: that would drop the centring of the panel toggle too */
     #nav-toggle:active { transform: translateY(-50%); }
     html.theme-switching, html.theme-switching * { transition: none !important; }

@@ -70,12 +70,37 @@ Asked for after `300.kmz` (BERTA-300), whose legend Google Earth showed and KITE
 - **Se guarda en `feature.properties` de cada subcapa** de `buildPlacemarkLayer`, SIN `geometry` (`43-points-editor.js` lee `poly.feature.geometry` de los polígonos de GeoJSON como geometría en crudo, y un KML no la tiene): así lo que lee `layerProperties` y lo que vuelca `toGeoJSON()` al guardar es lo mismo que en GeoJSON, y sobrevive a recargar. Consecuencia: una capa de KML con `ExtendedData` tiene ℹ y tabla de atributos; si además trae `<description>`, la ficha (`baseInfoHtml`) enseña la descripción y los atributos van por la tabla.
 - El KML que exporta KITE (`35-export-formats.js`) escribe las `properties` en `ExtendedData`: la ida y vuelta conserva los atributos (como texto: un número sale como cadena).
 
+## KML tracks (`<gx:Track>`, `<gx:MultiTrack>`; `20-kml-geom.js`)
+
+- One `<gx:Track>` = one line; one `<gx:MultiTrack>` = ONE line of several parts,
+  never several layers: ⏱, the points list and vertex editing all work on a node
+  with a single path. The hours go in `properties.coordTimes`, exactly as a GPX
+  leaves them, so nothing downstream knows where a track came from.
+- The n-th `<when>` belongs to the n-th `<gx:coord>` (interleaved or in two
+  blocks). A point that is dropped takes its hour with it, or every later one
+  would shift; counted once per file (`report.badTrackPoints`).
+- `<altitudeMode>` may be written once, in the `<gx:MultiTrack>` (My Tracks and
+  OpenTracks do): each `<gx:Track>` without its own takes that one.
+- Only DIRECT children of the placemark or its `<MultiGeometry>` (`kmlTrackEls`):
+  no subtree search per placemark, which is what is slow in a large KML.
+- `collectPlacemarkParts` feeds both paths (Leaflet layer and lazy GeoJSON), which
+  must give the same text: `tests/browser/lazy-layers.mjs`.
+- Export (`kmlTrack`, `35-export-formats.js`): `<gx:Track>` if the line has
+  hours. **A point without one** (decided with the user): a notice when the KML is
+  loaded (`report.untimedTrackPoints`), its hour worked out by distance only to play
+  it, and an empty `<when/>` on export, never the worked-out hour. Google's reference
+  allows every element of a track to be empty except `<when>`, so what Google Earth
+  does with it is not known. With no hour at all, a `<LineString>` as always.
+  `<extrude>` is allowed in a `<gx:Track>` (Google's `kml22gx.xsd`), before the mode;
+  a `<gx:MultiTrack>` has no place for it, so each stretch carries it. Hours that are not ISO go out as ISO.
+- Not read: `gx:angles`, `<Model>`, `gx:SimpleArrayData`, `TimeStamp`, `TimeSpan`.
+
 ## GPX (`36-gpx-import.js`)
 
 - **Entra por `addFileNode` como GeoJSON YA CONSTRUIDO**, igual que un shapefile (`importGpxFile` → `gpxToGeoJson` → `addFileNode(…, report, GPX_NAME_KEYS)`): hereda la pregunta de etiquetas HTML (la `<desc>` de un GPX las trae a menudo), duplicados, envoltorio, resumen, deshacer y la retirada a medias. `handleDroppedFiles` despacha por la extensión `.gpx`; `sniffTextKind` reconoce un `<gpx>` raíz para el botón 🔗 (`URL_KIND_EXT`/`URL_KIND_LABEL`/`downloadFileName` llevan `gpx`).
 - **El nombre sale del `<name>` y NO se pregunta** (`presetNameKeys` de `addFileNode`, `GPX_NAME_KEYS = ["name"]`): a diferencia de un GeoJSON cualquiera, el formato define qué es el nombre. Un elemento sin `<name>` es «Elemento N». No se consulta ni se guarda nada en `geojsonNameProps`.
 - **XML tolerante y sin namespace**: `parseKmlDocument` (con su reparación de prefijos) y `bareName`/`childrenByTag`/`directChildText`; vale GPX 1.0, 1.1 y con prefijo. Un raíz que no sea `gpx` se rechaza con su motivo.
-- **Qué sale de cada cosa**: `<wpt>` → Point; `<rte>` → LineString; `<trk>` → LineString, o MultiLineString si tiene varios `<trkseg>` con dos o más puntos. `<ele>` → tercera coordenada solo si es finita (nunca se inventa 0). Propiedades: `name`, `desc`, `cmt`, `src`, `sym`, `type`, `link` (el `href`, como texto, nunca un enlace vivo), `time` (waypoint) y `gpx` (`waypoint`/`route`/`track`); un track con alguna hora de punto lleva `coordTimes`, alineado con las coordenadas (`null` donde falta; una lista por segmento, o plana si hay uno). Las `<extensions>` de fabricante no se leen.
+- **Qué sale de cada cosa**: `<wpt>` → Point; `<rte>` → LineString; `<trk>` → LineString, o MultiLineString si tiene varios `<trkseg>` con dos o más puntos. `<ele>` → tercera coordenada solo si es finita (nunca se inventa 0). Propiedades: `name`, `desc`, `cmt`, `src`, `sym`, `type`, `link` (el `href`, como texto, nunca un enlace vivo), `time` (waypoint) y `gpx` (`waypoint`/`route`/`track`); un track con alguna hora de punto lleva `coordTimes`, alineado con las coordenadas (`null` donde falta; una lista por segmento, o plana si hay uno), que es lo que recorre ⏱ (`track-time.md`). Las `<extensions>` de fabricante no se leen.
 - **Qué se omite y cómo se cuenta** (`makeImportReport`): un waypoint sin coordenadas válidas, una ruta o un track sin dos puntos válidos son `warn` (entidad perdida); un punto inválido o un segmento corto DENTRO de un elemento que sí entra, una `note`. El ajuste de redondeo (`clampLatLng`) se anota con la diferencia de `coordClamped` (se lee antes y después, porque `addFileNode` lo pone a cero). Un archivo sin ningún elemento se rechaza.
 - **Cota**: `GPX_MAX_POINTS` (2 000 000 de puntos entre waypoints, rutas y tracks); al llegar se corta y se avisa.
 - Pruebas: `tests/gpxtest.js` (la conversión, con xmldom, sobre `tests/fixtures/ruta-sierra.gpx`) y `tests/browser/gpx-import.mjs` (con el analizador real).

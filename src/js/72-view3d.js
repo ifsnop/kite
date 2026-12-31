@@ -522,6 +522,7 @@ function enterView3d(maplibre, deckgl) {
   ui.box.hidden = false;
   ui.fit();
   map.getContainer().inert = true;
+  trackTimeIn3d(true);
   const start = view3dCamera(map.getCenter(), map.getZoom(), map.getBearing());
   const bases = view3dBases();
   view3dDemRegister(maplibre);
@@ -577,6 +578,7 @@ function leaveView3d() {
   view3dSetButton(false);
   if (view3dUi) { view3dUi.box.hidden = true; view3dUi.tip.hidden = true; }
   map.getContainer().inert = false;
+  trackTimeIn3d(false);
   if (!view3d) return;
   const { gl, moved, timer, frame, lookFrame } = view3d;
   const to = view2dCamera(gl.getCenter(), gl.getZoom(), gl.getBearing());

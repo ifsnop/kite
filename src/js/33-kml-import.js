@@ -386,6 +386,14 @@ async function addFileNode(name, kind, content, insertBefore = null, dropTargetU
           "{n} pol\u00EDgonos con altitud sobre el fondo marino: no servir\u00E1n como obst\u00E1culo en un perfil",
           { n: report.seaFloor }));
       }
+      if (report.badTrackPoints) {
+        report.note(trn(report.badTrackPoints, "{n} punto de un track sin coordenadas válidas, omitido",
+          "{n} puntos de tracks sin coordenadas válidas, omitidos"));
+      }
+      if (report.untimedTrackPoints) {
+        report.note(trn(report.untimedTrackPoints, "{n} punto de un track sin hora: al recorrerlo en el tiempo se calcula con las de los puntos vecinos",
+          "{n} puntos de tracks sin hora: al recorrerlos en el tiempo se calcula con las de los puntos vecinos"));
+      }
       /* El DOM (más de 1 GB en un KML de 300 MB) ya no hace falta: se suelta
          antes de materializar y de guardar, que es cuando la memoria aprieta */
       xml = null;

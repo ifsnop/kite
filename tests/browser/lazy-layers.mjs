@@ -56,6 +56,9 @@ const corpus = [
     <LineString><coordinates>7,7 8,8</coordinates></LineString>`],
   ["coordenada fuera de rango en un vértice", `<LineString><coordinates>1,1 2,95 3,3</coordinates></LineString>`],
   ["sin geometría utilizable", `<Polygon><outerBoundaryIs><LinearRing><coordinates>1,1 2,2</coordinates></LinearRing></outerBoundaryIs></Polygon>`],
+  ["track with hours, a bad point and an <altitudeMode>", `<gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"><altitudeMode>absolute</altitudeMode><when>2026-01-01T00:00:00Z</when><when>2026-01-01T00:01:00Z</when><when>x</when><gx:coord>1 1 5</gx:coord><gx:coord>2 95 5</gx:coord><gx:coord>3 3 5.1234567</gx:coord></gx:Track>`],
+  ["multitrack beside a line", `<MultiGeometry><LineString><coordinates>7,7 8,8</coordinates></LineString><gx:MultiTrack xmlns:gx="http://www.google.com/kml/ext/2.2"><gx:Track><when>2026-01-01T00:00:00Z</when><when>2026-01-01T00:01:00Z</when><gx:coord>1 1</gx:coord><gx:coord>2 2</gx:coord></gx:Track><gx:Track><gx:coord>3 3</gx:coord><gx:coord>4 4</gx:coord></gx:Track></gx:MultiTrack></MultiGeometry>`],
+  ["track of one point", `<gx:Track xmlns:gx="http://www.google.com/kml/ext/2.2"><when>2026-01-01T00:00:00Z</when><gx:coord>1 1</gx:coord></gx:Track>`],
   ["-0 al redondear", `<LineString><coordinates>-0.0000001,0.0000001 0.0000002,-0.0000002</coordinates></LineString>`],
 ];
 const withData = `<ExtendedData><Data name="ref"><value>A-1</value></Data><SchemaData schemaUrl="#s"><SimpleData name="n">7</SimpleData></SchemaData></ExtendedData>`;
@@ -79,9 +82,9 @@ for (const r of eq) {
   ok(r.same, `GeoJSON directo = toGeoJSON() de Leaflet — ${r.label}\n  Leaflet: ${r.ja}\n  directo: ${r.jb}`);
   ok(r.reported && r.warns, `mismo aviso y mismo «reported» — ${r.label}`);
 }
-ok(eq.filter(r => r.ja && r.ja.includes('"kiteAlt":"abs"')).length === 2 && eq.filter(r => r.ja && r.ja.includes('"kiteAlt":"agl"')).length === 4
+ok(eq.filter(r => r.ja && r.ja.includes('"kiteAlt":"abs"')).length === 4 && eq.filter(r => r.ja && r.ja.includes('"kiteAlt":"agl"')).length === 4
   && eq.filter(r => r.ja && r.ja.includes('"kiteAlt":"ground"')).length === 2 && eq.filter(r => r.ja && r.ja.includes("volando")).length === 0
-  && eq.filter(r => r.ja && r.ja.includes("kiteAlt")).length === 8
+  && eq.filter(r => r.ja && r.ja.includes("kiteAlt")).length === 10
   && eq.filter(r => r.ja && r.ja.includes('"kiteExt":true')).length === 4,
   "el modo de altitud llega a los dos caminos (y un valor desconocido, ni rastro): " + eq.filter(r => r.ja && r.ja.includes("kiteAlt")).length);
 ok(eq.length === corpus.length * 2 && eq.filter(r => r.ja !== null).length >= 20, "el corpus produce geometría de verdad (no todo null): " + eq.filter(r => r.ja !== null).length);

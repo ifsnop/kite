@@ -5,7 +5,7 @@
    contorno exterior primero, luego los agujeros). Se eligió así porque
    es lo que una hoja de cálculo pega y copia sin pedir nada, y porque un
    <textarea> aguanta miles de líneas sin construir DOM por punto.     */
-const { fn, between } = require("./_extract");
+const { fn, between, constDecl } = require("./_extract");
 /* clampLatLng valida cada punto, y arrastra COORD_EPS/clampDeg */
 const clampSrc = between("const COORD_EPS =", "/* Opciones del globo compacto");
 const constsSrc = between("const POINTS_HEADER", "/* Anillos de una capa");
@@ -14,7 +14,7 @@ const constsSrc = between("const POINTS_HEADER", "/* Anillos de una capa");
    se extraen tal cual, con el mismo valor de partida "dec" que trae el
    archivo real, para que estas pruebas sigan viendo el formato decimal
    de siempre salvo que se pruebe explícitamente el modo GMS.          */
-const src = clampSrc + constsSrc + 'let coordFormat = "dec";\n' +
+const src = clampSrc + constsSrc + constDecl("TRACK_ISO_RE") + constDecl("trackIso") + constDecl("trackMs") + "\n" + 'let coordFormat = "dec";\n' +
   [fn("dmsParts"), fn("formatCoord"), fn("parseCoordRaw"), fn("parseCoord"), fn("pointsToText"), fn("textToPoints")].join("\n");
 const api = new Function(src +
   "\nreturn {pointsToText, textToPoints, POINTS_HEADER, setCoordFormat: v => { coordFormat = v; }};")();
@@ -81,6 +81,23 @@ ok(bad.errors[1].line === 4 && /rango/.test(bad.errors[1].why),
 ok(bad.rings[0].length === 2, "los puntos válidos se conservan pese a los errores");
 ok(api.textToPoints("40.4\t-3.7\tarriba").errors.length === 1, "altitud no numérica es un error");
 ok(api.textToPoints("").rings.length === 0, "texto vacío no da ningún anillo");
+
+/* ---------- The hours of a track: a fourth column ---------- */
+{
+  const T = ["2026-09-12T07:00:00Z", null, "2026-09-12T07:20:00.5+02:00"], known = new Set(T);
+  const txt = api.pointsToText([[P(40, -3, 5), P(41, -3), P(42, -3)]], [T]), ls = txt.split("\n");
+  ok(ls[0] === "Lat\tLon\tAlt\tHora" && ls[2].endsWith("\t" + T[0]) && ls[3].endsWith("0.000000\t"), "each hour as the file has it, and a blank for none: " + JSON.stringify(ls));
+  let r = api.textToPoints(txt, known);
+  ok(r.errors.length === 0 && JSON.stringify(r.times) === JSON.stringify([T]), "and back: " + JSON.stringify(r.times));
+  r = api.textToPoints("40\t-3\t0\t2026-09-12 08:00:00Z\n\n41\t-3\t0\n42\t-3\t0\t2026", known);
+  ok(JSON.stringify(r.times) === JSON.stringify([["2026-09-12T08:00:00Z"], [null, "2026"]]), "one list per line; a spreadsheet's space becomes a T: " + JSON.stringify(r.times));
+  for (const t of ["12/09/2026 07:00", "2026-13-40T07:00:00Z", "pronto"]) {
+    r = api.textToPoints("40\t-3\t0\n41\t-3\t0\t" + t, known);
+    ok(r.errors.length === 1 && r.errors[0].line === 2 && /hora/.test(r.errors[0].why), "not an hour, with its line: " + t);
+  }
+  ok(api.textToPoints("40\t-3\t0\tSat, 12 Sep 2026 07:00:00 GMT", new Set(["Sat, 12 Sep 2026 07:00:00 GMT"])).errors.length === 0, "one the file already had is not questioned, whatever its form");
+  ok(api.textToPoints("40\t-3\t0\tpronto").errors.length === 0 && !api.pointsToText([[P(40, -3)]]).includes("Hora"), "without hours, as always: three columns and a fourth field ignored");
+}
 
 /* ---------- Tamaño objetivo ---------- */
 const big = [];

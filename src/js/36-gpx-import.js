@@ -31,11 +31,11 @@ function gpxPosition(el) {
   return pair.length > 2 ? [pair[1], pair[0], pair[2]] : [pair[1], pair[0]];
 }
 
-/* <time> de un punto: ISO 8601 tal cual lo escribió el archivo, siempre
-   que sea una fecha que el navegador entienda; si no, null.            */
+/* <time> of a point: ISO 8601 exactly as the file wrote it, as long as it is
+   an hour that can be read (trackMs); otherwise null.                    */
 function gpxTime(el) {
   const t = directChildText(el, "time");
-  return t && Number.isFinite(Date.parse(t)) ? t : null;
+  return t && Number.isFinite(trackMs(t)) ? t : null;
 }
 
 /* Propiedades de un elemento: solo lo que el archivo trae, con `gpx`

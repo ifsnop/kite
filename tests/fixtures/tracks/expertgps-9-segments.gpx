@@ -1,0 +1,276 @@
+<?xml version="1.0" standalone="yes"?>
+<?xml-stylesheet type="text/xsl" href="details.xsl"?>
+<gpx
+ version="1.0"
+ creator="ExpertGPS 1.1.1 - http://www.topografix.com"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xmlns="http://www.topografix.com/GPX/1/0"
+ xmlns:topografix="http://www.topografix.com/GPX/Private/TopoGrafix/0/2"
+ xsi:schemaLocation="http://www.topografix.com/GPX/1/0 http://www.topografix.com/GPX/1/0/gpx.xsd http://www.topografix.com/GPX/Private/TopoGrafix/0/2 http://www.topografix.com/GPX/Private/TopoGrafix/0/2/topografix.xsd">
+<name><![CDATA[Blue Hills Reservation]]></name>
+<desc><![CDATA[Riding in the Blue Hills is a mix of fast fire roads and technical rock gardens.  Oh, and there's a hill around every corner, too.
+Watch out for horses on the fire roads, and pick up a mountain bike trail map at the Headquarters trailhead.  Trails marked in red are off-limits to bikes.  Every intersection in the Blue Hills is marked with a 4 digit number, shown on the map.
+The Blue Hills are a great place to hike, as well!]]></desc>
+<author><![CDATA[Dan Foster]]></author>
+<email>trails@topografix.com</email>
+<url><![CDATA[http://www.nemba.org/ridingzone/p_Blue_Hills_Reservation.html]]></url>
+<urlname><![CDATA[Blue Hills description at NEMBA]]></urlname>
+<time>2002-04-19T02:47:17Z</time>
+<keywords><![CDATA[blue hills, mountain biking, milton]]></keywords>
+<bounds minlat="42.204420" minlon="-71.123630" maxlat="42.228312" maxlon="-71.069634"/>
+<wpt lat="42.209547" lon="-71.119025">
+ <ele>86.258400</ele>
+ <time>2001-06-24T20:59:47Z</time>
+ <name><![CDATA[LOOKOUT]]></name>
+ <desc><![CDATA[Lookout Rock]]></desc>
+ <sym>Summit</sym>
+ <type><![CDATA[rock]]></type>
+</wpt>
+<wpt lat="42.218051" lon="-71.112672">
+ <ele>114.041260</ele>
+ <time>2001-10-13T23:50:58Z</time>
+ <name><![CDATA[1072]]></name>
+ <desc><![CDATA[1072]]></desc>
+ <sym>Dot</sym>
+ <type><![CDATA[Dot]]></type>
+</wpt>
+<trk>
+ <name><![CDATA[BIG LOOP]]></name>
+ <desc><![CDATA[Big loop around the base of Great Blue Hill]]></desc>
+ <number>3</number>
+ <topografix:color>00ffff</topografix:color>
+<trkseg>
+<trkpt lat="42.210009" lon="-71.096220">
+ <ele>61.569600</ele>
+ <time>2001-06-24T15:09:09Z</time>
+ <cmt><![CDATA[Sun Jun 24 15:08:39 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.210031" lon="-71.096220">
+ <ele>61.569600</ele>
+ <time>2001-06-24T15:09:29Z</time>
+ <cmt><![CDATA[Sun Jun 24 15:08:59 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.210052" lon="-71.096284">
+ <ele>62.484000</ele>
+ <time>2001-06-24T15:16:04Z</time>
+ <cmt><![CDATA[Sun Jun 24 15:15:34 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.210052" lon="-71.096284">
+ <ele>62.484000</ele>
+ <time>2001-06-24T15:16:07Z</time>
+ <cmt><![CDATA[Sun Jun 24 15:15:37 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.209966" lon="-71.096349">
+ <ele>60.655200</ele>
+ <time>2001-06-24T15:16:26Z</time>
+ <cmt><![CDATA[Sun Jun 24 15:15:56 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+</trkseg>
+<trkseg>
+<trkpt lat="42.212455" lon="-71.084590">
+ <ele>78.943200</ele>
+ <time>2001-06-24T15:39:03Z</time>
+ <cmt><![CDATA[Sun Jun 24 15:38:33 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.215610" lon="-71.084526">
+ <ele>78.943200</ele>
+ <time>2001-06-24T15:39:58Z</time>
+ <cmt><![CDATA[Sun Jun 24 15:39:28 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.215953" lon="-71.084697">
+ <ele>78.943200</ele>
+ <time>2001-06-24T15:40:07Z</time>
+ <cmt><![CDATA[Sun Jun 24 15:39:37 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.216511" lon="-71.084332">
+ <ele>78.333600</ele>
+ <time>2001-06-24T15:40:15Z</time>
+ <cmt><![CDATA[Sun Jun 24 15:39:45 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.216640" lon="-71.084311">
+ <ele>87.477600</ele>
+ <time>2001-06-24T15:40:29Z</time>
+ <cmt><![CDATA[Sun Jun 24 15:39:59 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+</trkseg>
+<trkseg>
+<trkpt lat="42.219923" lon="-71.112571">
+ <ele>115.214400</ele>
+ <time>2001-06-24T16:11:26Z</time>
+ <cmt><![CDATA[Sun Jun 24 16:10:54 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.220802" lon="-71.115811">
+ <ele>116.433600</ele>
+ <time>2001-06-24T16:12:15Z</time>
+ <cmt><![CDATA[Sun Jun 24 16:11:43 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.221274" lon="-71.116862">
+ <ele>116.433600</ele>
+ <time>2001-06-24T16:12:29Z</time>
+ <cmt><![CDATA[Sun Jun 24 16:11:57 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.220910" lon="-71.116476">
+ <ele>116.433600</ele>
+ <time>2001-06-24T16:12:38Z</time>
+ <cmt><![CDATA[Sun Jun 24 16:12:06 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.220652" lon="-71.116755">
+ <ele>115.214400</ele>
+ <time>2001-06-24T16:12:50Z</time>
+ <cmt><![CDATA[Sun Jun 24 16:12:18 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+</trkseg>
+<trkseg>
+<trkpt lat="42.218313" lon="-71.101456">
+ <ele>139.293600</ele>
+ <time>2001-06-24T17:35:43Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:35:09 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.221811" lon="-71.099310">
+ <ele>139.293600</ele>
+ <time>2001-06-24T17:36:20Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:35:46 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.221811" lon="-71.099417">
+ <ele>139.293600</ele>
+ <time>2001-06-24T17:36:22Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:35:48 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+</trkseg>
+<trkseg>
+<trkpt lat="42.222111" lon="-71.098731">
+ <ele>120.091200</ele>
+ <time>2001-06-24T17:36:44Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:36:10 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.222626" lon="-71.098065">
+ <ele>117.348000</ele>
+ <time>2001-06-24T17:37:42Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:37:08 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+</trkseg>
+<trkseg>
+<trkpt lat="42.222669" lon="-71.098044">
+ <ele>117.348000</ele>
+ <time>2001-06-24T17:37:47Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:37:13 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+</trkseg>
+<trkseg>
+<trkpt lat="42.222691" lon="-71.096950">
+ <ele>95.707200</ele>
+ <time>2001-06-24T17:39:19Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:38:45 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.224021" lon="-71.097035">
+ <ele>92.354400</ele>
+ <time>2001-06-24T17:42:37Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:42:03 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.224021" lon="-71.097035">
+ <ele>92.354400</ele>
+ <time>2001-06-24T17:42:39Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:42:05 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+</trkseg>
+<trkseg>
+<trkpt lat="42.224064" lon="-71.096971">
+ <ele>86.563200</ele>
+ <time>2001-06-24T17:42:55Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:42:21 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.224128" lon="-71.097035">
+ <ele>75.895200</ele>
+ <time>2001-06-24T17:44:01Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:43:27 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.223721" lon="-71.097100">
+ <ele>94.792800</ele>
+ <time>2001-06-24T17:44:28Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:43:54 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.224429" lon="-71.095469">
+ <ele>82.296000</ele>
+ <time>2001-06-24T17:49:14Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:48:40 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.224407" lon="-71.095383">
+ <ele>82.296000</ele>
+ <time>2001-06-24T17:49:21Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:48:47 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+</trkseg>
+<trkseg>
+<trkpt lat="42.222626" lon="-71.093216">
+ <ele>82.296000</ele>
+ <time>2001-06-24T17:50:09Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:49:35 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.220674" lon="-71.091414">
+ <ele>82.296000</ele>
+ <time>2001-06-24T17:50:59Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:50:25 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.220244" lon="-71.091220">
+ <ele>82.296000</ele>
+ <time>2001-06-24T17:51:07Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:50:33 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.219708" lon="-71.091242">
+ <ele>65.836800</ele>
+ <time>2001-06-24T17:51:18Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:50:44 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+<trkpt lat="42.219214" lon="-71.091456">
+ <ele>60.045600</ele>
+ <time>2001-06-24T17:51:42Z</time>
+ <cmt><![CDATA[Sun Jun 24 17:51:08 2001]]></cmt>
+ <sym>Dot</sym>
+</trkpt>
+</trkseg>
+</trk>
+<topografix:active_point lat="42.210180" lon="-71.096281"/>
+<topografix:map url="blue_hills_trail_map.jpg">
+ <topografix:name>Blue Hills Mtn Bike Trails</topografix:name>
+ <topografix:width>940</topografix:width>
+ <topografix:height>600</topografix:height>
+ <topografix:mappt lat="42.228475501" lon="-71.120628643" x="1.0" y="1.0"/>
+ <topografix:mappt lat="42.228338019" lon="-71.064200124" x="939.0" y="1.0"/>
+ <topografix:mappt lat="42.201942738" lon="-71.120819073" x="1.0" y="599.0"/>
+ <topografix:forward a="0.000060158" b="-0.000000318" c="-71.120688483" d="-0.000000147" e="-0.000044369" f="42.228520017" />
+ <topografix:inverse a="16622.509586967" b="-119.302482771" c="1187242.293420310" d="-54.910867046" e="-22537.778795357" f="947831.744323020" />
+</topografix:map>
+</gpx>

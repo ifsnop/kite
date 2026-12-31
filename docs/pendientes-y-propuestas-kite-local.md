@@ -175,9 +175,14 @@ El buscador ya entiende latitud y longitud (decimales o en grados, minutos y seg
 
 Con miles de marcadores el visor se ralentiza, y está medido: 10 000 marcadores tardan unos 236 ms por fotograma en rasterizado por software (ver `.claude/rules/performance.md`: no se ha medido en un equipo con GPU). Agrupar los cercanos a un zoom bajo lo resolvería. Hay que decidir si es una opción por capa o automática, y qué pasa con el hit-testing propio del menú contextual (`42-hittest.js`), que hoy trabaja sobre geometría.
 
-### 3.6 Capas con fecha: `TimeSpan`, `TimeStamp` y `gx:Track` de KML
+### 3.6 Capas con fecha: `TimeSpan` y `TimeStamp` de KML
 
-Hoy se ignoran (un track de GPX sí entra, con sus horas). Un control de tiempo (deslizador) que muestre solo lo vigente en una fecha, y que anime un track con hora, ayudaría a seguir recorridos, vuelos o campañas. Es lo más costoso de la lista (modelo de datos, control nuevo, rendimiento con muchas capas) y lo que sirve a menos usuarios.
+Tracks with hours, from a GPX or a `gx:Track`, can already be played in time (manual, 7.21). Loose dates are still ignored:
+
+- **A folder of points with a `<TimeStamp>` each**, the way some trackers write a route: joining them into one track means guessing which points belong together and in what order, so it should be asked for and not automatic.
+- **A layer with a period** (`TimeSpan`, `TimeStamp`): showing only what is valid at a date touches the data model and the performance with many layers, and serves fewer users.
+- Also left out of the playback: the 3D view (which shows the whole track), waypoints that appear at their hour, and skipping long stops.
+- **What Google Earth does with a track that lacks an hour is not known.** KITE exports that point with an empty `<when/>`, as it comes in such a file, and reads it back; Google's reference allows every element of a track to be empty except `<when>`. To be tried with a real file.
 
 ### 3.7 Leer GeoPackage y proyectos de QGIS
 

@@ -43,7 +43,8 @@ class FakeLatLng {
 class FakePolyline {
   constructor(latlngs) { this._latlngs = latlngs; }
   getLatLngs() { return this._latlngs; }
-  setLatLngs(v) { this._latlngs = v; }
+  /* New arrays, like Leaflet (_convertLatLngs): the layer must not share the one being edited */
+  setLatLngs(v) { this._latlngs = v.map(p => (Array.isArray(p) ? [...p] : p)); }
 }
 class FakePolygon extends FakePolyline {}
 function fakeMarker(latlng) {
@@ -120,7 +121,10 @@ const src = "let vertexSelHandle = null;\nlet activeTool = null;\n" + constDecl(
   + [fn("pathRings"), fn("solePath"), fn("cloneLatLngRings"), fn("beginVertexEdit"),
      fn("applyVertexEditRings"), fn("findVertexEditPos"), fn("wireVertexEditHandle"),
      fn("removeVertexEditPoint"), fn("insertVertexEditPoint"), fn("endVertexEdit"),
-     fn("makeHandle"), fn("attachVertexDrag")]
+     fn("makeHandle"), fn("attachVertexDrag"),
+     /* The hours of a GPX track follow its points (78-track-time.js) */
+     "let trackTime = null;", constDecl("TRACK_SAME_POINT_DEG"), constDecl("TRACK_MATCH_AHEAD"),
+     fn("trackTimeLists"), fn("alignTrackTimes"), fn("keepTrackTimes"), fn("putTrackTimes"), fn("setTrackTimes"), fn("trackTimeEditing")]
     .join("\n");
 const api = new Function("L", "rootGroup", "navMessage", "invalidateGeo", "nodeLayer",
   "map", "document", "scheduleSave", "refreshOpenPolygonDialog", "clearVertexSelection", "convertVertexEditShape",
@@ -135,6 +139,20 @@ const api = new Function("L", "rootGroup", "navMessage", "invalidateGeo", "nodeL
 const ok = (c, m) => { if (!c) { console.error("FAIL: " + m); process.exitCode = 1; } };
 
 const P = (lat, lng) => L.latLng(lat, lng);
+
+/* ---------- A GPX track: deleting and inserting points keeps each one's hour ---------- */
+{
+  const layer = new FakePolyline([P(0, 0), P(0, 1), P(1, 1), P(2, 2)]);
+  const was = layer.feature = { type: "Feature", properties: { name: "t", coordTimes: ["a", "b", "c", "d"] } };
+  api.beginVertexEdit({ _layer: layer });
+  const hours = () => layer.feature.properties.coordTimes.map(t => t || "-").join("");
+  api.removeVertexEditPoint(api.getVertexEdit().handleRings[0][1]);
+  ok(hours() === "acd", "a deleted point takes its own hour away: " + hours());
+  api.insertVertexEditPoint(api.getVertexEdit().handleRings[0][0], P(0.5, 0.5));
+  ok(hours() === "a-cd", "a new one has none: " + hours());
+  ok(was.properties.coordTimes.length === 4 && layer.feature.properties.name === "t", "on a new Feature, with the rest of its properties");
+  api.endVertexEdit();
+}
 
 /* ---------- Un anillo simple (triángulo cerrado) ---------- */
 {

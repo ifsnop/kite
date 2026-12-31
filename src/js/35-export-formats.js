@@ -221,6 +221,25 @@ function kmlGeometry(g, mode = null, extrude = false) {
   return "";
 }
 
+/* A line with hours goes out as <gx:Track> (<gx:MultiTrack> with several
+   stretches), the form Google Earth plays and 20-kml-geom.js reads back. A point
+   with no hour goes with an empty <when/>, as in the file it came from: never
+   with the one worked out to play it, which would pass for a recorded one.
+   null for any other (no hours, or something that is not one): a <LineString>.
+   <extrude> goes in each <gx:Track> (<gx:MultiTrack> has no place for it),
+   before the mode: the order of Google's schema, kml22gx.xsd.              */
+function kmlTrack(g, props, mode, extrude) {
+  if (!g || !props || (g.type !== "LineString" && g.type !== "MultiLineString")) return null;
+  const lines = g.type === "LineString" ? [g.coordinates] : g.coordinates;
+  if (!Array.isArray(lines) || !lines.every(l => Array.isArray(l) && l.length && l.every(kmlPos))) return null;
+  const lists = trackTimeLists(props.coordTimes, lines);
+  if (!lists || !lists.some(l => l.some(Boolean)) || !lists.every(l => l.every(t => !t || Number.isFinite(trackMs(t))))) return null;
+  const when = t => !t ? "<when/>" : `<when>${TRACK_ISO_RE.test(trackIso(t)) ? trackIso(t) : new Date(t).toISOString()}</when>`;
+  const xs = lines.map((l, i) => `<gx:Track>${kmlAltTags(mode, extrude)}${lists[i].map(when).join("")}`
+    + `${l.map(p => `<gx:coord>${kmlPos(p).replaceAll(",", " ")}</gx:coord>`).join("")}</gx:Track>`);
+  return xs.length === 1 ? xs[0] : `<gx:MultiTrack>${xs.join("")}</gx:MultiTrack>`;
+}
+
 /* Los tipos de geometría de un nodo deciden qué sub-estilos lleva */
 function geometryKinds(geoms) {
   const kinds = { point: false, line: false, poly: false };
@@ -273,7 +292,9 @@ function kmlPlacemark(rec, feats, ctx) {
   /* Mode and extrusion belong to the Feature (its geometry), not the node */
   const modes = feats.map(featureAltMode);
   if (modes.includes("sea")) ctx.gx = true;
-  const parts = geoms.map((g, i) => kmlGeometry(g, modes[i], feats[i].kiteExt === true)).filter(Boolean);
+  const tracks = feats.map((f, i) => kmlTrack(f.geometry, f.properties, modes[i], f.kiteExt === true));
+  if (tracks.some(Boolean)) ctx.gx = true;
+  const parts = geoms.map((g, i) => tracks[i] || kmlGeometry(g, modes[i], feats[i].kiteExt === true)).filter(Boolean);
   if (!parts.length) return "";
   const styleXml = kmlStyleXml(geometryKinds(geoms), rec.style, rec.mstyle);
   let styleRef = "";
@@ -282,9 +303,10 @@ function kmlPlacemark(rec, feats, ctx) {
     styleRef = `<styleUrl>#${ctx.styles.get(styleXml)}</styleUrl>`;
   }
   ctx.count++;
+  const { coordTimes, ...props } = feats[0].properties || {}; /* in a track the hours are already in its <when> */
   return `<Placemark><name>${xmlEsc(rec.name)}</name>${rec.checked ? "" : "<visibility>0</visibility>"}`
     + (rec.desc ? `<description>${xmlCdata(rec.desc)}</description>` : "")
-    + styleRef + kmlExtendedData(feats[0].properties)
+    + styleRef + kmlExtendedData(tracks[0] ? props : feats[0].properties)
     + (parts.length === 1 ? parts[0] : `<MultiGeometry>${parts.join("")}</MultiGeometry>`)
     + "</Placemark>";
 }

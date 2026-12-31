@@ -40,13 +40,15 @@ function measureRings(m) {
 /* Lat/Lon en el formato global elegido en Propiedades (`coordFormat`,
    decimal o GMS — ver su comentario más abajo); la altitud no es una
    coordenada y se queda siempre en decimal simple.                    */
-function pointsToText(rings) {
+/* `hours`: one list per ring with the hour of each point as the file has it
+   (a track, 78-track-time.js), for a fourth column; null for none.          */
+function pointsToText(rings, hours = null) {
   const alt = v => Number(v).toFixed(POINTS_DECIMALS);
-  return [POINTS_HEADER, ""].concat(
-    rings.map(ring => ring.map(p =>
+  return [POINTS_HEADER + (hours ? "\t" + tr("Hora") : ""), ""].concat(
+    rings.map((ring, r) => ring.map((p, i) =>
       /* Sin altitud se escribe 0: la columna existe siempre, y 0 es lo
          que vale un punto dibujado a mano sobre el mapa.              */
-      `${formatCoord(p.lat, true, coordFormat)}\t${formatCoord(p.lng, false, coordFormat)}\t${alt(p.alt === undefined ? 0 : p.alt)}`).join("\n"))
+      `${formatCoord(p.lat, true, coordFormat)}\t${formatCoord(p.lng, false, coordFormat)}\t${alt(p.alt === undefined ? 0 : p.alt)}${hours ? "\t" + (hours[r][i] || "") : ""}`).join("\n"))
       .join("\n\n")).join("\n");
 }
 
@@ -54,14 +56,18 @@ function pointsToText(rings) {
    separador (se pega desde sitios muy distintos), se salta la cabecera
    y no cuenta como separador de anillo las líneas en blanco del
    principio ni del final. `errors` lleva el número de línea REAL para
-   poder señalarlas.                                                   */
-function textToPoints(text) {
-  const rings = [], errors = [];
-  let current = null;
+   poder señalarlas.
+   `known` (a Set) says that the list has a column of hours and which ones the
+   file already had: `times` then holds the hour of each point, null for none.
+   Those are taken as they are, whatever their form; a new one has to be ISO
+   («12/09/2026» is December to a browser). null: a fourth field is ignored. */
+function textToPoints(text, known = null) {
+  const rings = [], errors = [], times = [];
+  let current = null, currentTimes = null;
   const lines = String(text).split(/\r?\n/);
   lines.forEach((raw, i) => {
     const line = raw.trim();
-    if (!line) { if (current && current.length) { rings.push(current); current = null; } return; }
+    if (!line) { if (current && current.length) { rings.push(current); times.push(currentTimes); current = null; } return; }
     /* La cabecera puede venir repetida al pegar varias veces */
     if (/^lat\b/i.test(line)) return;
     /* Tabulador primero: es el separador que pointsToText genera SIEMPRE,
@@ -89,11 +95,20 @@ function textToPoints(text) {
     if (f.length > 2 && !isFinite(alt)) { errors.push({ line: i + 1, text: raw, why: tr("altitud no numérica") }); return; }
     const pos = clampLatLng(lat, lng, alt);
     if (!pos) { errors.push({ line: i + 1, text: raw, why: tr("latitud o longitud fuera de rango") }); return; }
-    if (!current) current = [];
+    let time = known && f[3] ? f[3] : null;
+    if (time && !known.has(time)) {
+      time = time.replace(/^(\d{4}-\d\d-\d\d) +(?=\d)/, "$1T");
+      if (!TRACK_ISO_RE.test(trackIso(time)) || !Number.isFinite(trackMs(time))) {
+        errors.push({ line: i + 1, text: raw, why: tr("hora no válida; se escribe como 2026-09-12T07:20:00Z") });
+        return;
+      }
+    }
+    if (!current) { current = []; currentTimes = []; }
     current.push(pos);
+    currentTimes.push(time);
   });
-  if (current && current.length) rings.push(current);
-  return { rings, errors };
+  if (current && current.length) { rings.push(current); times.push(currentTimes); }
+  return { rings, errors, times };
 }
 
 /* Perímetro y área de un nodo de tipo polígono, para el diálogo de
@@ -451,6 +466,7 @@ function beginVertexEdit(li) {
       + "o sube el tope desde 🏷️ (Ventana de Propiedades).", { name: li._name, total, max: vertexEditMax }));
     return false;
   }
+  trackTimeEditing(li);
   const rings = cloneLatLngRings(liveRings);
   const group = L.featureGroup().addTo(rootGroup);
   const handleRings = rings.map(ring => ring.map(pos => {
@@ -470,6 +486,7 @@ function beginVertexEdit(li) {
    en cada arrastre/borrado/inserción.                                 */
 function applyVertexEditRings() {
   const { layer, rings, nested } = vertexEdit;
+  keepTrackTimes(layer, rings);
   layer.setLatLngs(nested || rings.length > 1 ? rings : rings[0]);
   invalidateGeo(vertexEdit.li);
   refreshOpenPolygonDialog(vertexEdit.li);
@@ -772,7 +789,7 @@ function captureVertexSnapshot() {
     if (!layer) return null;
     const { rings, nested } = pathRings(layer);
     return { kind: "polygon", li, closed: layer instanceof L.Polygon,
-              nested, rings: cloneLatLngRings(rings) };
+              nested, rings: cloneLatLngRings(rings), times: layer.feature?.properties?.coordTimes };
   }
   if (styleKindOpen === "measure" && li._measure) {
     const m = li._measure;
@@ -797,7 +814,8 @@ function restoreVertexSnapshot(snap) {
        que `coords` cae siempre en `rings[0]` en ese caso de todos modos:
        una sola llamada basta, sin el doble setLatLngs de antes.        */
     const coords = snap.nested || snap.rings.length > 1 ? snap.rings : snap.rings[0];
-    setPathLayerClosed(snap.li, layer, snap.closed, coords);
+    const restored = setPathLayerClosed(snap.li, layer, snap.closed, coords);
+    if (snap.times && restored.feature && restored.feature.properties.coordTimes !== snap.times) setTrackTimes(restored, snap.times);
     invalidateGeo(snap.li);
   } else if (snap.kind === "route") {
     const m = snap.li._measure;
@@ -2248,8 +2266,9 @@ function closePointsDialog() {
 
 /* Parte común de rellenar el textarea/contador/título y mostrar el
    diálogo, compartida entre un polígono/línea y una medición.        */
-function openPointsDialogCommon(li, rings, { showRingsHint }) {
-  pointsText.value = pointsToText(rings);
+function openPointsDialogCommon(li, rings, { showRingsHint, hours = null }) {
+  pointsText.value = pointsToText(rings, hours);
+  $id("points-time-hint").hidden = !hours;
   pointsText.classList.remove("bad");
   pointsError.hidden = true;
   const total = rings.reduce((n, r) => n + r.length, 0);
@@ -2330,7 +2349,9 @@ function openPointsDialogForPath(li) {
      aceptar sin tocar nada no convierta «sin modo» en `abs`.          */
   const altMode = featureAltMode(path.feature);
   const extrude = !!(path.feature && path.feature.kiteExt === true);
-  pointsTarget = { li, path, nested, altMode, extrude };
+  /* The hours of a track, one list per line, or null (78-track-time.js) */
+  const hours = path instanceof L.Polygon ? null : trackTimeLists(path.feature?.properties?.coordTimes, rings);
+  pointsTarget = { li, path, nested, altMode, extrude, hours };
   /* Las dos formas de editar la misma geometría no pueden convivir: si
      ya había manejadores interactivos para este nodo, se retiran aquí
      (mismo motivo que el comentario en syncVertexOwnerForDialog).
@@ -2338,7 +2359,7 @@ function openPointsDialogForPath(li) {
      aunque el diálogo de estilos siga mostrando el mismo nodo;
      closePointsDialog los restaura al cerrar.                        */
   if (vertexOwner && vertexOwner.kind === "polygon" && vertexOwner.li === li) teardownVertexOwner();
-  openPointsDialogCommon(li, rings, { showRingsHint: true });
+  openPointsDialogCommon(li, rings, { showRingsHint: true, hours });
   /* Solo un polígono: una línea o una ruta no encierran nada que pueda
      tapar la visual. Va tras el común, que ya muestra el diálogo.     */
   pointsAltRow.hidden = pointsExtrudeRow.hidden = pointsSetAltRow.hidden = !(path instanceof L.Polygon);
@@ -2375,7 +2396,7 @@ $id("ms-points").addEventListener("click", () => {
 $id("points-cancel").addEventListener("click", closePointsDialog);
 $id("points-accept").addEventListener("click", () => {
   if (!pointsTarget) return closePointsDialog();
-  const { rings, errors } = textToPoints(pointsText.value);
+  const { rings, errors, times } = textToPoints(pointsText.value, pointsTarget.hours && new Set(pointsTarget.hours.flat()));
   const bad = msg => {
     /* No se cierra con la lista rota: mismo criterio que las
        coordenadas del diálogo de estilos.                            */
@@ -2454,6 +2475,10 @@ $id("points-accept").addEventListener("click", () => {
       : tr("Una línea necesita al menos 2 puntos; hay un trazo con {n}.", { n: short.length }));
   }
   pushUndo(tr("editar puntos"));
+  /* The hours written in the list; if it was pasted without that column, each
+     point that is still there keeps its own.                              */
+  if (pointsTarget.hours && times.flat().some(Boolean)) putTrackTimes(path, pointsTarget.hours, times);
+  else keepTrackTimes(path, rings);
   path.setLatLngs(nested || rings.length > 1 ? rings : rings[0]);
   /* Un Feature NUEVO, nunca el mismo con otra clave: la ficha de la capa se
      conoce por identidad (ver persistence-indexeddb.md). Solo si el usuario

@@ -146,7 +146,7 @@ ok(!kml.kmlExtrude(el("<Polygon><x><extrude>1</extrude></x></Polygon>")), "only 
 
 /* ---------- 6. The sky: sun, moon, stars, camera (76-view3d-sky.js, the pure part) ---------- */
 const skySrc = between("const SKY_STARS", "/* ================= Sky of the 3D view") + "\n" + between("/* sky:pure begin */", "/* sky:pure end */");
-const sky = new Function("atob", skySrc + "\nreturn { SKY_STARS, SKY_CONSTELLATIONS, skyParseInfo, skyConstellationVectors, skyPickStar, skyLightsFigure, skyPalette, skyBodyEnu, skyState, skyGmstDeg, skyDecodeStars, skyStarVectors,"
+const sky = new Function("atob", skySrc + "\nreturn { SKY_STARS, SKY_CONSTELLATIONS, skyParseInfo, skyConstellationVectors, skyPickStar, skyLightsFigure, skyFigureDistance, skyPalette, skyBodyEnu, skyState, skyGmstDeg, skyDecodeStars, skyStarVectors,"
   + " skyStarColor, skyStarLook, skyCameraBasis, skyProject, skyLensShift, skyHorizonY, skyElevation };")(atob);
 const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m}: ${a} vs ${b}`);
 const deg = Math.PI / 180;
@@ -281,6 +281,9 @@ const lights = d => { const i = infos.findIndex(x => x.designation === d); retur
 ok(lights("α Ori") && lights("α CMa"), "a star of the figure lights it");
 ok(lights("β Tau"), "Elnath, shared with the figure of Auriga, lights its own: Taurus");
 ok(!lights("υ Leo") && !lights("66 Aur"), "a star far from its figure and nearer to another one lights nothing");
+const off = d => { const i = infos.findIndex(x => x.designation === d); return sky.skyFigureDistance(cat.ra[i], cat.dec[i], SC[infos[i].con].lines); };
+ok(off("α Ori") < 0.05 && off("β Tau") < 0.05, "a star that the figure joins is at no distance from it");
+ok(infos.some(x => x.designation === "HR 1205" && x.con === "Cam") && lights("HR 1205") && off("HR 1205") > 1, "HR 1205 is of the Giraffe, lights it and is off its lines: " + off("HR 1205").toFixed(2) + "°");
 ok(!sky.skyLightsFigure(0, 0, "", SC), "nor does a star without a constellation");
 const wrong = infos.filter((x, i) => {
   const own = SC[x.con].lines.some(l => l.some(([ra, dec]) => Math.hypot((((ra - cat.ra[i] / deg + 540) % 360) - 180) * Math.cos(cat.dec[i]), dec - cat.dec[i] / deg) < 0.05));

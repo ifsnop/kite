@@ -7,7 +7,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
 const L = { latLng: (lat, lng) => ({ lat, lng }) };
 const prelude = [constDecl("EARTH_R"), constDecl("toRad"), constDecl("toDeg"), fn("destPoint"), fn("arcPoints"),
-  fn("normalizePathStyle"), fn("stringifyPropValue"), constDecl("ALT_MODES"), constDecl("featureAltMode"), constDecl("LEAFLET_PIN")].join("\n");
+  fn("normalizePathStyle"), fn("stringifyPropValue"), constDecl("ALT_MODES"), constDecl("featureAltMode"), constDecl("LEAFLET_PIN"),
+  constDecl("TRACK_ISO_RE"), constDecl("trackIso"), constDecl("trackMs"), fn("trackTimeLists")].join("\n");
 const region = between("const EXPORT_PATH_SEP", "/* ---------- Descarga");
 const x = new Function("L", `${prelude}\n${region}\n${fn("skippedMessage")}
 return { haversineM, geoToFeatures, recordFeatures, exportRoot, simpleStyle, putProp, recordsToGeoJson,
@@ -18,7 +19,7 @@ const coordsSrc = [constDecl("COORD_EPS"), "let coordClamped = 0;", fn("clampDeg
 const imp = new Function(constDecl("LEAFLET_PIN") + constDecl("NO_ICON") + constDecl("DEFAULT_MARKER_STYLE")
   + between("/* Nombre sin prefijo", "/* Crea las capas Leaflet de un placemark")
   + "\nreturn { elsByTag, text, directChildText, ownVisibility, buildStyleIndex, placemarkStyle, parseCoords, parsePolygon, kmlColor, parseExtendedData,"
-  + " placemarkMarkerStyle, kmlMarkerToMstyle };")();
+  + " placemarkMarkerStyle, kmlMarkerToMstyle, placemarkGeomEls, parseKmlTrack };")();
 const gj = new Function(coordsSrc + "\n" + fn("geojsonStyle") + "\n"
   + between("const GEOJSON_TYPES = new Set(", "/* Convierte una topología TopoJSON")
   + "\nreturn { geojsonStyle, validGeometry };")();
@@ -246,6 +247,37 @@ ok(!("kiteAlt" in gjMode[0].properties), "y no en properties (no es un atributo 
   const gj = JSON.parse(x.recordsToGeoJson([rec({ type: "LineString", coordinates: zLine }, { kiteExt: true }),
                                             rec({ type: "LineString", coordinates: zLine }, { kiteExt: 1 })]).text).features;
   ok(gj[0].kiteExt === true && !("kiteExt" in gj[1]) && !("kiteExt" in gj[0].properties), "GeoJSON: kiteExt as an own member, only when true");
+}
+
+/* A track with all its hours goes out as <gx:Track> and comes back the same */
+{
+  const T = ["2026-09-12T07:00:00Z", "2026-09-12T07:01:00Z", "2026-09-12T07:02:00Z", "2026-09-12T07:03:00Z"];
+  const line = [[-3, 40, 100], [-3.1, 40.1, 110]], line2 = [[-3.2, 40.2], [-3.3, 40.3]];
+  const kml = (geometry, coordTimes, extra = {}) => x.recordsToKml([{ name: "A", checked: true, t: "layer", style: null,
+    geo: fc([{ type: "Feature", properties: { ref: "7", coordTimes }, geometry, ...extra }]) }]).text;
+  const back = text => {
+    const { doc, errors } = parseXml(text);
+    ok(errors.length === 0, "well formed: " + errors);
+    return imp.placemarkGeomEls(imp.elsByTag(doc, "Placemark")[0]).trackEls.map(els => els.map(imp.parseKmlTrack));
+  };
+  let text = kml({ type: "LineString", coordinates: line }, T.slice(0, 2), { kiteAlt: "abs" });
+  ok(/xmlns:gx=/.test(text) && text.includes("<gx:Track><altitudeMode>absolute</altitudeMode><when>") && !/LineString|coordTimes/.test(text) && text.includes('name="ref"'),
+    "one <gx:Track>, its mode first, and the hours only once: " + text);
+  let t = back(text);
+  ok(t.length === 1 && JSON.stringify(t[0][0].times) === JSON.stringify(T.slice(0, 2)) && JSON.stringify(t[0][0].pts) === "[[40,-3,100],[40.1,-3.1,110]]", "round trip: " + JSON.stringify(t));
+  text = kml({ type: "MultiLineString", coordinates: [line, line2] }, [T.slice(0, 2), T.slice(2)]);
+  t = back(text);
+  ok(text.includes("<gx:MultiTrack>") && t.length === 1 && t[0].length === 2 && t[0][1].times[1] === T[3] && t[0][1].pts[0].length === 2, "several stretches: one <gx:MultiTrack>: " + JSON.stringify(t));
+  ok(kml({ type: "LineString", coordinates: line }, ["Sat, 12 Sep 2026 07:00:00 GMT", T[1]]).includes("<when>2026-09-12T07:00:00.000Z</when>"), "an hour in another form goes out as ISO");
+  text = kml({ type: "MultiLineString", coordinates: [line, line2] }, [T.slice(0, 2), T.slice(2)], { kiteAlt: "abs", kiteExt: true });
+  ok(text.split("<gx:Track><extrude>1</extrude><altitudeMode>absolute</altitudeMode><when>").length === 3 && !text.includes("LineString"), "<extrude> in each stretch, before the mode as the schema asks: " + text);
+  text = kml({ type: "MultiLineString", coordinates: [line, line2] }, [[T[0], null], [null, null]]);
+  t = back(text);
+  ok(text.split("<when/>").length === 4 && !/coordTimes|LineString/.test(text) && JSON.stringify(t[0].map(s => s.times)) === JSON.stringify([[T[0], null], [null, null]]), "a point with no hour goes with an empty <when/> and comes back without it: " + text);
+  for (const [why, times, extra] of [["no hour at all", [null, null]], ["other length", [T[0]]], ["not a date", [T[0], "<x>"]]]) {
+    text = kml({ type: "LineString", coordinates: line }, times, extra);
+    ok(text.includes("<LineString>") && !text.includes("gx:Track") && text.includes('name="coordTimes"'), "stays a line with its hours as data: " + why);
+  }
 }
 
 if (!process.exitCode) console.log("EXPORT FORMATS TESTS OK");
