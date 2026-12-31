@@ -633,6 +633,8 @@
     border: 1px solid var(--border); border-radius: 6px; font-size: 12px;
   }
   #map3d-back { white-space: nowrap; }
+  #map3d-buildings { font-variant-numeric: tabular-nums; }
+  #map3d-buildings:empty { display: none; }
   /* The tilt indicator, in the look of MapLibre's buttons (always light, as they are) */
   #map3d-tilt { height: 42px; color: #333; font: 600 10px/1 system-ui, sans-serif; }
   #map3d-tilt svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; }
@@ -2351,6 +2353,7 @@
     <label>Relieve <select id="map3d-exaggeration" title="Exageraci&#243;n vertical: &#215;1 es la escala real"></select></label>
     <label>Cielo <select id="map3d-sky" title="El cielo de la vista 3D, que se ve al inclinar la c&#225;mara hacia el horizonte: seg&#250;n la hora y el lugar, o forzado a d&#237;a o a noche"></select></label>
     <span>Vista 3D: solo lectura</span>
+    <span id="map3d-buildings" role="status"></span>
   </div>
   <div id="map3d-tip" hidden></div>
 </div>
@@ -2827,6 +2830,11 @@
       <div class="dlg-row"><span>MDS (superficie)</span><select id="props-src-mds"></select></div>
       <p class="dlg-hint props-src-info" id="props-src-mds-info"></p>
       <p class="dlg-hint props-src-url" id="props-src-mds-url"></p>
+      <!-- Buildings of the 3D view (80-view3d-buildings.js) -->
+      <h3 class="props-src-head">Edificios de la vista 3D</h3>
+      <p class="dlg-hint">La vista 3D dibuja los edificios de alrededor cuando te acercas. OpenStreetMap cubre todo el mundo y llega enseguida, pero muchos edificios no tienen altura y se dibujan a 5 m. El Catastro tiene las plantas de cada parte de un edificio: la altura es una estimaci&#243;n, a 3 m por planta (se cambia en las preferencias avanzadas, &#171;Mapa y teclado&#187;). No cubre el Pa&#237;s Vasco ni Navarra, y en el centro de una ciudad cada zona tarda unos segundos.</p>
+      <div class="dlg-row"><label for="props-src-buildings">Edificios</label><select id="props-src-buildings"></select></div>
+      <p class="dlg-hint props-src-url" id="props-src-buildings-url"></p>
       <!-- Itineraries (69-routing.js): the user's own openrouteservice key,
            stored only in this browser, and the address it is sent to (filled
            from ORS_HOST when the dialog opens). -->
@@ -3629,6 +3637,7 @@ registerLang("en", "English", {
   "Giro con el botón central": "Rotation with the middle button",
   "Tolerancia al pulsar un marcador": "Tolerance when clicking a marker",
   "Tolerancia al pulsar una línea": "Tolerance when clicking a line",
+  "Altura de una planta en los edificios del Catastro (vista 3D)": "Height of a floor in the buildings of the Cadastre (3D view)",
   "Archivos dentro de un KMZ o zip": "Files inside a KMZ or zip",
   "Compresión máxima de un KMZ (descomprimido / comprimido)": "Maximum compression of a KMZ (uncompressed / compressed)",
   "Tamaño máximo de un shapefile": "Maximum size of a shapefile",
@@ -4458,6 +4467,7 @@ registerLang("en", "English", {
   "La lista de puntos de un track enseña la hora de cada uno, tal como viene en el archivo, y se puede corregir.": "The list of points of a track shows the time of each one, just as the file has it, and it can be corrected.",
   "Cualquier línea o ruta puede tener horas: con «Poner horas…» dices cuándo sale y a qué velocidad va, o cuándo llega, y ya se puede recorrer en el tiempo.": "Any line or route can have times: with “Set times…” you say when it starts and how fast it goes, or when it arrives, and it can then be played in time.",
   "Al señalar una estrella en la vista 3D, un asterisco junto al nombre de la constelación indica que la estrella no forma parte de su dibujo.": "When you point at a star in the 3D view, an asterisk next to the name of the constellation means that the star is not part of its drawing.",
+  "La vista 3D levanta los edificios al acercarte: los de OpenStreetMap o, en España, los del Catastro, que tiene más detalle (se elige en Propiedades → Fuentes de datos).": "The 3D view raises the buildings when you get close: those of OpenStreetMap or, in Spain, those of the Cadastre, which has more detail (choose it in Properties → Data sources).",
   "En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑).": "In the 3D view you can look up at the sky without being stuck to the ground: at the end of the tilt, keep dragging up (or press Shift + ↑).",
   "Las estrellas de la vista 3D se ven más naturales: cada una con su brillo y su color, y solo las más brillantes con halo.": "The stars of the 3D view look more natural: each with its own brightness and colour, and only the brightest with a halo.",
   "Al señalar una estrella en la vista 3D ya no se enciende una constelación que no es la suya o que queda lejos de ella.": "Pointing at a star in the 3D view no longer lights up a constellation that is not its own or that is far from it.",
@@ -4703,6 +4713,17 @@ registerLang("en", "English", {
   "Track": "Track",
   "«{name}» ya tiene horas: pulsa ⏱ en su fila para recorrerlo en el tiempo.": "“{name}” now has times: press ⏱ on its row to play it in time.",
   "quitar horas": "remove times",
+  /* 80-view3d-buildings.js */
+  "OpenStreetMap (todo el mundo)": "OpenStreetMap (the whole world)",
+  "Catastro (España)": "Cadastre (Spain)",
+  "Edificio sin altura en OpenStreetMap (se dibuja a {m} m)": "Building with no height in OpenStreetMap (drawn at {m} m)",
+  "Edificio (≈ {m} m)": "Building (≈ {m} m)",
+  "Edificio de {n} plantas (≈ {m} m) · {rc}": { one: "Building with {n} floor (≈ {m} m) · {rc}", other: "Building with {n} floors (≈ {m} m) · {rc}" },
+  "Edificios de la vista 3D: el Catastro no ha dado alguna zona ({reason}). Se volverá a pedir al mover la cámara.": "Buildings of the 3D view: the Cadastre did not give some block ({reason}). It will be asked again when the camera moves.",
+  "Edificios de la vista 3D: no han llegado los de OpenStreetMap (el servidor de OpenFreeMap no responde). Se piden de nuevo al volver a abrir la vista.": "Buildings of the 3D view: those of OpenStreetMap did not arrive (the OpenFreeMap server does not answer). They are asked for again when the view is reopened.",
+  "Edificios: hay que acercarse más": "Buildings: get closer to see them",
+  "Edificios: faltan {n} zonas…": { one: "Buildings: {n} block to go…", other: "Buildings: {n} blocks to go…" },
+  "Edificios: el Catastro no tiene datos aquí": "Buildings: the Cadastre has no data here",
   /* index.html */
   "KITE Local — KML Interactive Tree Explorer": "KITE Local — KML Interactive Tree Explorer",
   "KITE Local": "KITE Local",
@@ -4926,6 +4947,9 @@ registerLang("en", "English", {
   "Tiempo de espera por intento y reintentos de los servicios externos. Solo se reintenta lo pasajero (tiempo agotado, red, servicio saturado), nunca un error del propio servicio.": "Timeout per attempt and retries of the external services. Only what is transient is retried (timeout, network, busy service), never an error of the service itself.",
   "Borrar todo": "Delete all",
   "Servicios WCS de los que «Consultas › Elevación» (menú contextual del visor) descarga el terreno y la superficie. Con «Ninguna», ese modelo no se consulta: la cuadrícula muestra solo el otro, sin diferencia.": "WCS services from which “Queries › Elevation” (viewer context menu) downloads the terrain and the surface. With “None”, that model is not queried: the grid shows only the other one, without a difference.",
+  "Edificios de la vista 3D": "Buildings of the 3D view",
+  "La vista 3D dibuja los edificios de alrededor cuando te acercas. OpenStreetMap cubre todo el mundo y llega enseguida, pero muchos edificios no tienen altura y se dibujan a 5 m. El Catastro tiene las plantas de cada parte de un edificio: la altura es una estimación, a 3 m por planta (se cambia en las preferencias avanzadas, «Mapa y teclado»). No cubre el País Vasco ni Navarra, y en el centro de una ciudad cada zona tarda unos segundos.": "The 3D view draws the buildings around when you get close. OpenStreetMap covers the whole world and arrives at once, but many buildings have no height and are drawn at 5 m. The Cadastre has the floors of each part of a building: the height is an estimate, at 3 m per floor (change it in the advanced preferences, «Map and keyboard»). It does not cover the Basque Country or Navarre, and in a city centre each block takes a few seconds.",
+  "Edificios": "Buildings",
   "Itinerarios (openrouteservice, HeiGIT)": "Itineraries (openrouteservice, HeiGIT)",
   "Clave de la API de openrouteservice (HeiGIT) para calcular itinerarios entre dos puntos desde el menú del botón derecho. Se guarda solo en este navegador y únicamente se envía a la dirección de abajo. Sin clave, el cálculo de itinerarios está deshabilitado; vacíe el campo para borrarla.": "openrouteservice (HeiGIT) API key to calculate itineraries between two points from the right-click menu. It is kept only in this browser and only sent to the address below. Without a key, itineraries are disabled; empty the field to delete it.",
   "Clave de openrouteservice": "openrouteservice key",
@@ -5201,6 +5225,9 @@ const TUNABLES = [
      clickTolerance, widened by the stroke where it is thicker */
   { id: "MARKER_HIT_PX", tab: "map", label: N_("Tolerancia al pulsar un marcador"), unit: "px", def: 20, min: 1, max: 100 },
   { id: "PATH_HIT_PX", tab: "map", label: N_("Tolerancia al pulsar una línea"), unit: "px", def: 10, min: 1, max: 100 },
+
+  /* 3 m is what the Cadastre itself counts for a floor under the ground */
+  { id: "BUILDING_FLOOR_M", tab: "map", label: N_("Altura de una planta en los edificios del Catastro (vista 3D)"), unit: "m", int: false, def: 3, min: 2, max: 6, step: 0.1 },
 
   /* ---- Files ---- */
   { id: "KMZ_MAX_ENTRIES", tab: "files", label: N_("Archivos dentro de un KMZ o zip"), def: 2000, min: 10, max: 100000 },
@@ -6589,7 +6616,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202612311146";
+const BUILD = "202612311319";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -11870,6 +11897,33 @@ async function dbLoadElevSources() {
     rq.onsuccess = () => {
       const r = rq.result;
       resolve(r && r.v === ELEV_SOURCES_SCHEMA ? validElevSources(r) : null);
+    };
+    rq.onerror = () => reject(rq.error);
+  });
+}
+
+/* Source of the buildings of the 3D view: an id of BUILDING_SOURCES
+   (80-view3d-buildings.js), or null when «Ninguna» was chosen. Nothing saved, or a
+   source that is no longer in the catalogue, reads as the default.      */
+const BUILDING_SOURCE_KEY = "buildingSource";
+const BUILDING_SOURCE_SCHEMA = 1;
+async function dbSaveBuildingSource(id) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_TREE, "readwrite");
+    tx.objectStore(DB_TREE).put({ v: BUILDING_SOURCE_SCHEMA, id }, BUILDING_SOURCE_KEY);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function dbLoadBuildingSource() {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const rq = db.transaction(DB_TREE, "readonly").objectStore(DB_TREE).get(BUILDING_SOURCE_KEY);
+    rq.onsuccess = () => {
+      const r = rq.result;
+      const good = r && r.v === BUILDING_SOURCE_SCHEMA && (r.id === null || buildingSourceById(r.id));
+      resolve(good ? r.id : BUILDING_SOURCE_DEFAULT);
     };
     rq.onerror = () => reject(rq.error);
   });
@@ -18890,7 +18944,8 @@ const TUNABLE_EFFECTS = {
   INFO_STACK_TTL_MS: () => refreshInfoStack(),
   INFO_STACK_WARN_MS: () => refreshInfoStack(),
   PF_FRESNEL_ZONE: () => refreshProfileChart(),
-  ELEV_ALERT_DIFF: () => { refreshElevCells(); refreshProfileChart(); }
+  ELEV_ALERT_DIFF: () => { refreshElevCells(); refreshProfileChart(); },
+  BUILDING_FLOOR_M: () => view3dBuildingsSync()
 };
 function setTunable(id, v) {
   if (CFG[id] === v) return;
@@ -18988,6 +19043,22 @@ function renderPropsSourceUrl(kind) {
     + tr("Conjunto de datos: {dataset}. Proveedor: {provider}.", { dataset: s.dataset, provider: s.provider })
     + (s.coarse ? " " + tr("Malla gruesa: no limita la longitud de un perfil.") : "");
 }
+/* The buildings of the 3D view (80-view3d-buildings.js, loaded later) */
+function renderPropsBuildings() {
+  propsSrcBuildings.replaceChildren(...BUILDING_SOURCES.map(s => new Option(s.label, s.id)), new Option(tr("Ninguna"), ""));
+  propsSrcBuildings.value = buildingSource || "";
+  renderPropsBuildingsUrl();
+}
+function renderPropsBuildingsUrl() {
+  const s = buildingSourceById(buildingSource);
+  document.getElementById("props-src-buildings-url").textContent = s ? s.base : tr("No se consulta.");
+}
+const propsSrcBuildings = document.getElementById("props-src-buildings");
+propsSrcBuildings.addEventListener("change", () => {
+  buildingSource = propsSrcBuildings.value || null;
+  renderPropsBuildingsUrl();
+  view3dBuildingsSync(); /* seen at once if the 3D view is open; Cancel puts it back */
+});
 /* The address the openrouteservice key is sent to (69-routing.js, loaded
    later: read when the tab is drawn, not at load) */
 function renderPropsOrsUrl() {
@@ -19201,7 +19272,7 @@ async function togglePropsDialog() {
   if (!gnpStore) gnpStore = await dbLoadGnp();
   propsDraftGnp = { ...gnpStore };
   propsOriginal = { uiTheme, unit: measureUnit, altitudeUnit, profileMaxM, fresnelFreqMHz, coordFormat, vertexEditMax,
-                    arcSegments, kmzMaxUncompressedMB, elevSources, tunables: { ...CFG }, advancedPrefs, orsKey };
+                    arcSegments, kmzMaxUncompressedMB, elevSources, buildingSource, tunables: { ...CFG }, advancedPrefs, orsKey };
   applyAdvancedPrefs(advancedPrefs);
   propsOrsKeyInput.value = orsKey || "";
   showOrsKey(false);
@@ -19211,6 +19282,7 @@ async function togglePropsDialog() {
   renderTunables();
   renderPropsFreqTab();
   renderPropsSourcesTab();
+  renderPropsBuildings();
   renderPropsOrsUrl();
   showPropsTab("prefs");
   propsDialog.hidden = false;
@@ -19245,6 +19317,10 @@ function cancelPropsDialog() {
   arcSegments = propsOriginal.arcSegments;
   kmzMaxUncompressedMB = propsOriginal.kmzMaxUncompressedMB;
   elevSources = propsOriginal.elevSources;
+  if (propsOriginal.buildingSource !== buildingSource) {
+    buildingSource = propsOriginal.buildingSource;
+    view3dBuildingsSync();
+  }
   for (const [id, v] of Object.entries(propsOriginal.tunables)) setTunable(id, v);
   advancedPrefs = propsOriginal.advancedPrefs;
   orsKey = propsOriginal.orsKey;
@@ -19267,6 +19343,7 @@ document.getElementById("props-accept").addEventListener("click", () => {
   dbSaveArcSegments(arcSegments);
   dbSaveKmzMax(kmzMaxUncompressedMB);
   dbSaveElevSources(elevSources);
+  dbSaveBuildingSource(buildingSource).catch(() => { /* chosen until the page is closed */ });
   if (propsOriginal && orsKey !== propsOriginal.orsKey) {
     (orsKey ? dbSaveOrsKey(orsKey) : dbDeleteOrsKey())
       .catch(() => navMessage(tr("No se pudo guardar la clave de openrouteservice: valdrá hasta cerrar la página.")));
@@ -30379,18 +30456,22 @@ function parsePosList(el, budget) {
   return ring;
 }
 
-/* Del GML de GetParcel: `{ rc, area, label, since, geometry }` con
-   `geometry` un Polygon o MultiPolygon de GeoJSON. Una excepción OGC
-   (también llega con HTTP 200) se lanza con su texto y `owsCode`, para
-   que no se reintente.                                               */
-function parseCadastralParcel(doc) {
+/* An OGC exception (it comes with HTTP 200 too) as an error with its text and
+   `owsCode`, so that it is not retried; null when the answer is not one.    */
+function owsError(doc) {
   const report = firstByTag(doc, "ExceptionReport");
-  if (report) {
-    const ex = firstByTag(report, "Exception");
-    const err = new Error((text(report, "ExceptionText") || tr("el servicio ha rechazado la consulta")).trim());
-    err.owsCode = (ex && ex.getAttribute("exceptionCode")) || "ows";
-    throw err;
-  }
+  if (!report) return null;
+  const ex = firstByTag(report, "Exception");
+  const err = new Error((text(report, "ExceptionText") || tr("el servicio ha rechazado la consulta")).trim());
+  err.owsCode = (ex && ex.getAttribute("exceptionCode")) || "ows";
+  return err;
+}
+
+/* From the GML of GetParcel: `{ rc, area, label, since, geometry }`, with
+   `geometry` a GeoJSON Polygon or MultiPolygon.                             */
+function parseCadastralParcel(doc) {
+  const refused = owsError(doc);
+  if (refused) throw refused;
   const parcel = firstByTag(doc, "CadastralParcel");
   const rc = parcel && validRefcat(text(parcel, "nationalCadastralReference") || "");
   if (!rc) throw new Error(tr("respuesta con un formato inesperado"));
@@ -30473,20 +30554,28 @@ async function readCapped(resp, max) {
   return out;
 }
 
-/* Una petición SIMPLE (sin cabeceras propias ni credenciales: sin
-   preflight, ver url-import.md), con tiempo máximo POR INTENTO y
-   reintentos solo de lo pasajero (`withElevRetries`).                 */
-function cadastreGet(url) {
+/* A SIMPLE request (no headers of our own, no credentials: no preflight, see
+   url-import.md), with a timeout PER ATTEMPT and retries only of what is
+   transient (`withElevRetries`). `signal` cancels it.                       */
+function cadastreGet(url, { signal = null, timeout = CFG.CADASTRE_TIMEOUT } = {}) {
   return withElevRetries(async () => {
-    const resp = await fetch(url, { credentials: "omit", signal: AbortSignal.timeout(CFG.CADASTRE_TIMEOUT) });
+    const limit = AbortSignal.timeout(timeout);
+    const resp = await fetch(url, { credentials: "omit", signal: signal ? AbortSignal.any([signal, limit]) : limit });
     if (!resp.ok) {
       const err = new Error(describeHttp(resp.status));
       err.status = resp.status;
       throw err;
     }
     return parseCadastreXml(decodeXmlBytes(await readCapped(resp, CADASTRE_MAX_BYTES)));
-  }, { retries: CFG.CADASTRE_RETRIES, delays: CADASTRE_RETRY_DELAYS });
+  }, { signal, retries: CFG.CADASTRE_RETRIES, delays: CADASTRE_RETRY_DELAYS });
 }
+
+/* Why a request failed, in words */
+const cadastreWhy = (err, timeout = CFG.CADASTRE_TIMEOUT) => (err.name === "TimeoutError"
+  ? tr("el servicio ha tardado m\u00E1s de {seconds} s en responder", { seconds: timeout / 1000 })
+  : err instanceof TypeError
+    ? netFailText(tr("error de red, o el servicio no admite consultas desde el navegador (CORS)"))
+    : err.message);
 
 const cadastreInFlight = new Set();
 /* Referencia → fila de ESTA sesión: repetir una parcela no la pide otra vez */
@@ -30537,12 +30626,7 @@ async function queryCadastralParcelAt(latlng) {
     cadastreKeys.set(parcel.rc, li);
   } catch (err) {
     if (err.name === "AbortError") return;
-    const why = err.name === "TimeoutError"
-      ? tr("el servicio ha tardado m\u00E1s de {seconds} s en responder", { seconds: CFG.CADASTRE_TIMEOUT / 1000 })
-      : err instanceof TypeError
-        ? netFailText(tr("error de red, o el servicio no admite consultas desde el navegador (CORS)"))
-        : err.message;
-    navMessage(tr("Error al consultar el Catastro: {reason}.", { reason: why }));
+    navMessage(tr("Error al consultar el Catastro: {reason}.", { reason: cadastreWhy(err) }));
   } finally {
     cadastreInFlight.delete(key);
     syncCadastreBusy();
@@ -31747,7 +31831,8 @@ const WHATS_NEW = [
     N_("Los recorridos con hora de un KML (los tracks de Google Earth) ya se cargan, y un track con horas se exporta a KML de la misma forma. Si a algún punto le falta la hora, KITE avisa al cargarlo."),
     N_("La lista de puntos de un track enseña la hora de cada uno, tal como viene en el archivo, y se puede corregir."),
     N_("Cualquier línea o ruta puede tener horas: con «Poner horas…» dices cuándo sale y a qué velocidad va, o cuándo llega, y ya se puede recorrer en el tiempo."),
-    N_("Al señalar una estrella en la vista 3D, un asterisco junto al nombre de la constelación indica que la estrella no forma parte de su dibujo.")
+    N_("Al señalar una estrella en la vista 3D, un asterisco junto al nombre de la constelación indica que la estrella no forma parte de su dibujo."),
+    N_("La vista 3D levanta los edificios al acercarte: los de OpenStreetMap o, en España, los del Catastro, que tiene más detalle (se elige en Propiedades → Fuentes de datos).")
   ] },
   { version: "3.4.0", items: [
     N_("En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑)."),
@@ -34110,7 +34195,8 @@ function view3dBuildUi() {
     tip: box.querySelector("#map3d-tip"),
     back: box.querySelector("#map3d-back"),
     exaggeration: box.querySelector("#map3d-exaggeration"),
-    sky: box.querySelector("#map3d-sky")
+    sky: box.querySelector("#map3d-sky"),
+    buildings: box.querySelector("#map3d-buildings")
   };
   for (const x of VIEW3D_EXAGGERATIONS) ui.exaggeration.add(new Option(`×${x}`, x));
   const skyNames = { real: tr("Tiempo real"), day: tr("Día"), night: tr("Noche") };
@@ -34195,7 +34281,7 @@ function enterView3d(maplibre, deckgl) {
     }
   });
   view3d = { gl, deckgl, look: 0, lookFrame: 0, fov: gl.transform.fov, overlay: null, scene: null, bases, moved: false, timer: 0, frame: 0,
-             heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
+             buildings: view3dBuildingsNew(), heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
   view3dLoading = 0;
   view3dSkyStart(ui);
   gl.addControl(new maplibre.NavigationControl(), "top-right"); /* the compass stays flat: see View3dTiltControl */
@@ -34208,7 +34294,8 @@ function enterView3d(maplibre, deckgl) {
     view3dHideTip();
   });
   gl.on("error", e => view3dTileError(e));
-  gl.on("idle", () => view3dDrawOverlay());
+  gl.on("idle", () => { view3dBuildingsDrawn(); view3dDrawOverlay(); });
+  gl.on("moveend", view3dBuildingsLoad);
   gl.on("mousemove", e => view3dHover(e));
   gl.on("mouseout", view3dHideTip);
   /* Not "load": that one waits for the tiles, and when they all fail (no
@@ -34218,12 +34305,14 @@ function enterView3d(maplibre, deckgl) {
     gl.addControl(view3d.overlay);
     view3dSyncLens();
     refreshView3d();
+    view3dBuildingsSync();
   });
   ui.back.focus();
 }
 
 function view3dTileError(e) {
   view3d.gl.triggerRepaint(); /* a failed tile repaints nothing by itself: "idle" must still come */
+  if (e.sourceId === "buildings") view3dBuildingsTileError();
   const i = /^base(\d+)$/.exec(e.sourceId || "");
   if (!i || view3d.failed.has(e.sourceId)) return;
   view3d.failed.add(e.sourceId);
@@ -34244,6 +34333,7 @@ function leaveView3d() {
   cancelAnimationFrame(frame);
   cancelAnimationFrame(lookFrame);
   view3dSkyStop();
+  view3dBuildingsStop();
   view3d = null;
   gl.remove();
   if (moved) {
@@ -34317,6 +34407,7 @@ function view3dApplyExaggeration() {
   if (!view3d || !view3d.overlay) return;
   const { gl } = view3d;
   gl.setTerrain({ source: "dem", exaggeration: view3dExaggeration });
+  view3dBuildingsSync();
   view3dDrawOverlay();
 }
 
@@ -34343,9 +34434,12 @@ function view3dHover(e) {
     const drawn = () => gl.queryRenderedFeatures(
       [[x - VIEW3D_HIT_PX, y - VIEW3D_HIT_PX], [x + VIEW3D_HIT_PX, y + VIEW3D_HIT_PX]],
       { layers: ["drape-point", "drape-line", "drape-fill"] })[0];
+    /* A building hides the ground behind it: it is asked before what is draped */
+    const building = picked?.object ? null : view3dBuildingAt(x, y);
     /* getLayer, not isStyleLoaded: the latter is false while any tile is
        still coming, and the draped names went missing after every move   */
-    const name = picked?.object?.name ?? (gl.getLayer("drape-fill") ? drawn()?.properties.name : undefined);
+    const name = picked?.object?.name ?? (building ? buildingName(building.properties, CFG.BUILDING_FLOOR_M)
+      : gl.getLayer("drape-fill") ? drawn()?.properties.name : undefined);
     const tip = view3dUi.tip;
     /* Nothing of the data under the pointer: maybe a star of the sky (two lines) */
     const star = name ? (view3dSkyClearHover(), null) : view3dSkyStarAt(x, y);
@@ -37795,6 +37889,418 @@ $id("th-remove").addEventListener("click", removeHours);
 for (const id of ["pg-hours", "ms-hours"]) {
   $id(id).addEventListener("click", () => { if (styleTargets.length === 1) openHoursDialog(styleTargets[0]); });
 }
+/* ================= Buildings of the 3D view =================
+   The buildings around what the camera looks at, raised over the terrain, from
+   the source chosen in Propiedades › Fuentes de datos:
+
+   - OPENSTREETMAP (the default, asked for by the user), from the vector tiles of
+     OpenFreeMap: no key, no quota, the whole world. MapLibre asks for them and
+     draws them by itself. Their height is `render_height`: the one tagged, or
+     floors × 3.66 m, or 5 m when nobody has written either.
+   - THE SPANISH CADASTRE, from its INSPIRE WFS: the ATOM files of the same data
+     have no CORS header and weigh over 100 MB for one city. It has the floors of
+     every part of every building, and NO HEIGHT: the one drawn is floors ×
+     CFG.BUILDING_FLOOR_M.
+
+   Whatever shows a height says «≈». The rest of this comment is the Cadastre's.
+
+   Asked by blocks (zoom 17 tiles, some 230 m wide in Spain), the nearest first and
+   a few at a time: a block of central Madrid weighs 2 MB and takes 5 s, and
+   1 km² in one single request took 80 s. A block stays for the session.
+
+   MapLibre draws them (fill-extrusion): one flat roof per part is all there is
+   to know, and it stands each part on the terrain by itself. The volumes of the
+   user, with a height per vertex, are deck.gl's (see view3d.md).
+
+   No DOM is touched when this file loads. The pure part is tested in
+   tests/view3dbuildings.js.                                              */
+
+/* buildings:pure begin */
+const BUILDING_SOURCES = [
+  { id: "osm", label: tr("OpenStreetMap (todo el mundo)"), base: "https://tiles.openfreemap.org/planet", minZoom: 14, tiles: true,
+    attrib: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> '
+      + '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a> '
+      + '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' },
+  { id: "catastro", label: tr("Catastro (España)"), base: "https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx", minZoom: 15, attrib: CADASTRE_ATTRIB }
+];
+const BUILDING_SOURCE_DEFAULT = "osm";
+const BUILDINGS_NO_HEIGHT_M = 5; /* what OpenMapTiles writes for a building without height or floors */
+const BUILDINGS_TILE_ZOOM = 17;
+const BUILDINGS_MAX_TILES = 16;   /* wanted at once: about 1 km² around the centre */
+const BUILDINGS_KEEP_TILES = 48;  /* kept, drawn or not: some 30 000 parts at most */
+const BUILDINGS_PARALLEL = 3;
+const BUILDINGS_TIMEOUT = 45000;  /* per attempt: the service takes its time with a dense block */
+const BUILDINGS_RETRY_MS = 30000; /* a block that failed is not asked again before this */
+const BUILDINGS_MAX_VERTICES = 200000; /* per block; the densest of Madrid has some 15 000 */
+const BUILDINGS_MAX_FLOORS = 200;
+const BUILDINGS_SIGHT_M = 5000;   /* how far a building is pointed at against the sky */
+
+const buildingSourceById = id => BUILDING_SOURCES.find(s => s.id === id) || null;
+
+const buildingTileX = lon => (lon + 180) / 360 * 2 ** BUILDINGS_TILE_ZOOM;
+const buildingTileY = lat =>
+  (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * 2 ** BUILDINGS_TILE_ZOOM;
+const buildingTileKey = (lon, lat) => `${Math.floor(buildingTileX(lon))}/${Math.floor(buildingTileY(lat))}`;
+
+/* The box of a block, in degrees */
+function buildingTileBox(key) {
+  const [x, y] = key.split("/").map(Number), n = 2 ** BUILDINGS_TILE_ZOOM;
+  const lon = i => i / n * 360 - 180;
+  const lat = j => Math.atan(Math.sinh(Math.PI * (1 - 2 * j / n))) * 180 / Math.PI;
+  return { west: lon(x), east: lon(x + 1), north: lat(y), south: lat(y + 1) };
+}
+
+/* The blocks to have for a camera: those in sight, the nearest to the centre
+   first, and no more than the cap. `view` is a box in degrees (a tilted camera
+   sees up to the horizon: hence the cap).                                 */
+function buildingTilesFor(center, view, max = BUILDINGS_MAX_TILES) {
+  const cx = buildingTileX(center.lng), cy = buildingTileY(center.lat), reach = Math.ceil(Math.sqrt(max));
+  const found = [];
+  for (let x = Math.floor(cx) - reach; x <= cx + reach; x++) {
+    for (let y = Math.floor(cy) - reach; y <= cy + reach; y++) {
+      const key = `${x}/${y}`, b = buildingTileBox(key);
+      if (b.east < view.west || b.west > view.east || b.north < view.south || b.south > view.north) continue;
+      found.push({ key, far: Math.hypot(x + 0.5 - cx, y + 0.5 - cy) });
+    }
+  }
+  return found.sort((a, b) => a.far - b.far).slice(0, max).map(t => t.key);
+}
+
+/* In EPSG:4326 the box of this WFS goes «lat,lon» */
+function buildingsUrl(base, key) {
+  const b = buildingTileBox(key);
+  return `${base}?service=WFS&version=2.0.0&request=GetFeature&typenames=bu:BuildingPart&srsname=EPSG::4326`
+    + `&bbox=${[b.south, b.west, b.north, b.east].map(v => v.toFixed(6)).join(",")}`;
+}
+
+/* One part of a building → a GeoJSON feature, or null when it has nothing above
+   ground (a cellar, a yard) or cannot be trusted. Without knowing the order of
+   the axes nothing is placed.                                             */
+function parseBuildingPart(el, budget) {
+  const id = (el.getAttribute("gml:id") || "").replace(/^ES\.SDGC\.BU\./, "");
+  const floors = Number(text(el, "numberOfFloorsAboveGround") || NaN);
+  if (!/^[\w.-]{1,80}$/.test(id) || !Number.isInteger(floors) || floors < 1 || floors > BUILDINGS_MAX_FLOORS) return null;
+  const surface = firstByTag(el, "Surface");
+  if (!surface || !/4326$/.test(surface.getAttribute("srsName") || "")) return null;
+  const polygons = elsByTag(surface, "PolygonPatch").map(patch =>
+    [firstByTag(patch, "exterior"), ...elsByTag(patch, "interior")].map(r => parsePosList(firstByTag(r, "posList"), budget)));
+  if (!polygons.length) return null;
+  const geometry = polygons.length === 1 ? { type: "Polygon", coordinates: polygons[0] }
+    : { type: "MultiPolygon", coordinates: polygons };
+  return { type: "Feature", id, properties: { id, floors }, bbox: buildingBox(geometry), geometry };
+}
+
+const buildingPolygons = g => (g.type === "Polygon" ? [g.coordinates] : g.coordinates);
+
+function buildingBox(geometry) {
+  let w = 180, e = -180, s = 90, n = -90;
+  for (const [lon, lat] of buildingPolygons(geometry).flatMap(p => p[0])) {
+    w = Math.min(w, lon); e = Math.max(e, lon); s = Math.min(s, lat); n = Math.max(n, lat);
+  }
+  return [w, s, e, n];
+}
+
+/* The block a part belongs to: the one with the centre of its box. The service
+   gives a part to every block it touches, so this is what keeps it from being
+   drawn twice without having to remember who brought it.                   */
+const buildingHome = ([w, s, e, n]) => buildingTileKey((w + e) / 2, (s + n) / 2);
+
+/* The answer for one block. «No records» (the sea, the Basque Country and Navarre,
+   which have cadastres of their own) comes as an exception with HTTP 200, and is
+   an answer: a block without buildings.                                    */
+function parseBuildings(doc, key) {
+  const refused = owsError(doc);
+  if (refused) {
+    if (/no records/i.test(refused.message)) return [];
+    throw refused;
+  }
+  if (!/(^|:)FeatureCollection$/.test(doc.documentElement.nodeName)) throw new Error(tr("respuesta con un formato inesperado"));
+  const budget = { left: BUILDINGS_MAX_VERTICES }, byId = new Map();
+  for (const el of elsByTag(doc, "BuildingPart")) {
+    let f = null;
+    try { f = parseBuildingPart(el, budget); } catch { /* one bad part does not take the block with it */ }
+    if (f && buildingHome(f.bbox) === key) byId.set(f.id, f);
+  }
+  return [...byId.values()];
+}
+
+/* The first part that a ray meets, or null. `cam` is { lng, lat, alt } in metres
+   above sea level, `dir` a unit vector (east, north, up), `reach` how far it goes
+   (the ground behind the pointer), `ground(feature)` the altitude of the terrain
+   it stands on (slow to ask: only for the parts the ray crosses) and `rise(feature)`
+   its [base, top] over it. Seen from above, the ray is a line that goes in and out
+   of each footprint; it meets the part if, somewhere inside, it is under its roof
+   and not under its base (a bridge between two towers).
+   Our own because MapLibre's queryRenderedFeatures ignores the terrain for an
+   extrusion: in Madrid it looked for the buildings 650 m under where they are. */
+function buildingAtRay(features, cam, dir, reach, rise, ground) {
+  const ky = 111320, kx = ky * Math.cos(cam.lat * Math.PI / 180);
+  const dx = dir[0] || 1e-9, dy = dir[1], dz = dir[2]; /* straight down it is still a line */
+  const flat = p => [(p[0] - cam.lng) * kx, (p[1] - cam.lat) * ky];
+  const side = ([x, y]) => dx * y - dy * x;
+  const crossed = [];
+  for (const f of features) {
+    const [w, s, e, n] = f.bbox, a = flat([w, s]), b = flat([e, n]);
+    const sides = [a, b, [a[0], b[1]], [b[0], a[1]]].map(side);
+    if (Math.min(...sides) > 0 || Math.max(...sides) < 0) continue;
+    const cuts = [];
+    for (const ring of buildingPolygons(f.geometry).flat()) {
+      for (let i = 1; i < ring.length; i++) {
+        const p = flat(ring[i - 1]), q = flat(ring[i]), sp = side(p), sq = side(q);
+        if ((sp > 0) === (sq > 0)) continue;
+        const t = sp / (sp - sq);
+        cuts.push(((p[0] + (q[0] - p[0]) * t) * dx + (p[1] + (q[1] - p[1]) * t) * dy) / (dx * dx + dy * dy));
+      }
+    }
+    cuts.sort((x, y) => x - y);
+    if (cuts.length && cuts[cuts.length - 1] >= 0 && cuts[0] < reach) crossed.push({ f, cuts });
+  }
+  /* The nearest first: the ground of what is behind the one it meets is not asked */
+  crossed.sort((a, b) => a.cuts[0] - b.cuts[0]);
+  let best = null, far = reach;
+  for (const { f, cuts } of crossed) {
+    if (cuts[0] >= far) break;
+    const [base, top] = rise(f), stands = ground(f), roof = stands + top;
+    const under = base > 0 ? stands + base : -Infinity; /* on the ground there is no underneath */
+    for (let i = 0; i + 1 < cuts.length; i += 2) {
+      const into = Math.max(0, cuts[i]), out = cuts[i + 1];
+      if (out < 0) continue;
+      const alt = cam.alt + into * dz; /* when it comes in: still over the roof, or under the base? */
+      const at = alt > roof ? (dz < 0 ? into + (roof - alt) / dz : Infinity)
+        : alt < under ? (dz > 0 ? into + (under - alt) / dz : Infinity) : into;
+      if (at <= out && at < far) { best = f; far = at; }
+    }
+  }
+  return best;
+}
+
+/* [base, top] of a building in metres over its ground */
+const buildingRise = (p, floorM) => (p.floors ? [0, p.floors * floorM] : [Number(p.render_min_height) || 0, Number(p.render_height) || 0]);
+
+/* One feature of a vector tile → its buildings, each with its box. The tiles join
+   into a single feature all the buildings of the same height, and each one stands
+   on its own piece of ground                                               */
+const buildingsOfFeature = ({ geometry, properties }) => (!/Polygon$/.test(geometry.type) ? []
+  : buildingPolygons(geometry).map(coordinates => {
+    const alone = { type: "Polygon", coordinates };
+    return { geometry: alone, properties, bbox: buildingBox(alone) };
+  }));
+
+/* What the pointer says: the height is an estimate and is written as one. OpenStreetMap's
+   tiles bring no name or reference, and their 5 m mean that nobody knows   */
+function buildingName({ id, floors, render_height: height }, floorM) {
+  if (!floors) {
+    return Number(height) === BUILDINGS_NO_HEIGHT_M ? tr("Edificio sin altura en OpenStreetMap (se dibuja a {m} m)", { m: BUILDINGS_NO_HEIGHT_M })
+      : tr("Edificio (≈ {m} m)", { m: Number(height) || 0 });
+  }
+  const rc = id.replace(/_part\w*$/, ""), m = Math.round(floors * floorM);
+  return trn(floors, "Edificio de {n} planta (≈ {m} m) · {rc}", "Edificio de {n} plantas (≈ {m} m) · {rc}", { m, rc });
+}
+/* buildings:pure end */
+
+let buildingSource = BUILDING_SOURCE_DEFAULT; /* an id of BUILDING_SOURCES, or null: none */
+const buildingTiles = new Map(); /* block → its features, for the session; the last used, at the end */
+
+/* `view3d.buildings`: what lives as long as the view is open. `ground` is the
+   terrain under the parts pointed at, forgotten when the map is drawn again
+   (another camera brings terrain of another detail). `source` is the one that is
+   drawn, and `read` the buildings of each vector tile in sight.            */
+const view3dBuildingsNew = (source = null) => ({ source, read: new Map(), reading: 0, want: [], jobs: new Map(), drawn: new Set(), ground: new Map(), failed: new Map(), warned: false });
+
+/* The two heights of the layer, exaggerated like the terrain, as MapLibre wants them */
+const view3dBuildingsPaint = source => (source.tiles ? {
+  "fill-extrusion-base": ["*", ["coalesce", ["get", "render_min_height"], 0], view3dExaggeration],
+  "fill-extrusion-height": ["*", ["coalesce", ["get", "render_height"], 0], view3dExaggeration]
+} : {
+  "fill-extrusion-height": ["*", ["get", "floors"], CFG.BUILDING_FLOOR_M * view3dExaggeration]
+});
+
+/* An outline whose parts are drawn on their own would swallow them */
+const VIEW3D_BUILDINGS_FILTER = ["!=", ["get", "hide_3d"], true];
+
+/* The map has been drawn: reads the buildings of the tiles that are new, for the
+   pointer. One tile per task: the six of the centre of Madrid have 29 000
+   buildings, and all at once was a pause on the first move of the mouse. `tile`
+   is what MapLibre adds to each feature it gives                          */
+function view3dBuildingsDrawn() {
+  const { gl, buildings: b } = view3d;
+  b.ground.clear();
+  if (!b.source?.tiles || !gl.getLayer("buildings")) return;
+  const tiles = new Map();
+  for (const f of gl.querySourceFeatures("buildings", { sourceLayer: "building", filter: VIEW3D_BUILDINGS_FILTER })) {
+    const key = `${f.tile.z}/${f.tile.x}/${f.tile.y}`;
+    if (tiles.has(key)) tiles.get(key).push(f); else tiles.set(key, [f]);
+  }
+  for (const key of b.read.keys()) if (!tiles.has(key)) b.read.delete(key);
+  const left = [...tiles].filter(([key]) => !b.read.has(key));
+  const next = () => {
+    if (!left.length) return;
+    const [key, features] = left.shift();
+    b.read.set(key, features.flatMap(buildingsOfFeature));
+    b.reading = setTimeout(next);
+  };
+  clearTimeout(b.reading);
+  b.reading = setTimeout(next);
+}
+
+/* Puts in the view what the setting says. Called when the style is ready and when
+   the source, the metres per floor or the exaggeration change.                    */
+function view3dBuildingsSync() {
+  if (!view3d || !view3d.overlay) return;
+  const { gl } = view3d, source = buildingSourceById(buildingSource);
+  if (view3d.buildings.source !== source) {
+    view3dBuildingsStop();
+    if (gl.getLayer("buildings")) { gl.removeLayer("buildings"); gl.removeSource("buildings"); }
+    view3d.buildings = view3dBuildingsNew(source);
+  }
+  if (!source) { view3dBuildingsStatus(); return; }
+  const paint = view3dBuildingsPaint(source);
+  if (gl.getLayer("buildings")) {
+    for (const [name, value] of Object.entries(paint)) gl.setPaintProperty("buildings", name, value);
+  } else {
+    /* `minzoom`: a tilted camera asks for tiles of the horizon at lower levels, that
+       have no buildings and weigh the same. Our own `attribution`, and not the HTML
+       that the server sends                                                  */
+    gl.addSource("buildings", source.tiles ? { type: "vector", url: source.base, minzoom: 13, attribution: source.attrib }
+      : { type: "geojson", tolerance: 0, attribution: source.attrib, data: { type: "FeatureCollection", features: [] } });
+    /* Before deck.gl's layers: they write no depth, so what is drawn after a
+       translucent volume would cover it even from behind                    */
+    const order = gl.getLayersOrder();
+    const floors = source.tiles ? ["/", ["coalesce", ["get", "render_height"], 0], 3.66] : ["get", "floors"];
+    gl.addLayer({ id: "buildings", type: "fill-extrusion", source: "buildings", minzoom: source.minZoom,
+      ...(source.tiles && { "source-layer": "building", filter: VIEW3D_BUILDINGS_FILTER }), paint: {
+      "fill-extrusion-color": ["interpolate", ["linear"], floors, 1, "#ddd6c9", 8, "#c9bfae", 25, "#a99d8b"], ...paint } }, order[order.indexOf("drape-point") + 1]);
+  }
+  view3dBuildingsLoad();
+}
+
+/* The camera has stopped: what it looks at now. The tiles, MapLibre asks for */
+function view3dBuildingsLoad() {
+  if (!view3d || !view3d.gl.getLayer("buildings")) return;
+  const { gl, buildings: b } = view3d;
+  if (b.source.tiles) { view3dBuildingsStatus(); return; }
+  const box = gl.getBounds();
+  b.want = gl.getZoom() < b.source.minZoom ? [] : buildingTilesFor(gl.getCenter(),
+    { west: box.getWest(), east: box.getEast(), south: box.getSouth(), north: box.getNorth() });
+  for (const [key, job] of b.jobs) if (!b.want.includes(key)) view3dBuildingsDrop(key, job);
+  for (const [key, at] of b.failed) if (performance.now() - at > BUILDINGS_RETRY_MS) b.failed.delete(key);
+  for (const key of b.want) if (buildingTiles.has(key)) view3dBuildingsDraw(key);
+  view3dBuildingsPump();
+}
+
+function view3dBuildingsDrop(key, job) {
+  job.gone = true; /* noted here and not read from the abort: see the arcgis learning */
+  job.ctl.abort();
+  view3d.buildings.jobs.delete(key);
+}
+
+function view3dBuildingsStop() {
+  clearTimeout(view3d.buildings.reading);
+  for (const [key, job] of view3d.buildings.jobs) view3dBuildingsDrop(key, job);
+}
+
+const view3dBuildingsPending = b => b.want.filter(key => !buildingTiles.has(key) && !b.failed.has(key));
+
+function view3dBuildingsPump() {
+  const b = view3d.buildings;
+  for (const key of view3dBuildingsPending(b)) {
+    if (b.jobs.size >= BUILDINGS_PARALLEL) break;
+    if (!b.jobs.has(key)) view3dBuildingsFetch(key);
+  }
+  view3dBuildingsStatus();
+}
+
+async function view3dBuildingsFetch(key) {
+  const b = view3d.buildings, job = { ctl: new AbortController(), gone: false };
+  b.jobs.set(key, job);
+  try {
+    const doc = await cadastreGet(buildingsUrl(b.source.base, key),
+      { signal: job.ctl.signal, timeout: BUILDINGS_TIMEOUT });
+    if (job.gone) return;
+    buildingTiles.set(key, parseBuildings(doc, key));
+    view3dBuildingsDraw(key);
+  } catch (err) {
+    if (job.gone) return;
+    b.failed.set(key, performance.now());
+    if (!b.warned) {
+      b.warned = true;
+      navMessage(tr("Edificios de la vista 3D: el Catastro no ha dado alguna zona ({reason}). Se volverá a pedir al mover la cámara.",
+        { reason: cadastreWhy(err, BUILDINGS_TIMEOUT) }));
+    }
+  }
+  b.jobs.delete(key);
+  view3dBuildingsPump();
+}
+
+/* Adds a block to the scene, and takes out the ones used longest ago */
+function view3dBuildingsDraw(key) {
+  const { gl, buildings: b } = view3d, source = gl.getSource("buildings");
+  const features = buildingTiles.get(key);
+  buildingTiles.delete(key);
+  buildingTiles.set(key, features);
+  if (!b.drawn.has(key)) {
+    b.drawn.add(key);
+    /* Each feature carries its own `id`. NOT `promoteId`: MapLibre 5.24 forgets
+       it when it joins two updates still waiting, all the features end up
+       with the same key and whole blocks vanished without an error         */
+    if (features.length) source.updateData({ add: features });
+  }
+  for (const [old, gone] of buildingTiles) {
+    if (buildingTiles.size <= BUILDINGS_KEEP_TILES) break;
+    if (b.want.includes(old)) continue;
+    buildingTiles.delete(old);
+    if (b.drawn.delete(old) && gone.length) source.updateData({ remove: gone.map(f => f.id) });
+  }
+}
+
+/* A tile, or the index of all of them, did not come: told once */
+function view3dBuildingsTileError() {
+  const b = view3d.buildings;
+  if (b.warned || !b.source) return;
+  b.warned = true;
+  navMessage(tr("Edificios de la vista 3D: no han llegado los de OpenStreetMap (el servidor de OpenFreeMap no responde). Se piden de nuevo al volver a abrir la vista."));
+}
+
+/* The buildings that are drawn. One over the edge of two tiles comes in pieces, a
+   piece in each: for a ray it is the same                                  */
+function view3dBuildingsSeen() {
+  const { gl, buildings: b } = view3d;
+  if (!b.source || gl.getZoom() < b.source.minZoom) return [];
+  return b.source.tiles ? [...b.read.values()].flat() : [...b.drawn].flatMap(key => buildingTiles.get(key));
+}
+
+/* The building under the pointer (pixels of the 3D box), or null */
+function view3dBuildingAt(x, y) {
+  const { gl, buildings: b } = view3d, features = view3dBuildingsSeen();
+  if (!features.length) return null;
+  const box = gl.getContainer(), h = box.clientHeight, tan = Math.tan(gl.transform.fov * Math.PI / 360);
+  const { right, up, fwd } = skyCameraBasis(gl.getBearing(), gl.getPitch());
+  const nx = (2 * x - box.clientWidth) / h * tan, ny = (1 - 2 * y / h - skyLensShift(gl.getPadding(), h)) * tan;
+  const v = fwd.map((c, i) => c + right[i] * nx + up[i] * ny), len = Math.hypot(...v), dir = v.map(c => c / len);
+  const eye = gl.transform.getCameraLngLat(), alt = gl.transform.getCameraAltitude();
+  /* What is behind a hill is not pointed at: the ray ends in the ground (5 m more, for the rounding) */
+  const end = dir[2] < 0 ? gl.unproject([x, y]) : null;
+  const height = (lon, lat) => gl.queryTerrainElevation([lon, lat]) || 0; /* already exaggerated */
+  const reach = end ? Math.hypot(eye.distanceTo(end), alt - height(end.lng, end.lat)) + 5 : BUILDINGS_SIGHT_M;
+  const ground = f => {
+    if (!b.ground.has(f)) b.ground.set(f, height((f.bbox[0] + f.bbox[2]) / 2, (f.bbox[1] + f.bbox[3]) / 2));
+    return b.ground.get(f);
+  };
+  const rise = f => buildingRise(f.properties, CFG.BUILDING_FLOOR_M).map(m => m * view3dExaggeration);
+  return buildingAtRay(features, { lng: eye.lng, lat: eye.lat, alt }, dir, reach, rise, ground);
+}
+
+/* A line in the bar: why there are no buildings yet, or no more of them. Only for
+   the Cadastre, which was chosen: the tiles come with nobody asking, and «get closer»
+   would always be there for who looks at an airspace from far away         */
+function view3dBuildingsStatus() {
+  const b = view3d.buildings, left = view3dBuildingsPending(b).length;
+  view3dUi.buildings.textContent = !b.source || b.source.tiles ? ""
+    : view3d.gl.getZoom() < b.source.minZoom ? tr("Edificios: hay que acercarse más")
+    : left ? trn(left, "Edificios: falta {n} zona…", "Edificios: faltan {n} zonas…")
+    : b.want.every(key => buildingTiles.has(key) && !buildingTiles.get(key).length) ? tr("Edificios: el Catastro no tiene datos aquí")
+    : "";
+}
 /* ================= Arranque: restaurar el árbol guardado ================= */
 (async () => {
   /* El tema antes que nada: con «Automático» el CSS ya acertó sin JS,
@@ -37898,6 +38404,9 @@ for (const id of ["pg-hours", "ms-hours"]) {
     const sel = await dbLoadElevSources();
     if (sel !== null) elevSources = sel;
   } catch { /* fuentes por defecto (IGN) */ }
+  try {
+    buildingSource = await dbLoadBuildingSource();
+  } catch { /* the default source */ }
 
   /* La credencial de Copernicus antes que los mapas base: sin ella la
      capa no puede ni construir su URL (ver shWmsUrl).                */

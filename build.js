@@ -122,6 +122,8 @@ const JS = [
                                  uses 30, 31, 41, 43 at run time, and #time-bar */
   "79-track-hours.js",        /* «Poner horas…»: hours for any line or route, shared by distance;
                              uses 42, 43, 51, 52, 69, 78 at run time, and #hours-dialog */
+  "80-view3d-buildings.js",   /* buildings of the 3D view: blocks of the Cadastre's WFS, floors → height;
+                             uses 65, 72 at run time */
   "99-boot.js"            /* arranque: restaurar el árbol guardado */
 ];
 

@@ -25,7 +25,8 @@ const WHATS_NEW = [
     N_("Los recorridos con hora de un KML (los tracks de Google Earth) ya se cargan, y un track con horas se exporta a KML de la misma forma. Si a algún punto le falta la hora, KITE avisa al cargarlo."),
     N_("La lista de puntos de un track enseña la hora de cada uno, tal como viene en el archivo, y se puede corregir."),
     N_("Cualquier línea o ruta puede tener horas: con «Poner horas…» dices cuándo sale y a qué velocidad va, o cuándo llega, y ya se puede recorrer en el tiempo."),
-    N_("Al señalar una estrella en la vista 3D, un asterisco junto al nombre de la constelación indica que la estrella no forma parte de su dibujo.")
+    N_("Al señalar una estrella en la vista 3D, un asterisco junto al nombre de la constelación indica que la estrella no forma parte de su dibujo."),
+    N_("La vista 3D levanta los edificios al acercarte: los de OpenStreetMap o, en España, los del Catastro, que tiene más detalle (se elige en Propiedades → Fuentes de datos).")
   ] },
   { version: "3.4.0", items: [
     N_("En la vista 3D se puede mirar hacia el cielo sin quedar pegado al suelo: con la inclinación al tope, sigue arrastrando hacia arriba (o pulsa Mayús + ↑)."),

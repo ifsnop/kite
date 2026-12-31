@@ -1849,7 +1849,8 @@ const TUNABLE_EFFECTS = {
   INFO_STACK_TTL_MS: () => refreshInfoStack(),
   INFO_STACK_WARN_MS: () => refreshInfoStack(),
   PF_FRESNEL_ZONE: () => refreshProfileChart(),
-  ELEV_ALERT_DIFF: () => { refreshElevCells(); refreshProfileChart(); }
+  ELEV_ALERT_DIFF: () => { refreshElevCells(); refreshProfileChart(); },
+  BUILDING_FLOOR_M: () => view3dBuildingsSync()
 };
 function setTunable(id, v) {
   if (CFG[id] === v) return;
@@ -1947,6 +1948,22 @@ function renderPropsSourceUrl(kind) {
     + tr("Conjunto de datos: {dataset}. Proveedor: {provider}.", { dataset: s.dataset, provider: s.provider })
     + (s.coarse ? " " + tr("Malla gruesa: no limita la longitud de un perfil.") : "");
 }
+/* The buildings of the 3D view (80-view3d-buildings.js, loaded later) */
+function renderPropsBuildings() {
+  propsSrcBuildings.replaceChildren(...BUILDING_SOURCES.map(s => new Option(s.label, s.id)), new Option(tr("Ninguna"), ""));
+  propsSrcBuildings.value = buildingSource || "";
+  renderPropsBuildingsUrl();
+}
+function renderPropsBuildingsUrl() {
+  const s = buildingSourceById(buildingSource);
+  document.getElementById("props-src-buildings-url").textContent = s ? s.base : tr("No se consulta.");
+}
+const propsSrcBuildings = document.getElementById("props-src-buildings");
+propsSrcBuildings.addEventListener("change", () => {
+  buildingSource = propsSrcBuildings.value || null;
+  renderPropsBuildingsUrl();
+  view3dBuildingsSync(); /* seen at once if the 3D view is open; Cancel puts it back */
+});
 /* The address the openrouteservice key is sent to (69-routing.js, loaded
    later: read when the tab is drawn, not at load) */
 function renderPropsOrsUrl() {
@@ -2160,7 +2177,7 @@ async function togglePropsDialog() {
   if (!gnpStore) gnpStore = await dbLoadGnp();
   propsDraftGnp = { ...gnpStore };
   propsOriginal = { uiTheme, unit: measureUnit, altitudeUnit, profileMaxM, fresnelFreqMHz, coordFormat, vertexEditMax,
-                    arcSegments, kmzMaxUncompressedMB, elevSources, tunables: { ...CFG }, advancedPrefs, orsKey };
+                    arcSegments, kmzMaxUncompressedMB, elevSources, buildingSource, tunables: { ...CFG }, advancedPrefs, orsKey };
   applyAdvancedPrefs(advancedPrefs);
   propsOrsKeyInput.value = orsKey || "";
   showOrsKey(false);
@@ -2170,6 +2187,7 @@ async function togglePropsDialog() {
   renderTunables();
   renderPropsFreqTab();
   renderPropsSourcesTab();
+  renderPropsBuildings();
   renderPropsOrsUrl();
   showPropsTab("prefs");
   propsDialog.hidden = false;
@@ -2204,6 +2222,10 @@ function cancelPropsDialog() {
   arcSegments = propsOriginal.arcSegments;
   kmzMaxUncompressedMB = propsOriginal.kmzMaxUncompressedMB;
   elevSources = propsOriginal.elevSources;
+  if (propsOriginal.buildingSource !== buildingSource) {
+    buildingSource = propsOriginal.buildingSource;
+    view3dBuildingsSync();
+  }
   for (const [id, v] of Object.entries(propsOriginal.tunables)) setTunable(id, v);
   advancedPrefs = propsOriginal.advancedPrefs;
   orsKey = propsOriginal.orsKey;
@@ -2226,6 +2248,7 @@ document.getElementById("props-accept").addEventListener("click", () => {
   dbSaveArcSegments(arcSegments);
   dbSaveKmzMax(kmzMaxUncompressedMB);
   dbSaveElevSources(elevSources);
+  dbSaveBuildingSource(buildingSource).catch(() => { /* chosen until the page is closed */ });
   if (propsOriginal && orsKey !== propsOriginal.orsKey) {
     (orsKey ? dbSaveOrsKey(orsKey) : dbDeleteOrsKey())
       .catch(() => navMessage(tr("No se pudo guardar la clave de openrouteservice: valdrá hasta cerrar la página.")));

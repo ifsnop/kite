@@ -71,7 +71,9 @@ ok(await page.evaluate(() => trackTime && trackTime.items.length === 1 && trackT
 
 /* Undo and redo */
 await page.evaluate(() => undoLast());
-ok(await page.evaluate(n => !playable(n) && hours(n) === null && !trackTime, LINE), "undo takes the hours away, the ⏱ and the bar");
+/* The bar notices a task later (trackTouched), not within the undo */
+const closed = await page.waitForFunction(() => !trackTime, null, { timeout: 5000 }).then(() => true, () => false);
+ok(closed && await page.evaluate(n => !playable(n) && hours(n) === null, LINE), "undo takes the hours away, the ⏱ and the bar");
 await page.evaluate(() => redoLast());
 ok(await page.evaluate(n => playable(n) && hours(n).length === 3, LINE), "redo brings them back");
 

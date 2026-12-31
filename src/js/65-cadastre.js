@@ -103,18 +103,22 @@ function parsePosList(el, budget) {
   return ring;
 }
 
-/* Del GML de GetParcel: `{ rc, area, label, since, geometry }` con
-   `geometry` un Polygon o MultiPolygon de GeoJSON. Una excepción OGC
-   (también llega con HTTP 200) se lanza con su texto y `owsCode`, para
-   que no se reintente.                                               */
-function parseCadastralParcel(doc) {
+/* An OGC exception (it comes with HTTP 200 too) as an error with its text and
+   `owsCode`, so that it is not retried; null when the answer is not one.    */
+function owsError(doc) {
   const report = firstByTag(doc, "ExceptionReport");
-  if (report) {
-    const ex = firstByTag(report, "Exception");
-    const err = new Error((text(report, "ExceptionText") || tr("el servicio ha rechazado la consulta")).trim());
-    err.owsCode = (ex && ex.getAttribute("exceptionCode")) || "ows";
-    throw err;
-  }
+  if (!report) return null;
+  const ex = firstByTag(report, "Exception");
+  const err = new Error((text(report, "ExceptionText") || tr("el servicio ha rechazado la consulta")).trim());
+  err.owsCode = (ex && ex.getAttribute("exceptionCode")) || "ows";
+  return err;
+}
+
+/* From the GML of GetParcel: `{ rc, area, label, since, geometry }`, with
+   `geometry` a GeoJSON Polygon or MultiPolygon.                             */
+function parseCadastralParcel(doc) {
+  const refused = owsError(doc);
+  if (refused) throw refused;
   const parcel = firstByTag(doc, "CadastralParcel");
   const rc = parcel && validRefcat(text(parcel, "nationalCadastralReference") || "");
   if (!rc) throw new Error(tr("respuesta con un formato inesperado"));
@@ -197,20 +201,28 @@ async function readCapped(resp, max) {
   return out;
 }
 
-/* Una petición SIMPLE (sin cabeceras propias ni credenciales: sin
-   preflight, ver url-import.md), con tiempo máximo POR INTENTO y
-   reintentos solo de lo pasajero (`withElevRetries`).                 */
-function cadastreGet(url) {
+/* A SIMPLE request (no headers of our own, no credentials: no preflight, see
+   url-import.md), with a timeout PER ATTEMPT and retries only of what is
+   transient (`withElevRetries`). `signal` cancels it.                       */
+function cadastreGet(url, { signal = null, timeout = CFG.CADASTRE_TIMEOUT } = {}) {
   return withElevRetries(async () => {
-    const resp = await fetch(url, { credentials: "omit", signal: AbortSignal.timeout(CFG.CADASTRE_TIMEOUT) });
+    const limit = AbortSignal.timeout(timeout);
+    const resp = await fetch(url, { credentials: "omit", signal: signal ? AbortSignal.any([signal, limit]) : limit });
     if (!resp.ok) {
       const err = new Error(describeHttp(resp.status));
       err.status = resp.status;
       throw err;
     }
     return parseCadastreXml(decodeXmlBytes(await readCapped(resp, CADASTRE_MAX_BYTES)));
-  }, { retries: CFG.CADASTRE_RETRIES, delays: CADASTRE_RETRY_DELAYS });
+  }, { signal, retries: CFG.CADASTRE_RETRIES, delays: CADASTRE_RETRY_DELAYS });
 }
+
+/* Why a request failed, in words */
+const cadastreWhy = (err, timeout = CFG.CADASTRE_TIMEOUT) => (err.name === "TimeoutError"
+  ? tr("el servicio ha tardado m\u00E1s de {seconds} s en responder", { seconds: timeout / 1000 })
+  : err instanceof TypeError
+    ? netFailText(tr("error de red, o el servicio no admite consultas desde el navegador (CORS)"))
+    : err.message);
 
 const cadastreInFlight = new Set();
 /* Referencia → fila de ESTA sesión: repetir una parcela no la pide otra vez */
@@ -261,12 +273,7 @@ async function queryCadastralParcelAt(latlng) {
     cadastreKeys.set(parcel.rc, li);
   } catch (err) {
     if (err.name === "AbortError") return;
-    const why = err.name === "TimeoutError"
-      ? tr("el servicio ha tardado m\u00E1s de {seconds} s en responder", { seconds: CFG.CADASTRE_TIMEOUT / 1000 })
-      : err instanceof TypeError
-        ? netFailText(tr("error de red, o el servicio no admite consultas desde el navegador (CORS)"))
-        : err.message;
-    navMessage(tr("Error al consultar el Catastro: {reason}.", { reason: why }));
+    navMessage(tr("Error al consultar el Catastro: {reason}.", { reason: cadastreWhy(err) }));
   } finally {
     cadastreInFlight.delete(key);
     syncCadastreBusy();

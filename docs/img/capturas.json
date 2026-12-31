@@ -340,10 +340,10 @@
       "build": "202612240103"
     },
     "propiedades-fuentes.png": {
-      "sha256": "fdcde0d37a2ef0e0608de45b0b8c8231f7b0afbea387a90aa689da9821a2c583",
+      "sha256": "cc7073283316f1bb6ef635090a7ecd80f93ba05a91b88cb2f35ea6a5cc2a400e",
       "section": "2.1",
       "version": "3.4.0",
-      "build": "202612240103"
+      "build": "202612311233"
     },
     "propiedades-preferencias.png": {
       "sha256": "9b4017a389bb944465c802cb54ab7daf3b8ff4b25a1bb0ca063f975906f085ec",
@@ -435,17 +435,29 @@
       "version": "3.4.0",
       "build": "202612240103"
     },
-    "vista-3d-estrellas.png": {
-      "sha256": "6d93868e84138c8be50f8ad36a85032be81336e4debb7f4bda6d50a6932cb34a",
+    "vista-3d-edificios-catastro.png": {
+      "sha256": "0218db7b297febefd3a4596d13d14b5770235084ecb91aee30a5231d42e0b0a9",
       "section": "7.19",
       "version": "3.4.0",
-      "build": "202612240103"
+      "build": "202612311233"
+    },
+    "vista-3d-edificios.png": {
+      "sha256": "4d262099505c8a339237dd699757a2500a38d0994118b4f6f089a5bcf94148ad",
+      "section": "7.19",
+      "version": "3.4.0",
+      "build": "202612311233"
+    },
+    "vista-3d-estrellas.png": {
+      "sha256": "c059ca0edff950a71ffb96b76c50b61876b6f1ec5beca99a19114b217c8c8507",
+      "section": "7.19",
+      "version": "3.4.0",
+      "build": "202612311233"
     },
     "vista-3d.png": {
-      "sha256": "52be8f5726467b9f56a413ca4196a507b01b69a20a7398696568f061d880bd69",
+      "sha256": "062538edda01794a0e1d3a0bd20db9fa14b0a4ca0ddf088ecbfdc16bbe04e218",
       "section": "7.19",
       "version": "3.4.0",
-      "build": "202612240103"
+      "build": "202612311233"
     },
     "vista-general.png": {
       "sha256": "d4efb7f8d6e202ea9baa6967ca4321e5b23eac6e70f3115919eb100b30583733",

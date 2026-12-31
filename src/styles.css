@@ -550,6 +550,8 @@
     border: 1px solid var(--border); border-radius: 6px; font-size: 12px;
   }
   #map3d-back { white-space: nowrap; }
+  #map3d-buildings { font-variant-numeric: tabular-nums; }
+  #map3d-buildings:empty { display: none; }
   /* The tilt indicator, in the look of MapLibre's buttons (always light, as they are) */
   #map3d-tilt { height: 42px; color: #333; font: 600 10px/1 system-ui, sans-serif; }
   #map3d-tilt svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; }

@@ -12,40 +12,12 @@
    comes back to the 2D map; a tree focus moves the 3D camera; the shortcut;
    and no CSP violation (MapLibre's worker is a blob).
    The pure part is in tests/view3d.js.                                     */
-import zlib from "node:zlib";
 import { chromium } from "playwright";
 import { launchOptions, serve, openApp, reporter, READABLE } from "./_browser.mjs";
-import { ignFakes, IGN_ROUTE } from "./_fakes.mjs";
+import { flatTile, ignFakes, IGN_ROUTE } from "./_fakes.mjs";
 
 const { ok, done } = reporter("BROWSER VIEW 3D TESTS OK");
 const GROUND = 1000;
-
-/* A 256x256 «terrarium» tile of constant height: h = R*256 + G + B/256 - 32768 */
-function flatTile(height) {
-  const crcTable = Array.from({ length: 256 }, (_, n) => {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    return c >>> 0;
-  });
-  const crc = buf => {
-    let c = 0xffffffff;
-    for (const b of buf) c = crcTable[(c ^ b) & 255] ^ (c >>> 8);
-    return (c ^ 0xffffffff) >>> 0;
-  };
-  const chunk = (type, data) => {
-    const len = Buffer.alloc(4), sum = Buffer.alloc(4);
-    len.writeUInt32BE(data.length);
-    const body = Buffer.concat([Buffer.from(type), data]);
-    sum.writeUInt32BE(crc(body));
-    return Buffer.concat([len, body, sum]);
-  };
-  const v = height + 32768;
-  const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: 256 }, () => [v >> 8, v & 255, 0]).flat())]);
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(256, 0); head.writeUInt32BE(256, 4); head[8] = 8; head[9] = 2;
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head),
-    chunk("IDAT", zlib.deflateSync(Buffer.concat(Array(256).fill(row)))), chunk("IEND", Buffer.alloc(0))]);
-}
 
 const square = (lon, lat, z) => [[lon, lat], [lon + 0.01, lat], [lon + 0.01, lat + 0.01], [lon, lat + 0.01], [lon, lat]]
   .map(([x, y]) => `${x},${y},${z}`).join(" ");
@@ -82,7 +54,7 @@ await ctx.route(/elevation-tiles-prod/, route => route.fulfill({ status: 200, co
   headers: { "Access-Control-Allow-Origin": "*" }, body: tile }));
 
 /* The terrain of these tests is the flat AWS tile; the IGN has its own block below */
-await page.evaluate(() => { elevSources.mdt = null; });
+await page.evaluate(() => { elevSources.mdt = null; buildingSource = null; }); /* the buildings have a suite of their own */
 await page.evaluate(async k => { await handleDroppedFiles([new File([k], "vuelo.kml")]); }, KML);
 await page.evaluate(() => map.setView([40.40, -3.72], 13, { animate: false }));
 const view2d = () => page.evaluate(() => ({ c: map.getCenter(), z: map.getZoom(), b: map.getBearing() }));
