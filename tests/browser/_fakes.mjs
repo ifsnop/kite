@@ -16,6 +16,7 @@
      slow         ms de espera antes de cada GetCoverage
      rejectScale  un servicio que no entiende scaleSize
      seen         cada petición que llega: { request, params, host }       */
+import zlib from "node:zlib";
 
 export const IGN_ROUTE = /wcs-mds\.idee\.es|servicios\.idee\.es/;
 
@@ -75,4 +76,31 @@ export function ignFakes() {
     return route.fulfill({ status: 200, contentType: "text/plain", body: asciiFor(params, !mdt) });
   };
   return fake;
+}
+
+/* A 256x256 «terrarium» tile of constant height: h = R*256 + G + B/256 - 32768 */
+export function flatTile(height) {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = buf => {
+    let c = 0xffffffff;
+    for (const b of buf) c = crcTable[(c ^ b) & 255] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4), sum = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type), data]);
+    sum.writeUInt32BE(crc(body));
+    return Buffer.concat([len, body, sum]);
+  };
+  const v = height + 32768;
+  const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: 256 }, () => [v >> 8, v & 255, 0]).flat())]);
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(256, 0); head.writeUInt32BE(256, 4); head[8] = 8; head[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head),
+    chunk("IDAT", zlib.deflateSync(Buffer.concat(Array(256).fill(row)))), chunk("IEND", Buffer.alloc(0))]);
 }

@@ -330,8 +330,8 @@ scenario("propiedades-fuentes.png", "2.1", async out => {
   const { ctx, page } = await openApp({ viewport: { width: 1440, height: 1100 } });
   await page.click("#gnp-editor-btn");
   await page.click("#props-tab-btn-sources");
-  /* taller, to show the itineraries' block (key and address) under the elevation sources */
-  await page.evaluate(() => { document.querySelector("#props-dialog .dlg-box").style.height = "720px"; });
+  /* taller, to show the buildings and the itineraries' block (key and address) under the elevation sources */
+  await page.evaluate(() => { document.querySelector("#props-dialog .dlg-box").style.height = "980px"; });
   /* a key of the right shape that is not real: the field stays hidden and the line under it tells how it ends */
   await page.fill("#props-ors-key", "5b3ce3597851110001cf6248abcdefabcdefabcdefabcdef12345678");
   await page.waitForTimeout(200);
@@ -1397,6 +1397,42 @@ scenario("vista-3d-estrellas.png", "7.19", async out => {
   await page.mouse.move(star.x + 2, star.y + 1);
   await page.waitForFunction(() => !document.getElementById("map3d-tip").hidden && document.getElementById("map3d-tip").classList.contains("star"), null, { timeout: 10000 });
   await page.waitForTimeout(800);
+  await stamps(page);
+  await fullShot(page, out);
+  await ctx.close();
+});
+
+/* ===== 7.19 3D view: the buildings of the Cadastre ===== */
+/* The REAL service, around the Puerta del Sol (some 40 s of downloads), and the
+   terrain of AWS, like the other two figures                                */
+scenario("vista-3d-edificios.png", "7.19", async out => {
+  const { ctx, page } = await openApp({ route: page => page.route(/elevation-tiles-prod/, tileRoute) });
+  await page.evaluate(() => { elevSources.mdt = null; buildingSource = "catastro"; });
+  await view(page, [40.4172, -3.7035], 17);
+  await settle(page);
+  await page.click("#view3d-toggle");
+  await page.waitForFunction(() => view3d && view3d.overlay && view3d.scene, null, { timeout: 60000 });
+  await page.evaluate(() => {
+    view3dSkyClock = () => new Date("2026-06-21T11:00:00Z");
+    view3d.gl.jumpTo({ pitch: 66, zoom: 16.6, bearing: 25 });
+  });
+  await page.waitForFunction(() => { const b = view3d.buildings; return b.want.length && b.want.every(k => buildingTiles.has(k)); }, null, { timeout: 180000 });
+  await settle3d(page);
+  /* The pointer on the Casa de Correos, the building of the clock */
+  const at = await page.evaluate(() => {
+    const box = view3d.gl.getContainer(), r = box.getBoundingClientRect();
+    for (let y = 60; y < box.clientHeight; y += 8) {
+      for (let x = 20; x < box.clientWidth; x += 8) {
+        const f = view3dBuildingAt(x, y);
+        if (f && f.id.startsWith("0444101VK4704C") && f.properties.floors > 3) return [r.left + x + 60, r.top + y + 16];
+      }
+    }
+    return null;
+  });
+  if (!at) throw new Error("the Casa de Correos is not in sight");
+  await page.mouse.move(at[0] - 2, at[1]);
+  await page.mouse.move(at[0], at[1]);
+  await page.waitForFunction(() => !document.getElementById("map3d-tip").hidden);
   await stamps(page);
   await fullShot(page, out);
   await ctx.close();

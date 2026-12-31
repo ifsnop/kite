@@ -36,6 +36,10 @@ Petición SIMPLE (`credentials: "omit"`, sin cabeceras propias: nada de *preflig
 - Atribución «© Dirección General del Catastro» (`CADASTRE_ATTRIB`), añadida la primera vez de la sesión; es un crédito de proveedor y va en `KEEP` de `tests/i18n.js`.
 - **No depende del giro del mapa** (a diferencia de la elevación): consultar un punto es una petición de un punto.
 
+### Shared with the buildings of the 3D view
+
+`80-view3d-buildings.js` (see `view3d.md`) uses `cadastreGet(url, { signal, timeout })`, `parsePosList`, `owsError` and `cadastreWhy` from this file: a change to any of them affects both.
+
 ### Pruebas
 
 `tests/cadastretest.js` (lo puro, con las respuestas REALES de `tests/fixtures/catastro-*.xml` más casos sintéticos y hostiles) y `tests/browser/cadastre.mjs` (menú real, servicio simulado con `page.route`). **Trampa de la suite de navegador**: borrar una fila a mitad de su parpadeo (`blinkLayer`, 600 ms) deja que el último paso vuelva a poner su capa en el mapa; `blinkLayer` no cancela su temporizador al borrar (latente, fuera de este cambio). La suite espera a que no quede ningún `_blinkTimer` antes de borrar.

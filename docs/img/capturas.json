@@ -340,10 +340,10 @@
       "build": "202612240103"
     },
     "propiedades-fuentes.png": {
-      "sha256": "fdcde0d37a2ef0e0608de45b0b8c8231f7b0afbea387a90aa689da9821a2c583",
+      "sha256": "34967a016563685143f4be09688007307e14afb65187bc0db25b34a02c191789",
       "section": "2.1",
       "version": "3.4.0",
-      "build": "202612240103"
+      "build": "202612311146"
     },
     "propiedades-preferencias.png": {
       "sha256": "9b4017a389bb944465c802cb54ab7daf3b8ff4b25a1bb0ca063f975906f085ec",
@@ -434,6 +434,12 @@
       "section": "7.16",
       "version": "3.4.0",
       "build": "202612240103"
+    },
+    "vista-3d-edificios.png": {
+      "sha256": "e014bb458672ee27d7db8d69230229fca496771bf9654e838a71a7f0f8403556",
+      "section": "7.19",
+      "version": "3.4.0",
+      "build": "202612311146"
     },
     "vista-3d-estrellas.png": {
       "sha256": "6d93868e84138c8be50f8ad36a85032be81336e4debb7f4bda6d50a6932cb34a",

@@ -2,8 +2,11 @@
 description: 3D view (MapLibre GL + deck.gl) — decisions, camera, what draws what, altitude reading, base maps and terrain, the CSP exception and the traps already met.
 paths:
   - "src/js/72-view3d.js"
+  - "src/js/80-view3d-buildings.js"
   - "src/js/07-lazy-libs.js"
   - "tests/view3d.js"
+  - "tests/view3dbuildings.js"
+  - "tests/browser/view3d-buildings.mjs"
   - "tests/browser/view3d.mjs"
 ---
 
@@ -11,7 +14,7 @@ paths:
 
 Asked for by the user (2026-12-08): see objects in 3D without giving up the 2D
 viewer. Decided with the user: **altitudes/volumes and terrain first**
-(buildings and KMZ models later), **MapLibre GL + deck.gl**, and a **2D/3D
+(buildings came on 2026-12-31, below; KMZ models later), **MapLibre GL + deck.gl**, and a **2D/3D
 switch** in the viewer, with 3D **read-only**. Ruled out: CesiumJS (about 2 MB
 compressed, workers and assets without SRI, terrain and buildings need an ion
 account; the one to revisit if Earth curvature ever matters), deck.gl alone
@@ -44,7 +47,7 @@ with the rotation code), three.js/iTowns by hand.
   **A first version drew above-ground polygons as a MapLibre fill extrusion,
   which takes ONE height (the highest vertex): a polygon with vertices at
   different heights came out as a flat-topped cube (reported by the user).
-  Do not bring it back.**
+  Do not bring it back** for the user's volumes (a building does have one flat roof).
 - **Base maps** come from the live Leaflet layers that are on (`baseState`), so
   user and dynamic layers work too. MapLibre fetches tiles: no CORS, no map.
 - **Sky** (`76-view3d-sky.js`, asked for by the user 2026-12-16: gradient by sun
@@ -160,6 +163,36 @@ with the rotation code), three.js/iTowns by hand.
 - **Altitude**: `view3dAltKind`. No mode = AMSL (as in the profile), but all
   zeros = on the ground, which is what the points editor writes.
 
+### Buildings (`80-view3d-buildings.js`)
+Asked for by the user (2026-12-31), pointing at the INSPIRE ATOM of the Cadastre, with
+a new setting in «Fuentes de datos» and a test in Madrid.
+- **Source**: `BUILDING_SOURCES`, today only the Cadastre's INSPIRE **WFS**
+  (`wfsBU.aspx`, `bu:BuildingPart`, EPSG:4326, box «lat,lon»). The ATOM files the user
+  gave are of no use to a page: no CORS header, and Madrid's ZIP weighs 117 MB. **Off by
+  default** (`buildingSource` null): heavy traffic to a server that is not ours.
+- **There is no height, only floors** (`numberOfFloorsAboveGround`; `heightBelowGround`
+  exists and is always 3 m per floor, hence the default of `CFG.BUILDING_FLOOR_M`).
+  Everything that shows a height says «≈».
+- **Blocks**: zoom 17 tiles, nearest first, at most 16 wanted and 3 in flight, from
+  MapLibre zoom 15 on. Measured (no gzip): 230 × 230 m of central Madrid = 2 MB, 5 s;
+  1 km² in one request = 29 MB, 80 s; the 16 of the Puerta del Sol, 8,861 parts in 40 s
+  and 12-50 ms of parsing each. Kept for the session (48 blocks).
+- **A part belongs to the block with the centre of its box** (`buildingHome`): the
+  service gives it to every block it touches.
+- **«No records» comes as an OGC exception with HTTP 200**: an empty block, cached.
+- **MapLibre draws them** (`fill-extrusion`, inserted before deck.gl's layers, which
+  write no depth): it stands each part on the terrain by itself.
+- **Trap: `promoteId` + `updateData` loses features in silence** (MapLibre 5.24.1):
+  `updateData` joins the updates that are waiting without passing `promoteId`, so all
+  the features share the key `undefined` and one survives. Two blocks of sixteen vanished
+  with no error. Each feature carries its own root `id` instead.
+- **Trap: `queryRenderedFeatures` ignores the terrain for an extrusion** (it projects it
+  at 0 m): in Madrid it named a building in the middle of a square. The pointer is ours:
+  `buildingAtRay`, with the ray from the camera (`skyCameraBasis` and the lens shift,
+  so it also works looking up) against floors and footprint. `queryTerrainElevation`
+  costs 0.5 ms: asked only for the parts the ray crosses and remembered until the map is
+  drawn again.
+
 ### Traps (all of them met)
 - **MapLibre 5, not 6**: 6.x is ESM only with a separate worker file, which
   `ensureLib` (a `<script>` with SRI) and `file://` cannot load.
@@ -188,6 +221,8 @@ with the rotation code), three.js/iTowns by hand.
   everyone), and the button is disabled with its reason from then on.
 
 ### Tests
-`tests/view3d.js` (pure part), `tests/browser/view3d.mjs` (SwiftShader). The
-manual figure is `vista-3d.png` (`tools/capturas.mjs`, real terrain). What is
+`tests/view3d.js` (pure part), `tests/browser/view3d.mjs` (SwiftShader); buildings:
+`tests/view3dbuildings.js` and `tests/browser/view3d-buildings.mjs`. The
+manual figures are `vista-3d.png`, `vista-3d-estrellas.png` and
+`vista-3d-edificios.png` (`tools/capturas.mjs`, real terrain; the last one, the real Cadastre). What is
 left out is in `docs/pendientes-y-propuestas-kite-local.md`, 1.17.

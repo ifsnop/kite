@@ -218,6 +218,13 @@ paths:
     filling; tested in Node); the loader needs `sourceClient` (`60`),
     `tileBbox3857` (`66`) and `VIEW3D_DEM_*` (`72`) at run time only. `72` calls
     `view3dDemRegister` and `view3dDemCredit`. See `view3d.md`.
+12b4. **Buildings of the 3D view** (`80-view3d-buildings.js`, after `79`): blocks of the
+    Cadastre's building WFS, floors to height, and the building under the pointer. Pure
+    core between the `buildings:pure` markers, tested in Node. At load time it only reads
+    `CADASTRE_ATTRIB` (`65`) and `tr`; at run time `cadastreGet`/`parsePosList` (`65`),
+    `view3d` (`72`) and `skyCameraBasis` (`76`). `72` calls `view3dBuildingsSync`/`Load`/
+    `Stop` and `view3dBuildingAt`; `43`, `32` and `99` choose, save and load the source.
+    See `view3d.md`.
 12c. **PREDICT screening** (`73-screening.js`, after `72`): the pure core of a
     single-radar coverage from a `.scr` v2 file (parser, per-azimuth model,
     crossings of a flight level, intervals, cone, rings, Vincenty); no DOM, no

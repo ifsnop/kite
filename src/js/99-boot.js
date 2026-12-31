@@ -101,6 +101,9 @@
     const sel = await dbLoadElevSources();
     if (sel !== null) elevSources = sel;
   } catch { /* fuentes por defecto (IGN) */ }
+  try {
+    buildingSource = await dbLoadBuildingSource();
+  } catch { /* no buildings in the 3D view */ }
 
   /* La credencial de Copernicus antes que los mapas base: sin ella la
      capa no puede ni construir su URL (ver shWmsUrl).                */

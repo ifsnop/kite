@@ -452,7 +452,8 @@ function view3dBuildUi() {
     tip: box.querySelector("#map3d-tip"),
     back: box.querySelector("#map3d-back"),
     exaggeration: box.querySelector("#map3d-exaggeration"),
-    sky: box.querySelector("#map3d-sky")
+    sky: box.querySelector("#map3d-sky"),
+    buildings: box.querySelector("#map3d-buildings")
   };
   for (const x of VIEW3D_EXAGGERATIONS) ui.exaggeration.add(new Option(`×${x}`, x));
   const skyNames = { real: tr("Tiempo real"), day: tr("Día"), night: tr("Noche") };
@@ -537,7 +538,7 @@ function enterView3d(maplibre, deckgl) {
     }
   });
   view3d = { gl, deckgl, look: 0, lookFrame: 0, fov: gl.transform.fov, overlay: null, scene: null, bases, moved: false, timer: 0, frame: 0,
-             heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
+             buildings: view3dBuildingsNew(), heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
   view3dLoading = 0;
   view3dSkyStart(ui);
   gl.addControl(new maplibre.NavigationControl(), "top-right"); /* the compass stays flat: see View3dTiltControl */
@@ -550,7 +551,8 @@ function enterView3d(maplibre, deckgl) {
     view3dHideTip();
   });
   gl.on("error", e => view3dTileError(e));
-  gl.on("idle", () => view3dDrawOverlay());
+  gl.on("idle", () => { view3d.buildings.ground.clear(); view3dDrawOverlay(); });
+  gl.on("moveend", view3dBuildingsLoad);
   gl.on("mousemove", e => view3dHover(e));
   gl.on("mouseout", view3dHideTip);
   /* Not "load": that one waits for the tiles, and when they all fail (no
@@ -560,6 +562,7 @@ function enterView3d(maplibre, deckgl) {
     gl.addControl(view3d.overlay);
     view3dSyncLens();
     refreshView3d();
+    view3dBuildingsSync();
   });
   ui.back.focus();
 }
@@ -586,6 +589,7 @@ function leaveView3d() {
   cancelAnimationFrame(frame);
   cancelAnimationFrame(lookFrame);
   view3dSkyStop();
+  view3dBuildingsStop();
   view3d = null;
   gl.remove();
   if (moved) {
@@ -659,6 +663,7 @@ function view3dApplyExaggeration() {
   if (!view3d || !view3d.overlay) return;
   const { gl } = view3d;
   gl.setTerrain({ source: "dem", exaggeration: view3dExaggeration });
+  view3dBuildingsSync();
   view3dDrawOverlay();
 }
 
@@ -685,9 +690,12 @@ function view3dHover(e) {
     const drawn = () => gl.queryRenderedFeatures(
       [[x - VIEW3D_HIT_PX, y - VIEW3D_HIT_PX], [x + VIEW3D_HIT_PX, y + VIEW3D_HIT_PX]],
       { layers: ["drape-point", "drape-line", "drape-fill"] })[0];
+    /* A building hides the ground behind it: it is asked before what is draped */
+    const building = picked?.object ? null : view3dBuildingAt(x, y);
     /* getLayer, not isStyleLoaded: the latter is false while any tile is
        still coming, and the draped names went missing after every move   */
-    const name = picked?.object?.name ?? (gl.getLayer("drape-fill") ? drawn()?.properties.name : undefined);
+    const name = picked?.object?.name ?? (building ? buildingName(building.properties, CFG.BUILDING_FLOOR_M)
+      : gl.getLayer("drape-fill") ? drawn()?.properties.name : undefined);
     const tip = view3dUi.tip;
     /* Nothing of the data under the pointer: maybe a star of the sky (two lines) */
     const star = name ? (view3dSkyClearHover(), null) : view3dSkyStarAt(x, y);

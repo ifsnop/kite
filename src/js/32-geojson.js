@@ -1142,6 +1142,32 @@ async function dbLoadElevSources() {
   });
 }
 
+/* Source of the buildings of the 3D view: an id of BUILDING_SOURCES
+   (80-view3d-buildings.js) or null, which is also the default. A source that
+   is no longer in the catalogue reads as none.                          */
+const BUILDING_SOURCE_KEY = "buildingSource";
+const BUILDING_SOURCE_SCHEMA = 1;
+async function dbSaveBuildingSource(id) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_TREE, "readwrite");
+    tx.objectStore(DB_TREE).put({ v: BUILDING_SOURCE_SCHEMA, id }, BUILDING_SOURCE_KEY);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function dbLoadBuildingSource() {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const rq = db.transaction(DB_TREE, "readonly").objectStore(DB_TREE).get(BUILDING_SOURCE_KEY);
+    rq.onsuccess = () => {
+      const r = rq.result;
+      resolve(r && r.v === BUILDING_SOURCE_SCHEMA && buildingSourceById(r.id) ? r.id : null);
+    };
+    rq.onerror = () => reject(rq.error);
+  });
+}
+
 /* Unidad de medida y formato de latitud/longitud: mismo patrón que
    VERTMAX_KEY/VERTMAX_SCHEMA, ajustes GLOBALES (panel de Propiedades,
    43-points-editor.js) que antes vivían solo en memoria, sin persistir

@@ -127,7 +127,9 @@ The 3D view (manual 7.19, `.claude/rules/view3d.md`) is read-only and draws geom
 - **No test of the path without WebGL 2.**
 - **The zenith cannot be seen.** Looking up shifts and opens the lens, which reaches some 36° above the horizon; further than that it would deform the picture. The way to go is a sky-only mode that hides the terrain (the sky is painted with our own camera, so it can look anywhere). Offered to the user on 2026-12-22, not asked for yet.
 - **The sky canvas is drawn at one pixel per CSS pixel**, so on a high-density screen the stars are scaled up and look softer.
-- **Later phases**: coverage volumes (floor and ceiling in the rings and sectors dialog, and how to export a floor to KML), the profile's line of sight and Fresnel ellipsoid in 3D, buildings, and the glTF models of a KMZ.
+- **Later phases**: coverage volumes (floor and ceiling in the rings and sectors dialog, and how to export a floor to KML), the profile's line of sight and Fresnel ellipsoid in 3D, and the glTF models of a KMZ.
+- **Buildings: Spain only, and with an estimated height.** The Cadastre gives the floors of each part, not metres, so a church, a hall with a high ceiling or a pitched roof come out wrong. The IGN's surface model minus its terrain (MDS − MDT, already read for elevation queries) could correct them; the 5 m cell is coarse for a narrow part. The Basque Country and Navarre have services of their own, not looked at. For the rest of the world, OpenStreetMap (`building:levels`, `height`) would be a second entry of `BUILDING_SOURCES`, with its own reader: incomplete heights, and Overpass has limits of use.
+- **Buildings are only looked at**: they are not obstacles of a route profile and are kept in memory only (a block of central Madrid weighs 2 MB as GML, so each session asks again). They follow the centre of the camera, 16 blocks: towards the horizon there are none.
 
 ### 1.18 Radar coverage (`.scr`): what the first version leaves out
 
