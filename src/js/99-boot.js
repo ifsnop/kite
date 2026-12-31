@@ -103,7 +103,7 @@
   } catch { /* fuentes por defecto (IGN) */ }
   try {
     buildingSource = await dbLoadBuildingSource();
-  } catch { /* no buildings in the 3D view */ }
+  } catch { /* the default source */ }
 
   /* La credencial de Copernicus antes que los mapas base: sin ella la
      capa no puede ni construir su URL (ver shWmsUrl).                */

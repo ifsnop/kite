@@ -1,13 +1,17 @@
 /* ================= Buildings of the 3D view =================
    The buildings around what the camera looks at, raised over the terrain, from
-   the source chosen in Propiedades › Fuentes de datos (none by default: it is
-   heavy traffic to a foreign server). Today, the INSPIRE WFS of the Spanish
-   Cadastre: the ATOM files of the same data have no CORS header and weigh over
-   100 MB for one city.
+   the source chosen in Propiedades › Fuentes de datos:
 
-   THE CADASTRE GIVES NO HEIGHT, only the floors above ground of each part of a
-   building: the height drawn is floors × CFG.BUILDING_FLOOR_M, and whatever
-   shows it says «≈».
+   - OPENSTREETMAP (the default, asked for by the user), from the vector tiles of
+     OpenFreeMap: no key, no quota, the whole world. MapLibre asks for them and
+     draws them by itself. Their height is `render_height`: the one tagged, or
+     floors × 3.66 m, or 5 m when nobody has written either.
+   - THE SPANISH CADASTRE, from its INSPIRE WFS: the ATOM files of the same data
+     have no CORS header and weigh over 100 MB for one city. It has the floors of
+     every part of every building, and NO HEIGHT: the one drawn is floors ×
+     CFG.BUILDING_FLOOR_M.
+
+   Whatever shows a height says «≈». The rest of this comment is the Cadastre's.
 
    Asked by blocks (zoom 17 tiles, some 230 m wide in Spain), the nearest first and
    a few at a time: a block of central Madrid weighs 2 MB and takes 5 s, and
@@ -22,10 +26,15 @@
 
 /* buildings:pure begin */
 const BUILDING_SOURCES = [
-  { id: "catastro", label: tr("Catastro (España)"), base: "https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx", attrib: CADASTRE_ATTRIB }
+  { id: "osm", label: tr("OpenStreetMap (todo el mundo)"), base: "https://tiles.openfreemap.org/planet", minZoom: 14, tiles: true,
+    attrib: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> '
+      + '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a> '
+      + '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' },
+  { id: "catastro", label: tr("Catastro (España)"), base: "https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx", minZoom: 15, attrib: CADASTRE_ATTRIB }
 ];
+const BUILDING_SOURCE_DEFAULT = "osm";
+const BUILDINGS_NO_HEIGHT_M = 5; /* what OpenMapTiles writes for a building without height or floors */
 const BUILDINGS_TILE_ZOOM = 17;
-const BUILDINGS_MIN_ZOOM = 15;    /* MapLibre's: farther away it would be dozens of blocks */
 const BUILDINGS_MAX_TILES = 16;   /* wanted at once: about 1 km² around the centre */
 const BUILDINGS_KEEP_TILES = 48;  /* kept, drawn or not: some 30 000 parts at most */
 const BUILDINGS_PARALLEL = 3;
@@ -127,16 +136,18 @@ function parseBuildings(doc, key) {
 /* The first part that a ray meets, or null. `cam` is { lng, lat, alt } in metres
    above sea level, `dir` a unit vector (east, north, up), `reach` how far it goes
    (the ground behind the pointer), `ground(feature)` the altitude of the terrain
-   it stands on (slow to ask: only for the parts the ray crosses). Seen from above, the ray is a line that goes in and out of each
-   footprint; it meets the part if, somewhere inside, it is under its roof.
+   it stands on (slow to ask: only for the parts the ray crosses) and `rise(feature)`
+   its [base, top] over it. Seen from above, the ray is a line that goes in and out
+   of each footprint; it meets the part if, somewhere inside, it is under its roof
+   and not under its base (a bridge between two towers).
    Our own because MapLibre's queryRenderedFeatures ignores the terrain for an
    extrusion: in Madrid it looked for the buildings 650 m under where they are. */
-function buildingAtRay(features, cam, dir, reach, floorM, ground) {
+function buildingAtRay(features, cam, dir, reach, rise, ground) {
   const ky = 111320, kx = ky * Math.cos(cam.lat * Math.PI / 180);
   const dx = dir[0] || 1e-9, dy = dir[1], dz = dir[2]; /* straight down it is still a line */
   const flat = p => [(p[0] - cam.lng) * kx, (p[1] - cam.lat) * ky];
   const side = ([x, y]) => dx * y - dy * x;
-  let best = null, far = reach;
+  const crossed = [];
   for (const f of features) {
     const [w, s, e, n] = f.bbox, a = flat([w, s]), b = flat([e, n]);
     const sides = [a, b, [a[0], b[1]], [b[0], a[1]]].map(side);
@@ -151,69 +162,134 @@ function buildingAtRay(features, cam, dir, reach, floorM, ground) {
       }
     }
     cuts.sort((x, y) => x - y);
-    if (!cuts.length || cuts[cuts.length - 1] < 0 || cuts[0] >= far) continue;
-    const roof = ground(f) + f.properties.floors * floorM;
+    if (cuts.length && cuts[cuts.length - 1] >= 0 && cuts[0] < reach) crossed.push({ f, cuts });
+  }
+  /* The nearest first: the ground of what is behind the one it meets is not asked */
+  crossed.sort((a, b) => a.cuts[0] - b.cuts[0]);
+  let best = null, far = reach;
+  for (const { f, cuts } of crossed) {
+    if (cuts[0] >= far) break;
+    const [base, top] = rise(f), stands = ground(f), roof = stands + top;
+    const under = base > 0 ? stands + base : -Infinity; /* on the ground there is no underneath */
     for (let i = 0; i + 1 < cuts.length; i += 2) {
       const into = Math.max(0, cuts[i]), out = cuts[i + 1];
       if (out < 0) continue;
-      const over = cam.alt + into * dz - roof; /* still over the roof when it comes in */
-      const at = over <= 0 ? into : dz < 0 ? into + over / -dz : Infinity;
+      const alt = cam.alt + into * dz; /* when it comes in: still over the roof, or under the base? */
+      const at = alt > roof ? (dz < 0 ? into + (roof - alt) / dz : Infinity)
+        : alt < under ? (dz > 0 ? into + (under - alt) / dz : Infinity) : into;
       if (at <= out && at < far) { best = f; far = at; }
     }
   }
   return best;
 }
 
-/* What the pointer says: the height is an estimate and is written as one */
-function buildingName({ id, floors }, floorM) {
+/* [base, top] of a building in metres over its ground */
+const buildingRise = (p, floorM) => (p.floors ? [0, p.floors * floorM] : [Number(p.render_min_height) || 0, Number(p.render_height) || 0]);
+
+/* One feature of a vector tile → its buildings, each with its box. The tiles join
+   into a single feature all the buildings of the same height, and each one stands
+   on its own piece of ground                                               */
+const buildingsOfFeature = ({ geometry, properties }) => (!/Polygon$/.test(geometry.type) ? []
+  : buildingPolygons(geometry).map(coordinates => {
+    const alone = { type: "Polygon", coordinates };
+    return { geometry: alone, properties, bbox: buildingBox(alone) };
+  }));
+
+/* What the pointer says: the height is an estimate and is written as one. OpenStreetMap's
+   tiles bring no name or reference, and their 5 m mean that nobody knows   */
+function buildingName({ id, floors, render_height: height }, floorM) {
+  if (!floors) {
+    return Number(height) === BUILDINGS_NO_HEIGHT_M ? tr("Edificio sin altura en OpenStreetMap (se dibuja a {m} m)", { m: BUILDINGS_NO_HEIGHT_M })
+      : tr("Edificio (≈ {m} m)", { m: Number(height) || 0 });
+  }
   const rc = id.replace(/_part\w*$/, ""), m = Math.round(floors * floorM);
   return trn(floors, "Edificio de {n} planta (≈ {m} m) · {rc}", "Edificio de {n} plantas (≈ {m} m) · {rc}", { m, rc });
 }
 /* buildings:pure end */
 
-let buildingSource = null;       /* an id of BUILDING_SOURCES, or null: none */
+let buildingSource = BUILDING_SOURCE_DEFAULT; /* an id of BUILDING_SOURCES, or null: none */
 const buildingTiles = new Map(); /* block → its features, for the session; the last used, at the end */
 
 /* `view3d.buildings`: what lives as long as the view is open. `ground` is the
    terrain under the parts pointed at, forgotten when the map is drawn again
-   (another camera brings terrain of another detail).                      */
-const view3dBuildingsNew = () => ({ want: [], jobs: new Map(), drawn: new Set(), ground: new Map(), failed: new Map(), warned: false });
+   (another camera brings terrain of another detail). `source` is the one that is
+   drawn, and `read` the buildings of each vector tile in sight.            */
+const view3dBuildingsNew = (source = null) => ({ source, read: new Map(), reading: 0, want: [], jobs: new Map(), drawn: new Set(), ground: new Map(), failed: new Map(), warned: false });
 
-const view3dBuildingsHeight = () => ["*", ["get", "floors"], CFG.BUILDING_FLOOR_M * view3dExaggeration];
+/* The two heights of the layer, exaggerated like the terrain, as MapLibre wants them */
+const view3dBuildingsPaint = source => (source.tiles ? {
+  "fill-extrusion-base": ["*", ["coalesce", ["get", "render_min_height"], 0], view3dExaggeration],
+  "fill-extrusion-height": ["*", ["coalesce", ["get", "render_height"], 0], view3dExaggeration]
+} : {
+  "fill-extrusion-height": ["*", ["get", "floors"], CFG.BUILDING_FLOOR_M * view3dExaggeration]
+});
+
+/* An outline whose parts are drawn on their own would swallow them */
+const VIEW3D_BUILDINGS_FILTER = ["!=", ["get", "hide_3d"], true];
+
+/* The map has been drawn: reads the buildings of the tiles that are new, for the
+   pointer. One tile per task: the six of the centre of Madrid have 29 000
+   buildings, and all at once was a pause on the first move of the mouse. `tile`
+   is what MapLibre adds to each feature it gives                          */
+function view3dBuildingsDrawn() {
+  const { gl, buildings: b } = view3d;
+  b.ground.clear();
+  if (!b.source?.tiles || !gl.getLayer("buildings")) return;
+  const tiles = new Map();
+  for (const f of gl.querySourceFeatures("buildings", { sourceLayer: "building", filter: VIEW3D_BUILDINGS_FILTER })) {
+    const key = `${f.tile.z}/${f.tile.x}/${f.tile.y}`;
+    if (tiles.has(key)) tiles.get(key).push(f); else tiles.set(key, [f]);
+  }
+  for (const key of b.read.keys()) if (!tiles.has(key)) b.read.delete(key);
+  const left = [...tiles].filter(([key]) => !b.read.has(key));
+  const next = () => {
+    if (!left.length) return;
+    const [key, features] = left.shift();
+    b.read.set(key, features.flatMap(buildingsOfFeature));
+    b.reading = setTimeout(next);
+  };
+  clearTimeout(b.reading);
+  b.reading = setTimeout(next);
+}
 
 /* Puts in the view what the setting says. Called when the style is ready and when
    the source, the metres per floor or the exaggeration change.                    */
 function view3dBuildingsSync() {
   if (!view3d || !view3d.overlay) return;
-  const { gl } = view3d, source = buildingSourceById(buildingSource), there = !!gl.getLayer("buildings");
-  if (!source) {
+  const { gl } = view3d, source = buildingSourceById(buildingSource);
+  if (view3d.buildings.source !== source) {
     view3dBuildingsStop();
-    if (there) { gl.removeLayer("buildings"); gl.removeSource("buildings"); }
-    view3d.buildings = view3dBuildingsNew();
-    view3dBuildingsStatus();
-    return;
+    if (gl.getLayer("buildings")) { gl.removeLayer("buildings"); gl.removeSource("buildings"); }
+    view3d.buildings = view3dBuildingsNew(source);
   }
-  if (there) {
-    gl.setPaintProperty("buildings", "fill-extrusion-height", view3dBuildingsHeight());
+  if (!source) { view3dBuildingsStatus(); return; }
+  const paint = view3dBuildingsPaint(source);
+  if (gl.getLayer("buildings")) {
+    for (const [name, value] of Object.entries(paint)) gl.setPaintProperty("buildings", name, value);
   } else {
-    gl.addSource("buildings", { type: "geojson", tolerance: 0, attribution: source.attrib,
-      data: { type: "FeatureCollection", features: [] } });
+    /* `minzoom`: a tilted camera asks for tiles of the horizon at lower levels, that
+       have no buildings and weigh the same. Our own `attribution`, and not the HTML
+       that the server sends                                                  */
+    gl.addSource("buildings", source.tiles ? { type: "vector", url: source.base, minzoom: 13, attribution: source.attrib }
+      : { type: "geojson", tolerance: 0, attribution: source.attrib, data: { type: "FeatureCollection", features: [] } });
     /* Before deck.gl's layers: they write no depth, so what is drawn after a
        translucent volume would cover it even from behind                    */
     const order = gl.getLayersOrder();
-    gl.addLayer({ id: "buildings", type: "fill-extrusion", source: "buildings", paint: {
-      "fill-extrusion-color": ["interpolate", ["linear"], ["get", "floors"], 1, "#ddd6c9", 8, "#c9bfae", 25, "#a99d8b"],
-      "fill-extrusion-height": view3dBuildingsHeight() } }, order[order.indexOf("drape-point") + 1]);
+    const floors = source.tiles ? ["/", ["coalesce", ["get", "render_height"], 0], 3.66] : ["get", "floors"];
+    gl.addLayer({ id: "buildings", type: "fill-extrusion", source: "buildings", minzoom: source.minZoom,
+      ...(source.tiles && { "source-layer": "building", filter: VIEW3D_BUILDINGS_FILTER }), paint: {
+      "fill-extrusion-color": ["interpolate", ["linear"], floors, 1, "#ddd6c9", 8, "#c9bfae", 25, "#a99d8b"], ...paint } }, order[order.indexOf("drape-point") + 1]);
   }
   view3dBuildingsLoad();
 }
 
-/* The camera has stopped: what it looks at now */
+/* The camera has stopped: what it looks at now. The tiles, MapLibre asks for */
 function view3dBuildingsLoad() {
   if (!view3d || !view3d.gl.getLayer("buildings")) return;
   const { gl, buildings: b } = view3d;
+  if (b.source.tiles) { view3dBuildingsStatus(); return; }
   const box = gl.getBounds();
-  b.want = gl.getZoom() < BUILDINGS_MIN_ZOOM ? [] : buildingTilesFor(gl.getCenter(),
+  b.want = gl.getZoom() < b.source.minZoom ? [] : buildingTilesFor(gl.getCenter(),
     { west: box.getWest(), east: box.getEast(), south: box.getSouth(), north: box.getNorth() });
   for (const [key, job] of b.jobs) if (!b.want.includes(key)) view3dBuildingsDrop(key, job);
   for (const [key, at] of b.failed) if (performance.now() - at > BUILDINGS_RETRY_MS) b.failed.delete(key);
@@ -228,6 +304,7 @@ function view3dBuildingsDrop(key, job) {
 }
 
 function view3dBuildingsStop() {
+  clearTimeout(view3d.buildings.reading);
   for (const [key, job] of view3d.buildings.jobs) view3dBuildingsDrop(key, job);
 }
 
@@ -246,7 +323,7 @@ async function view3dBuildingsFetch(key) {
   const b = view3d.buildings, job = { ctl: new AbortController(), gone: false };
   b.jobs.set(key, job);
   try {
-    const doc = await cadastreGet(buildingsUrl(buildingSourceById(buildingSource).base, key),
+    const doc = await cadastreGet(buildingsUrl(b.source.base, key),
       { signal: job.ctl.signal, timeout: BUILDINGS_TIMEOUT });
     if (job.gone) return;
     buildingTiles.set(key, parseBuildings(doc, key));
@@ -285,10 +362,26 @@ function view3dBuildingsDraw(key) {
   }
 }
 
+/* A tile, or the index of all of them, did not come: told once */
+function view3dBuildingsTileError() {
+  const b = view3d.buildings;
+  if (b.warned || !b.source) return;
+  b.warned = true;
+  navMessage(tr("Edificios de la vista 3D: no han llegado los de OpenStreetMap (el servidor de OpenFreeMap no responde). Se piden de nuevo al volver a abrir la vista."));
+}
+
+/* The buildings that are drawn. One over the edge of two tiles comes in pieces, a
+   piece in each: for a ray it is the same                                  */
+function view3dBuildingsSeen() {
+  const { gl, buildings: b } = view3d;
+  if (!b.source || gl.getZoom() < b.source.minZoom) return [];
+  return b.source.tiles ? [...b.read.values()].flat() : [...b.drawn].flatMap(key => buildingTiles.get(key));
+}
+
 /* The building under the pointer (pixels of the 3D box), or null */
 function view3dBuildingAt(x, y) {
-  const { gl, buildings: b } = view3d;
-  if (!b.drawn.size) return null;
+  const { gl, buildings: b } = view3d, features = view3dBuildingsSeen();
+  if (!features.length) return null;
   const box = gl.getContainer(), h = box.clientHeight, tan = Math.tan(gl.transform.fov * Math.PI / 360);
   const { right, up, fwd } = skyCameraBasis(gl.getBearing(), gl.getPitch());
   const nx = (2 * x - box.clientWidth) / h * tan, ny = (1 - 2 * y / h - skyLensShift(gl.getPadding(), h)) * tan;
@@ -302,15 +395,17 @@ function view3dBuildingAt(x, y) {
     if (!b.ground.has(f)) b.ground.set(f, height((f.bbox[0] + f.bbox[2]) / 2, (f.bbox[1] + f.bbox[3]) / 2));
     return b.ground.get(f);
   };
-  return buildingAtRay([...b.drawn].flatMap(key => buildingTiles.get(key)), { lng: eye.lng, lat: eye.lat, alt }, dir,
-    reach, CFG.BUILDING_FLOOR_M * view3dExaggeration, ground);
+  const rise = f => buildingRise(f.properties, CFG.BUILDING_FLOOR_M).map(m => m * view3dExaggeration);
+  return buildingAtRay(features, { lng: eye.lng, lat: eye.lat, alt }, dir, reach, rise, ground);
 }
 
-/* A line in the bar: why there are no buildings yet, or no more of them */
+/* A line in the bar: why there are no buildings yet, or no more of them. Only for
+   the Cadastre, which was chosen: the tiles come with nobody asking, and «get closer»
+   would always be there for who looks at an airspace from far away         */
 function view3dBuildingsStatus() {
   const b = view3d.buildings, left = view3dBuildingsPending(b).length;
-  view3dUi.buildings.textContent = !buildingSource ? ""
-    : !b.want.length ? tr("Edificios: hay que acercarse más")
+  view3dUi.buildings.textContent = !b.source || b.source.tiles ? ""
+    : view3d.gl.getZoom() < b.source.minZoom ? tr("Edificios: hay que acercarse más")
     : left ? trn(left, "Edificios: falta {n} zona…", "Edificios: faltan {n} zonas…")
     : b.want.every(key => buildingTiles.has(key) && !buildingTiles.get(key).length) ? tr("Edificios: el Catastro no tiene datos aquí")
     : "";

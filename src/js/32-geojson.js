@@ -1143,8 +1143,8 @@ async function dbLoadElevSources() {
 }
 
 /* Source of the buildings of the 3D view: an id of BUILDING_SOURCES
-   (80-view3d-buildings.js) or null, which is also the default. A source that
-   is no longer in the catalogue reads as none.                          */
+   (80-view3d-buildings.js), or null when «Ninguna» was chosen. Nothing saved, or a
+   source that is no longer in the catalogue, reads as the default.      */
 const BUILDING_SOURCE_KEY = "buildingSource";
 const BUILDING_SOURCE_SCHEMA = 1;
 async function dbSaveBuildingSource(id) {
@@ -1162,7 +1162,8 @@ async function dbLoadBuildingSource() {
     const rq = db.transaction(DB_TREE, "readonly").objectStore(DB_TREE).get(BUILDING_SOURCE_KEY);
     rq.onsuccess = () => {
       const r = rq.result;
-      resolve(r && r.v === BUILDING_SOURCE_SCHEMA && buildingSourceById(r.id) ? r.id : null);
+      const good = r && r.v === BUILDING_SOURCE_SCHEMA && (r.id === null || buildingSourceById(r.id));
+      resolve(good ? r.id : BUILDING_SOURCE_DEFAULT);
     };
     rq.onerror = () => reject(rq.error);
   });

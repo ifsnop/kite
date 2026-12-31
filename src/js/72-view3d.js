@@ -551,7 +551,7 @@ function enterView3d(maplibre, deckgl) {
     view3dHideTip();
   });
   gl.on("error", e => view3dTileError(e));
-  gl.on("idle", () => { view3d.buildings.ground.clear(); view3dDrawOverlay(); });
+  gl.on("idle", () => { view3dBuildingsDrawn(); view3dDrawOverlay(); });
   gl.on("moveend", view3dBuildingsLoad);
   gl.on("mousemove", e => view3dHover(e));
   gl.on("mouseout", view3dHideTip);
@@ -569,6 +569,7 @@ function enterView3d(maplibre, deckgl) {
 
 function view3dTileError(e) {
   view3d.gl.triggerRepaint(); /* a failed tile repaints nothing by itself: "idle" must still come */
+  if (e.sourceId === "buildings") view3dBuildingsTileError();
   const i = /^base(\d+)$/.exec(e.sourceId || "");
   if (!i || view3d.failed.has(e.sourceId)) return;
   view3d.failed.add(e.sourceId);

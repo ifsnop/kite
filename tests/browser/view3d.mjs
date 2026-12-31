@@ -54,7 +54,7 @@ await ctx.route(/elevation-tiles-prod/, route => route.fulfill({ status: 200, co
   headers: { "Access-Control-Allow-Origin": "*" }, body: tile }));
 
 /* The terrain of these tests is the flat AWS tile; the IGN has its own block below */
-await page.evaluate(() => { elevSources.mdt = null; });
+await page.evaluate(() => { elevSources.mdt = null; buildingSource = null; }); /* the buildings have a suite of their own */
 await page.evaluate(async k => { await handleDroppedFiles([new File([k], "vuelo.kml")]); }, KML);
 await page.evaluate(() => map.setView([40.40, -3.72], 13, { animate: false }));
 const view2d = () => page.evaluate(() => ({ c: map.getCenter(), z: map.getZoom(), b: map.getBearing() }));

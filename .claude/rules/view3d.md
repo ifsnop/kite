@@ -165,11 +165,31 @@ with the rotation code), three.js/iTowns by hand.
 
 ### Buildings (`80-view3d-buildings.js`)
 Asked for by the user (2026-12-31), pointing at the INSPIRE ATOM of the Cadastre, with
-a new setting in «Fuentes de datos» and a test in Madrid.
-- **Source**: `BUILDING_SOURCES`, today only the Cadastre's INSPIRE **WFS**
-  (`wfsBU.aspx`, `bu:BuildingPart`, EPSG:4326, box «lat,lon»). The ATOM files the user
-  gave are of no use to a page: no CORS header, and Madrid's ZIP weighs 117 MB. **Off by
-  default** (`buildingSource` null): heavy traffic to a server that is not ours.
+a new setting in «Fuentes de datos» and a test in Madrid; the same day the user asked for
+OpenStreetMap as a second source, **on by default** (`BUILDING_SOURCE_DEFAULT`).
+`buildingSource` null is «Ninguna», chosen and saved: it is not the default.
+
+**OpenStreetMap** (`tiles: true`): the vector tiles of OpenFreeMap (`tiles.openfreemap.org`,
+OpenMapTiles schema, layer `building`), which MapLibre asks for and draws by itself.
+- **Not Overpass**: a community service with quotas is no place to send every user by
+  default. OpenFreeMap has no key and no quota and allows this use; its credit is required.
+- **Height** (`render_height`): the one tagged, or floors × 3.66, or **5 when there is
+  neither**. 5 is therefore read as «no height» and the label says so. `hide_3d` marks the
+  outline of a building whose parts come apart: filtered out.
+- Measured: central Madrid, 2-4 s and 3 MB (10 tiles); Manhattan, the same.
+- **A tile joins all the buildings of one height in ONE feature**: `buildingsOfFeature`
+  takes them apart, because each one stands on its own ground. Six tiles of Madrid are
+  29,000 buildings: they are read one tile per task after `idle` and kept while in sight
+  (`read`); all at once, in the first move of the mouse, was a pause.
+- **The bar says nothing about them**: they come with nobody asking, and «get closer» was
+  always there for who looks at an airspace from far away. Only the Cadastre reports.
+- `minzoom: 13` on the source (tiles of the horizon have no buildings and weigh the same)
+  and our own `attribution`, which wins over the HTML of the server's index.
+
+**The Cadastre**:
+- **Source**: its INSPIRE **WFS** (`wfsBU.aspx`, `bu:BuildingPart`, EPSG:4326, box
+  «lat,lon»). The ATOM files the user gave are of no use to a page: no CORS header, and
+  Madrid's ZIP weighs 117 MB.
 - **There is no height, only floors** (`numberOfFloorsAboveGround`; `heightBelowGround`
   exists and is always 3 m per floor, hence the default of `CFG.BUILDING_FLOOR_M`).
   Everything that shows a height says «≈».
@@ -180,6 +200,8 @@ a new setting in «Fuentes de datos» and a test in Madrid.
 - **A part belongs to the block with the centre of its box** (`buildingHome`): the
   service gives it to every block it touches.
 - **«No records» comes as an OGC exception with HTTP 200**: an empty block, cached.
+
+**Both**:
 - **MapLibre draws them** (`fill-extrusion`, inserted before deck.gl's layers, which
   write no depth): it stands each part on the terrain by itself.
 - **Trap: `promoteId` + `updateData` loses features in silence** (MapLibre 5.24.1):
@@ -223,6 +245,7 @@ a new setting in «Fuentes de datos» and a test in Madrid.
 ### Tests
 `tests/view3d.js` (pure part), `tests/browser/view3d.mjs` (SwiftShader); buildings:
 `tests/view3dbuildings.js` and `tests/browser/view3d-buildings.mjs`. The
-manual figures are `vista-3d.png`, `vista-3d-estrellas.png` and
-`vista-3d-edificios.png` (`tools/capturas.mjs`, real terrain; the last one, the real Cadastre). What is
+manual figures are `vista-3d.png`, `vista-3d-estrellas.png`,
+`vista-3d-edificios.png` and `vista-3d-edificios-catastro.png` (`tools/capturas.mjs`, real terrain and
+the real services). Every OTHER 3D test pins `buildingSource = null`, or it would go out to the network. What is
 left out is in `docs/pendientes-y-propuestas-kite-local.md`, 1.17.

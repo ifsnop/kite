@@ -1,13 +1,15 @@
-/* Buildings of the 3D view (80-view3d-buildings.js) in the page, with a Cadastre
-   served from here: the real answer of tests/fixtures (the Puerta del Sol) for its
-   block, the same buildings moved to the others, and terrain at 650 m, as in Madrid.
+/* Buildings of the 3D view (80-view3d-buildings.js) in the page, with the tiles of
+   OpenStreetMap and the Cadastre served from here: real answers of tests/fixtures (the
+   Puerta del Sol) for their place, the same buildings of the Cadastre moved to its
+   other blocks, and terrain at 650 m, as in Madrid.
 
-   Checks: nothing is asked until a source is chosen in Propiedades; the nearest
+   Checks: OpenStreetMap with nothing touched, its pointer, its credit and its failure;
+   the Cadastre, chosen in Propiedades, is not asked before; the nearest
    blocks first and three at a time; every building that arrives is drawn (joined
    updates once lost whole blocks); the pointer says the building that is SEEN,
    over the terrain; the height per floor and the exaggeration; Cancel; a block that
    fails is told once and asked again later; leaving cancels what is on its way;
-   too far, nothing is asked; no data here; the choice survives a reload.
+   too far, nothing is asked; no data here; the choice, «Ninguna» included, survives a reload.
    The pure part is in tests/view3dbuildings.js.                              */
 import fs from "node:fs";
 import path from "node:path";
@@ -42,6 +44,20 @@ function answer(url) {
     .replace(/(<gml:posList[^>]*>)([^<]*)/g, (m, open, list) => open + list.trim().split(/\s+/)
       .map((n, i) => (Number(n) + (i % 2 ? dLon : dLat)).toFixed(6)).join(" "));
 }
+/* The tiles of OpenFreeMap: a real one of Madrid, only its buildings around the
+   Puerta del Sol; the others, empty                                        */
+const planet = fs.readFileSync(path.join(FIX, "openfreemap-planet.json"), "utf8")
+  .replace('"attribution": "', '"attribution": "<img src=x onerror=alert(1)>');
+const sol = fs.readFileSync(path.join(FIX, "openfreemap-madrid.pbf"));
+const tiles = [];
+let tilesFail = false;
+await ctx.route(/tiles\.openfreemap\.org/, r => {
+  const url = r.request().url();
+  tiles.push(url);
+  if (url.endsWith("/planet")) return r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: planet });
+  if (tilesFail) return r.fulfill({ status: 500, headers: cors, body: "" });
+  return r.fulfill({ status: 200, contentType: "application/x-protobuf", headers: cors, body: url.endsWith("/14/8023/6177.pbf") ? sol : Buffer.alloc(0) });
+});
 const asked = [];
 let now = 0, most = 0, mode = "ok"; /* ok | none | fail | hang */
 await ctx.route(/wfsBU\.aspx/, async route => {
@@ -71,16 +87,69 @@ const choose = async (value, button) => {
 };
 const messages = () => page.evaluate(() => msgLog.filter(m => /Edificios de la vista 3D/.test(m.text)).length);
 
-/* ---------- Off until it is asked for ---------- */
+/* From straight above, what the pointer says and what is painted must agree everywhere */
+const agreement = () => page.evaluate(() => {
+  const gl = view3d.gl, w = gl.getContainer().clientWidth, h = gl.getContainer().clientHeight, out = { building: 0, ground: 0, wrong: 0 };
+  view3d.gl.setPaintProperty("buildings", "fill-extrusion-color", "#ff0000");
+  view3d.gl.setLight({ intensity: 0 });
+  return new Promise(resolve => gl.once("idle", () => {
+    gl.once("render", () => {
+      const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+      const c2 = cv.getContext("2d"); c2.drawImage(gl.getCanvas(), 0, 0, w, h);
+      const px = c2.getImageData(0, 0, w, h).data;
+      const red = (x, y) => px[(y * w + x) * 4] > 60 && px[(y * w + x) * 4 + 1] < 40;
+      for (let y = 90; y < h - 40; y += 23) {
+        for (let x = 40; x < w - 60; x += 23) {
+          const here = red(x, y);
+          /* not on an outline: a pixel either way is not a fault */
+          if ([[-4, 0], [4, 0], [0, -4], [0, 4]].some(([a, b]) => red(x + a, y + b) !== here)) continue;
+          out[here ? "building" : "ground"]++;
+          if (!!view3dBuildingAt(x, y) !== here) out.wrong++;
+        }
+      }
+      resolve(out);
+    });
+    gl.triggerRepaint();
+  }));
+});
+const credit = re => page.waitForFunction(r => new RegExp(r).test(document.querySelector("#map3d .maplibregl-ctrl-attrib").textContent), re.source);
+const kind = () => page.evaluate(() => view3d.gl.getSource("buildings")?.type);
+
+/* ---------- OpenStreetMap, with nothing touched ---------- */
 await page.evaluate(p => { elevSources.mdt = null; map.setView(p, 18, { animate: false }); }, SOL);
 await enter();
-ok(asked.length === 0 && await status() === "", "no source chosen: the Cadastre is not asked anything: " + asked.length);
-ok(await page.evaluate(() => !view3d.gl.getLayer("buildings") && !/Catastro/.test(document.querySelector("#map3d .maplibregl-ctrl-attrib").textContent)), "nor credited");
+await page.waitForFunction(() => view3d.buildings.read.has("14/8023/6177"));
+ok(tiles.length > 0 && asked.length === 0 && await status() === "", "OpenStreetMap is the one by default, and the Cadastre is not asked: " + tiles.length + ", " + asked.length);
+ok(tiles.every(u => /\/planet$|\/1[34]\/\d+\/\d+\.pbf$/.test(u)), "no tiles of the horizon, which bring no buildings: " + tiles);
+await credit(/OpenFreeMap.*OpenMapTiles.*OpenStreetMap/);
+ok(await page.evaluate(() => !/<script|onerror/.test(document.querySelector("#map3d .maplibregl-ctrl-attrib").innerHTML)), "the credit is ours, not the HTML of the server");
+await page.evaluate(() => view3d.gl.jumpTo({ pitch: 0, bearing: 0 }));
+await page.waitForFunction(() => view3d.gl.loaded() && Math.abs(view3d.gl.queryTerrainElevation(view3d.gl.getCenter()) - 650) < 2);
+const osmAgree = await agreement();
+ok(osmAgree.building > 20 && osmAgree.ground > 20 && osmAgree.wrong === 0, "the pointer and the drawing agree over the tiles: " + JSON.stringify(osmAgree));
+const names = await page.evaluate(() => {
+  const box = view3d.gl.getContainer(), said = new Set();
+  for (let y = 90; y < box.clientHeight; y += 15) for (let x = 20; x < box.clientWidth; x += 15) {
+    const f = view3dBuildingAt(x, y);
+    if (f) said.add(buildingName(f.properties, CFG.BUILDING_FLOOR_M));
+  }
+  return [...said];
+});
+ok(names.some(n => /^Edificio \(≈ \d+ m\)$/.test(n)) && names.includes("Edificio sin altura en OpenStreetMap (se dibuja a 5 m)"), "with a height, and without: " + names);
+const osmPaint = await page.evaluate(() => { const p = n => view3d.gl.getPaintProperty("buildings", "fill-extrusion-" + n); return JSON.stringify([p("base"), p("height")]); });
+await page.selectOption("#map3d-exaggeration", "2");
+ok(await page.evaluate(() => { const p = n => view3d.gl.getPaintProperty("buildings", "fill-extrusion-" + n); return JSON.stringify([p("base"), p("height")]); }) === osmPaint.replace(/,1\]/g, ",2]"), "exaggerated like the terrain, base and roof: " + osmPaint);
+await page.selectOption("#map3d-exaggeration", "1");
+await page.evaluate(() => view3d.gl.jumpTo({ zoom: 13 }));
+ok(await status() === "" && await page.evaluate(() => view3dBuildingAt(300, 300)) === null, "from far away there are none, and the bar does not go on about it: " + await status());
 
+/* ---------- The Cadastre instead ---------- */
+await page.evaluate(p => view3d.gl.jumpTo({ center: p, zoom: 17, pitch: 60 }), SOL);
 const said = await choose("catastro", "#props-accept");
 ok(/ovc\.catastro\.meh\.es/.test(said), "Propiedades says who is asked: " + said);
 await settled();
-await page.waitForFunction(() => /Dirección General del Catastro/.test(document.querySelector("#map3d .maplibregl-ctrl-attrib").textContent));
+await credit(/Dirección General del Catastro/);
+ok(await kind() === "geojson" && await page.evaluate(() => !/OpenFreeMap/.test(document.querySelector("#map3d .maplibregl-ctrl-attrib").textContent)), "one source in place of the other, credit included");
 const got = await page.evaluate(() => ({ want: view3d.buildings.want, cached: [...buildingTiles].map(([k, f]) => [k, f.length]) }));
 ok(got.want[0] === "64187/49422" && asked[0].includes("bbox=40.415587,-3.705139,"), "the block in the centre, first: " + asked[0]);
 ok(asked.length === got.want.length && got.want.length > 3, "each block once: " + asked.length + " of " + got.want.length);
@@ -105,31 +174,7 @@ const target = await page.evaluate(() => {
 });
 await page.waitForFunction(() => view3d.gl.loaded() && Math.abs(view3d.gl.queryTerrainElevation(view3d.gl.getCenter()) - 650) < 2);
 const mid = await page.evaluate(() => { const r = document.getElementById("map3d").getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
-/* From straight above, what the pointer says and what is painted must agree everywhere */
-const agree = await page.evaluate(() => {
-  const gl = view3d.gl, w = gl.getContainer().clientWidth, h = gl.getContainer().clientHeight, out = { building: 0, ground: 0, wrong: 0 };
-  view3d.gl.setPaintProperty("buildings", "fill-extrusion-color", "#ff0000");
-  view3d.gl.setLight({ intensity: 0 });
-  return new Promise(resolve => gl.once("idle", () => {
-    gl.once("render", () => {
-      const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-      const c2 = cv.getContext("2d"); c2.drawImage(gl.getCanvas(), 0, 0, w, h);
-      const px = c2.getImageData(0, 0, w, h).data;
-      const red = (x, y) => px[(y * w + x) * 4] > 60 && px[(y * w + x) * 4 + 1] < 40;
-      for (let y = 90; y < h - 40; y += 23) {
-        for (let x = 40; x < w - 60; x += 23) {
-          const here = red(x, y);
-          /* not on an outline: a pixel either way is not a fault */
-          if ([[-4, 0], [4, 0], [0, -4], [0, 4]].some(([a, b]) => red(x + a, y + b) !== here)) continue;
-          out[here ? "building" : "ground"]++;
-          if (!!view3dBuildingAt(x, y) !== here) out.wrong++;
-        }
-      }
-      resolve(out);
-    });
-    gl.triggerRepaint();
-  }));
-});
+const agree = await agreement();
 ok(agree.building > 20 && agree.ground > 20 && agree.wrong === 0, "the pointer and the drawing agree, from above: " + JSON.stringify(agree));
 await page.evaluate(() => view3d.gl.jumpTo({ pitch: 60 }));
 await page.waitForFunction(() => view3d.gl.loaded());
@@ -204,18 +249,35 @@ const csp = await page.evaluate(() => window.__csp);
 ok(csp.every(v => v === "script-src ← wasm-eval"), "no CSP violation but deck.gl's wasm probe (see view3d.mjs): " + csp);
 
 /* ---------- Kept ---------- */
+const reload = async () => { await page.reload(); await waitAppReady(page); await page.evaluate(() => { elevSources.mdt = null; }); };
 await page.waitForFunction(async () => await dbLoadBuildingSource() === "catastro");
-await page.reload();
-await waitAppReady(page);
+await reload();
 await page.waitForFunction(() => buildingSource === "catastro");
+
+/* ---------- Back to the tiles, that now fail; and none ---------- */
+tilesFail = true;
+await page.evaluate(() => map.setView([40.45, -3.60], 17, { animate: false }));
+await enter();
+ok(await choose("osm", "#props-accept") === "https://tiles.openfreemap.org/planet" && await kind() === "vector", "back to OpenStreetMap");
+await page.waitForFunction(() => msgLog.some(m => /Edificios de la vista 3D/.test(m.text)));
+await page.waitForFunction(() => view3d.gl.loaded());
+ok(await messages() === 1, "several tiles fail and it is told once: " + await messages());
+before = tiles.length;
+await choose("", "#props-accept");
+ok(await page.evaluate(() => !view3d.gl.getLayer("buildings") && !view3d.gl.getSource("buildings") && !/OpenFreeMap/.test(document.querySelector("#map3d .maplibregl-ctrl-attrib").textContent)) && await status() === "", "«Ninguna»: no buildings and no credit");
+await page.waitForFunction(async () => await dbLoadBuildingSource() === null);
+await reload();
+await enter();
+ok(await page.evaluate(() => buildingSource) === null && tiles.length === before, "none is kept as none, not as the default, and nothing is asked");
+await page.click("#map3d-back");
 await page.evaluate(() => openDb().then(db => new Promise(res => {
   const tx = db.transaction(DB_TREE, "readwrite");
   tx.objectStore(DB_TREE).put({ v: 1, id: "javascript:alert(1)" }, BUILDING_SOURCE_KEY);
   tx.oncomplete = res;
 })));
-ok(await page.evaluate(() => dbLoadBuildingSource()) === null, "a saved source that is not in the catalogue is none");
+ok(await page.evaluate(() => dbLoadBuildingSource()) === "osm", "a saved source that is not in the catalogue is the default one");
 
-ok(errors.filter(e => !/400/.test(e)).length === 0, "no errors: " + errors.join(" | "));
+ok(errors.filter(e => !/400|500/.test(e)).length === 0, "no errors: " + errors.join(" | "));
 await browser.close();
 srv.close();
 done();

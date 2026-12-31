@@ -15,7 +15,8 @@ const src = between("/* Nombre sin prefijo", "/* KML usa color") + "\n" + fn("te
   + between("/* ===== Parcela catastral", "/* ---------- Red y árbol") + "\n"
   + between("/* buildings:pure begin */", "/* buildings:pure end */")
   + "\nreturn { decodeXmlBytes, parseCadastreXml, BUILDINGS_MAX_TILES, BUILDINGS_MAX_VERTICES, buildingTileKey, buildingTileBox,"
-  + " buildingTilesFor, buildingsUrl, parseBuildings, buildingAtRay, buildingName, buildingSourceById };";
+  + " buildingTilesFor, buildingsUrl, parseBuildings, buildingAtRay, buildingName, buildingSourceById,"
+  + " buildingsOfFeature, buildingRise, BUILDING_SOURCE_DEFAULT };";
 const v = new Function("DOMParser", src)(DOMParser);
 
 let failed = 0;
@@ -90,7 +91,7 @@ const unit = d => d.map(c => c / Math.hypot(...d));
    and the ray ends in it, as in the view                                    */
 const hit = (list, dir, { alt = 750, reach = 0, ground = () => 650 } = {}) => {
   const d = unit(dir), end = reach || (d[2] < 0 ? (alt - 650) / -d[2] : 1e4);
-  const f = v.buildingAtRay(list, { lng: 0, lat: 0, alt }, d, end, 3, ground);
+  const f = v.buildingAtRay(list, { lng: 0, lat: 0, alt }, d, end, f => v.buildingRise(f.properties, 3), ground);
   return f && f.id;
 };
 const low = SQUARE("low", -10, 50, 20, 2), tall = SQUARE("tall", -10, 100, 20, 20);
@@ -109,6 +110,29 @@ ok(hit([low, tall], [0, 1, -0.8], { ground: () => 0 }) === null, "with the groun
 
 same(v.buildingName({ id: "0444101VK4704C_part4", floors: 5 }, 3), "Edificio de 5 plantas (≈ 15 m) · 0444101VK4704C", "floors, and the height as the estimate it is");
 same(v.buildingName({ id: "0444101VK4704C_part2", floors: 1 }, 3.5), "Edificio de 1 planta (≈ 4 m) · 0444101VK4704C", "one floor, with another height per floor");
+
+/* ---------- 5. The tiles of OpenStreetMap ---------- */
+const osm = v.buildingSourceById(v.BUILDING_SOURCE_DEFAULT);
+ok(osm && osm.id === "osm" && osm.tiles && /^https:\/\/tiles\.openfreemap\.org\//.test(osm.base) && /openstreetmap\.org\/copyright/.test(osm.attrib), "OpenStreetMap by default, with its credit");
+const plot = (x, y) => SQUARE("", x, y, 10, 1).geometry.coordinates;
+const joined = { properties: { render_height: 12 }, geometry: { type: "MultiPolygon", coordinates: [plot(0, 40), plot(0, 90)] } };
+const alone = v.buildingsOfFeature(joined);
+ok(alone.length === 2 && alone[0].bbox[3] < alone[1].bbox[1], "a tile joins the buildings of one height: each one apart, with its box");
+ok(v.buildingsOfFeature({ properties: {}, geometry: { type: "Polygon", coordinates: plot(0, 0) } }).length === 1
+  && v.buildingsOfFeature({ properties: {}, geometry: { type: "Point", coordinates: [0, 0] } }).length === 0, "one alone, and what is not a building");
+/* The second one stands on a hill 100 m higher: with the ground of the pair it would be missed */
+const slope = f => (f.bbox[1] > 60 * M ? 750 : 650);
+ok(v.buildingAtRay(alone, { lng: 5 * M, lat: 0, alt: 760 }, unit([0, 90, -5]), 1e4, f => v.buildingRise(f.properties, 3), slope) === alone[1], "each on its own ground");
+same(v.buildingRise({ render_height: 30, render_min_height: 12 }, 3), [12, 30], "from its base to its roof");
+same([v.buildingRise({}, 3), v.buildingRise({ render_height: "x" }, 3), v.buildingRise({ floors: 4 }, 3)], [[0, 0], [0, 0], [0, 12]], "nothing known, nonsense, and floors");
+const bridge = { ...SQUARE("bridge", -10, 100, 20, 0), properties: { id: "bridge", render_height: 30, render_min_height: 20 } };
+ok(hit([bridge], [0, 1, 0], { alt: 655, reach: 1e4 }) === null, "a bridge: the pointer goes under it");
+ok(hit([bridge], [0, 1, 0], { alt: 675, reach: 1e4 }) === "bridge", "…meets its side");
+ok(hit([bridge], [0, 110, 18], { alt: 652, reach: 1e4 }) === "bridge", "…and its underside, looking up");
+ok(hit([bridge, tall], [0, 1, 0], { alt: 655, reach: 1e4 }) === "tall", "what is behind is seen through the gap");
+same(v.buildingName({ render_height: 19 }, 3), "Edificio (≈ 19 m)", "its height");
+same(v.buildingName({ render_height: 5 }, 3), "Edificio sin altura en OpenStreetMap (se dibuja a 5 m)", "5 m is what a tile says when nobody has written the height");
+same(v.buildingName({ render_height: "<b>" }, 3), "Edificio (≈ 0 m)", "nonsense from the network is not repeated");
 
 if (failed) { console.error(`${failed} failed`); process.exit(1); }
 console.log("VIEW 3D BUILDINGS TESTS OK");

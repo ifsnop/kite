@@ -1402,12 +1402,12 @@ scenario("vista-3d-estrellas.png", "7.19", async out => {
   await ctx.close();
 });
 
-/* ===== 7.19 3D view: the buildings of the Cadastre ===== */
-/* The REAL service, around the Puerta del Sol (some 40 s of downloads), and the
-   terrain of AWS, like the other two figures                                */
-scenario("vista-3d-edificios.png", "7.19", async out => {
+/* ===== 7.19 3D view: the buildings, from each source ===== */
+/* The REAL services, around the Puerta del Sol (some 40 s of downloads from the
+   Cadastre), the same view with both, and the terrain of AWS                */
+async function buildingsShot(out, source, ready, pick) {
   const { ctx, page } = await openApp({ route: page => page.route(/elevation-tiles-prod/, tileRoute) });
-  await page.evaluate(() => { elevSources.mdt = null; buildingSource = "catastro"; });
+  await page.evaluate(id => { elevSources.mdt = null; buildingSource = id; }, source);
   await view(page, [40.4172, -3.7035], 17);
   await settle(page);
   await page.click("#view3d-toggle");
@@ -1416,27 +1416,42 @@ scenario("vista-3d-edificios.png", "7.19", async out => {
     view3dSkyClock = () => new Date("2026-06-21T11:00:00Z");
     view3d.gl.jumpTo({ pitch: 66, zoom: 16.6, bearing: 25 });
   });
-  await page.waitForFunction(() => { const b = view3d.buildings; return b.want.length && b.want.every(k => buildingTiles.has(k)); }, null, { timeout: 180000 });
+  await page.waitForFunction(ready, null, { timeout: 180000 });
   await settle3d(page);
-  /* The pointer on the Casa de Correos, the building of the clock */
-  const at = await page.evaluate(() => {
-    const box = view3d.gl.getContainer(), r = box.getBoundingClientRect();
-    for (let y = 60; y < box.clientHeight; y += 8) {
-      for (let x = 20; x < box.clientWidth; x += 8) {
-        const f = view3dBuildingAt(x, y);
-        if (f && f.id.startsWith("0444101VK4704C") && f.properties.floors > 3) return [r.left + x + 60, r.top + y + 16];
-      }
-    }
-    return null;
-  });
-  if (!at) throw new Error("the Casa de Correos is not in sight");
+  /* The pointer on the Casa de Correos, the building of the clock, or next to it */
+  await page.waitForFunction(pick, null, { polling: 1000 });
+  const at = await page.evaluate(pick);
   await page.mouse.move(at[0] - 2, at[1]);
   await page.mouse.move(at[0], at[1]);
   await page.waitForFunction(() => !document.getElementById("map3d-tip").hidden);
   await stamps(page);
   await fullShot(page, out);
   await ctx.close();
-});
+}
+scenario("vista-3d-edificios.png", "7.19", out => buildingsShot(out, "osm",
+  () => view3d.gl.isSourceLoaded("buildings") && view3d.buildings.read.size > 0,
+  () => {
+    const r = view3d.gl.getContainer().getBoundingClientRect(), lon = -3.7038, lat = 40.4165;
+    const on = view3d.gl.project([lon, lat]); /* around it only: the whole screen would be thousands of rays */
+    let best = null;
+    for (let y = on.y - 48; y <= on.y + 24; y += 12) for (let x = on.x - 48; x <= on.x + 48; x += 12) {
+      const f = view3dBuildingAt(x, y), b = f && f.bbox;
+      if (!b || f.properties.render_height <= 5) continue;
+      const off = Math.hypot((b[0] + b[2]) / 2 - lon, (b[1] + b[3]) / 2 - lat);
+      if (!best || off < best.off) best = { off, at: [r.left + x, r.top + y] };
+    }
+    return best && best.at;
+  }));
+scenario("vista-3d-edificios-catastro.png", "7.19", out => buildingsShot(out, "catastro",
+  () => { const b = view3d.buildings; return b.want.length && b.want.every(k => buildingTiles.has(k)); },
+  () => {
+    const box = view3d.gl.getContainer(), r = box.getBoundingClientRect();
+    for (let y = 60; y < box.clientHeight; y += 8) for (let x = 20; x < box.clientWidth; x += 8) {
+      const f = view3dBuildingAt(x, y);
+      if (f && f.id.startsWith("0444101VK4704C") && f.properties.floors > 3) return [r.left + x + 60, r.top + y + 16];
+    }
+    return null;
+  }));
 
 /* ===== 7.20 Radar coverage (PREDICT .scr) ===== */
 /* The real file of the reference case (Sesolles); the properties dialog and the two panels over its coverage at FL125 */

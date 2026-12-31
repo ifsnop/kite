@@ -66,7 +66,7 @@ const TUNABLES = [
   { id: "PATH_HIT_PX", tab: "map", label: N_("Tolerancia al pulsar una línea"), unit: "px", def: 10, min: 1, max: 100 },
 
   /* 3 m is what the Cadastre itself counts for a floor under the ground */
-  { id: "BUILDING_FLOOR_M", tab: "map", label: N_("Altura de una planta en los edificios de la vista 3D"), unit: "m", int: false, def: 3, min: 2, max: 6, step: 0.1 },
+  { id: "BUILDING_FLOOR_M", tab: "map", label: N_("Altura de una planta en los edificios del Catastro (vista 3D)"), unit: "m", int: false, def: 3, min: 2, max: 6, step: 0.1 },
 
   /* ---- Files ---- */
   { id: "KMZ_MAX_ENTRIES", tab: "files", label: N_("Archivos dentro de un KMZ o zip"), def: 2000, min: 10, max: 100000 },
