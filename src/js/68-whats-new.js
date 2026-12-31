@@ -27,6 +27,7 @@ const WHATS_NEW = [
     N_("Cualquier línea o ruta puede tener horas: con «Poner horas…» dices cuándo sale y a qué velocidad va, o cuándo llega, y ya se puede recorrer en el tiempo."),
     N_("Al señalar una estrella en la vista 3D, un asterisco junto al nombre de la constelación indica que la estrella no forma parte de su dibujo."),
     N_("La vista 3D levanta los edificios al acercarte: los de OpenStreetMap o, en España, los del Catastro, que tiene más detalle (se elige en Propiedades → Fuentes de datos)."),
+    N_("Si quieres ver la altura de un edificio de la vista 3D al pasar el ratón, marca «Mostrar datos de la capa de edificios» en Propiedades → Fuentes de datos."),
     N_("En la vista 3D, un clic selecciona una capa y la resalta, y el botón derecho abre sus atributos y propiedades."),
     N_("Los mapas base se pueden cambiar sin salir de la vista 3D.")
   ] },

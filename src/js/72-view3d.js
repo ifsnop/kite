@@ -774,11 +774,12 @@ function view3dHover(e) {
     /* A building hides the ground behind it: it is asked before what is draped */
     const building = picked?.object ? null : view3dBuildingAt(x, y);
     const layer = picked?.object?.name ?? (building ? undefined : view3dDrapedAt(x, y)[0]?.properties.name);
-    const name = layer ?? (building ? buildingName(building.properties, CFG.BUILDING_FLOOR_M) : undefined);
+    const name = layer ?? (building && buildingInfo ? buildingName(building.properties, CFG.BUILDING_FLOOR_M) : undefined);
     gl.getCanvas().style.cursor = layer === undefined ? "" : "pointer"; /* a click selects it */
     const tip = view3dUi.tip;
-    /* Nothing of the data under the pointer: maybe a star of the sky (two lines) */
-    const star = name ? (view3dSkyClearHover(), null) : view3dSkyStarAt(x, y);
+    /* Nothing of the data under the pointer: maybe a star of the sky (two lines). Not
+       through a building, which says nothing unless its data were asked for   */
+    const star = name || building ? (view3dSkyClearHover(), null) : view3dSkyStarAt(x, y);
     const text = name ?? star;
     tip.hidden = !text;
     tip.classList.toggle("star", !!star);

@@ -1969,6 +1969,8 @@
      ocupa TODA la fila.                                                  */
   #props-tab-sources .dlg-row { flex-direction: column; align-items: stretch; gap: 4px; }
   #props-tab-sources .dlg-row > select { max-width: none; width: 100%; }
+  /* A checkbox stays beside its text */
+  #props-tab-sources .dlg-row:has(> input[type="checkbox"]) { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 8px; }
   /* The itineraries' block of «Fuentes de datos»: a heading of its own under
      the elevation sources, and the key field as wide as the selectors. */
   .props-src-head { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; }

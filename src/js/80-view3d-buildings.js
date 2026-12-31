@@ -208,6 +208,7 @@ function buildingName({ id, floors, render_height: height }, floorM) {
 /* buildings:pure end */
 
 let buildingSource = BUILDING_SOURCE_DEFAULT; /* an id of BUILDING_SOURCES, or null: none */
+let buildingInfo = false; /* the pointer says the data of a building (Propiedades) */
 const buildingTiles = new Map(); /* block → its features, for the session; the last used, at the end */
 
 /* `view3d.buildings`: what lives as long as the view is open. `ground` is the

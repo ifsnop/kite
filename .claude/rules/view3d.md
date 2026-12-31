@@ -209,6 +209,10 @@ Asked for by the user (2026-12-31), pointing at the INSPIRE ATOM of the Cadastre
 a new setting in «Fuentes de datos» and a test in Madrid; the same day the user asked for
 OpenStreetMap as a second source, **on by default** (`BUILDING_SOURCE_DEFAULT`).
 `buildingSource` null is «Ninguna», chosen and saved: it is not the default.
+**The pointer says nothing of a building** unless «Mostrar datos de la capa de edificios»
+(`buildingInfo`, off by default) is ticked in Propiedades (asked for by the user, 2026-12-31:
+neither its size nor its cadastral reference). The hit test is still done: it hides what is
+draped behind it, and no star is named through it.
 
 **OpenStreetMap** (`tiles: true`): the vector tiles of OpenFreeMap (`tiles.openfreemap.org`,
 OpenMapTiles schema, layer `building`), which MapLibre asks for and draws by itself.

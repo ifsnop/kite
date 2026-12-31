@@ -1169,6 +1169,27 @@ async function dbLoadBuildingSource() {
   });
 }
 
+/* Whether the pointer says the data of a building of the 3D view: nothing saved = no */
+const BUILDING_INFO_KEY = "buildingInfo";
+const BUILDING_INFO_SCHEMA = 1;
+async function dbSaveBuildingInfo(on) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_TREE, "readwrite");
+    tx.objectStore(DB_TREE).put({ v: BUILDING_INFO_SCHEMA, on }, BUILDING_INFO_KEY);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function dbLoadBuildingInfo() {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const rq = db.transaction(DB_TREE, "readonly").objectStore(DB_TREE).get(BUILDING_INFO_KEY);
+    rq.onsuccess = () => resolve(!!rq.result && rq.result.v === BUILDING_INFO_SCHEMA && rq.result.on === true);
+    rq.onerror = () => reject(rq.error);
+  });
+}
+
 /* Unidad de medida y formato de latitud/longitud: mismo patrón que
    VERTMAX_KEY/VERTMAX_SCHEMA, ajustes GLOBALES (panel de Propiedades,
    43-points-editor.js) que antes vivían solo en memoria, sin persistir

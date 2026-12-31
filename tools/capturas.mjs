@@ -1440,7 +1440,7 @@ scenario("vista-3d-estrellas.png", "7.19", async out => {
    Cadastre), the same view with both, and the terrain of AWS                */
 async function buildingsShot(out, source, ready, pick) {
   const { ctx, page } = await openApp({ route: page => page.route(/elevation-tiles-prod/, tileRoute) });
-  await page.evaluate(id => { elevSources.mdt = null; buildingSource = id; }, source);
+  await page.evaluate(id => { elevSources.mdt = null; buildingSource = id; buildingInfo = true; }, source);
   await view(page, [40.4172, -3.7035], 17);
   await settle(page);
   await page.click("#view3d-toggle");
