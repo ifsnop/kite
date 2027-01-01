@@ -177,7 +177,7 @@ const cl = new Function(between("/* clouds:pure begin */", "/* clouds:pure end *
 same(cl.cloudWeather(7), cl.cloudWeather(7), "the same seed, the same weather");
 const skies = Array.from({ length: 200 }, (_, i) => cl.cloudWeather(i * 7919));
 ok(skies.every(s => s.cover >= cl.CLOUD_COVER[0] && s.cover <= cl.CLOUD_COVER[1] && Math.abs(Math.hypot(...s.wind) - 1) < 1e-9), "always some cloud, never an overcast sky, and a wind of one");
-ok(new Set(skies.map(s => s.at.join())).size === 200 && Math.max(...skies.map(s => s.cover)) - Math.min(...skies.map(s => s.cover)) > 0.25, "each session has its own");
+ok(new Set(skies.map(s => s.at.join())).size === 200 && Math.max(...skies.map(s => s.cover)) - Math.min(...skies.map(s => s.cover)) > 0.15, "each session has its own");
 const N = 12, noise = cl.cloudNoise(3, N);
 ok(noise.length === N ** 3 * 2 && Buffer.compare(Buffer.from(noise), Buffer.from(cl.cloudNoise(3, N))) === 0 && Buffer.compare(Buffer.from(noise), Buffer.from(cl.cloudNoise(4, N))) !== 0, "the noise depends on the seed only");
 /* It repeats without a seam: across the edge it changes as much as anywhere else */
@@ -194,6 +194,9 @@ ok(Math.abs(cl.cloudShift({ lat: 40, lng: -3, alt: 150000 }, { lat: 41, lng: -3,
 same(cl.cloudSize(800, 600, 1e9), [400, 300], "half the screen at most");
 const cs = cl.cloudSize(3840, 2160, 300000);
 ok(cs[0] * cs[1] <= 301000 && Math.abs(cs[0] / cs[1] - 16 / 9) < 0.01, "on a big screen, the pixels allowed and the same shape: " + cs);
+
+const part = cl.cloudSize(800, 600, 1e9, 1 / 3);
+ok(Math.abs(part[0] * part[1] / (400 * 300) - 1 / 3) < 0.01, "a third of the pixels while the camera moves, on a small screen too: " + part);
 
 /* ---------- 6. The sky: sun, moon, stars, camera (76-view3d-sky.js, the pure part) ---------- */
 const skySrc = between("const SKY_STARS", "/* ================= Sky of the 3D view") + "\n" + between("/* sky:pure begin */", "/* sky:pure end */");

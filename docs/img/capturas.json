@@ -466,10 +466,10 @@
       "build": "202612311319"
     },
     "vista-3d-nubes.png": {
-      "sha256": "cae395bb65e358a9a9c025be1652f89e607dd89d89bd020eb94630641cf077d2",
+      "sha256": "5e8bd9e0a9eb1c052c1f2e337e311c275edf82e9bbecbc30a444fc2daacc5207",
       "section": "7.19",
       "version": "3.4.0",
-      "build": "202612311906"
+      "build": "202612311958"
     },
     "vista-3d-seleccion.png": {
       "sha256": "c9ad6f72cde8883d7938e692823bff42cf0bf0470a4cc472e0fa0d113dca3a88",
@@ -478,10 +478,10 @@
       "build": "202612311319"
     },
     "vista-3d.png": {
-      "sha256": "19179a05f8924460c138e14f43c9cd34655b23208f4f9d79cfff478b28088651",
+      "sha256": "a9710574d412f576802e7f20056953541577b4a98cfac8d1a681e29cf009ca7e",
       "section": "7.19",
       "version": "3.4.0",
-      "build": "202612311906"
+      "build": "202612311958"
     },
     "vista-general.png": {
       "sha256": "d4efb7f8d6e202ea9baa6967ca4321e5b23eac6e70f3115919eb100b30583733",

@@ -125,6 +125,11 @@ with the rotation code), three.js/iTowns by hand.
     is for looking at the data, and a layer over the terrain would cover them at the
     default tilt. So they are seen only with the horizon in the picture (`skyHorizonY`),
     and cost nothing otherwise.
+  - **What costs is how many pixels are painted, not how much cloud there is** (measured,
+    2027-01-01, after the user found them not fluid: half the clouds, same time; skipping
+    the blue and reusing texture reads, no gain either, because pixels are worked out in
+    groups and wait for the slowest). So, besides halving `CLOUD_COVER`, a third of the
+    pixels while the view changes (`CLOUD_DRAFT`) and all of them 150 ms after it stops.
   - Painted in a small picture of their own (`CLOUD_COST`; much smaller without a graphics
     card, `hwAccelerated`), enlarged with four samples or the dither shows as a saw edge.
   - `textureLod`, not `texture`: with implicit gradients Direct3D unrolls the loops and

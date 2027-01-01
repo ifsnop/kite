@@ -224,7 +224,24 @@ ok(/<Polygon><altitudeMode>clampToGround<\/altitudeMode>/.test(modeKml("ground")
 ok(/<Polygon><gx:altitudeMode>relativeToSeaFloor<\/gx:altitudeMode>/.test(modeKml("sea")) && /<kml [^>]*xmlns:gx="http:\/\/www\.google\.com\/kml\/ext\/2\.2"/.test(modeKml("sea")),
   "sea → gx:relativeToSeaFloor y declara el espacio de nombres gx");
 ok(!/xmlns:gx/.test(modeKml("abs")), "sin el fondo marino no se declara gx");
-ok(!/altitudeMode/.test(modeKml("volando")) && !/altitudeMode/.test(modeKml(undefined)), "un valor desconocido, o ninguno: sin <altitudeMode>");
+/* Without a mode KITE reads the Z as AMSL, and a KML with no <altitudeMode> means «on the
+   ground»: it is written as absolute, or Google Earth would flatten it         */
+ok([undefined, "volando"].every(m => modeKml(m).includes("<Polygon><altitudeMode>absolute</altitudeMode><outerBoundaryIs>")), "no mode, or an unknown one, with altitude: absolute");
+{
+  const out = (geometry, extra) => x.recordsToKml([{ name: "A", checked: true, t: "layer", style: null, geo: fc([{ ...feat(geometry), ...extra }]) }]).text;
+  const ABS = "<altitudeMode>absolute</altitudeMode>", times = (text, what) => text.split(what).length - 1;
+  ok(out({ type: "Point", coordinates: [0, 0, 5] }).includes("<Point>" + ABS) && out({ type: "LineString", coordinates: [[0, 0, 0], [1, 0, -3]] }).includes("<LineString>" + ABS), "a point and a line too, also below the sea");
+  ok(out({ type: "Polygon", coordinates: [zRing] }, { kiteExt: true }).includes("<Polygon><extrude>1</extrude>" + ABS), "with <extrude>, which on the ground would draw no walls");
+  for (const g of [{ type: "Point", coordinates: [0, 0] }, { type: "Point", coordinates: [0, 0, 0] }, { type: "LineString", coordinates: [[0, 0], [1, 0]] },
+                   { type: "Polygon", coordinates: [zRing.map(p => [p[0], p[1], 0])] }]) {
+    ok(!/altitudeMode/.test(out(g)), "no altitude, or all zeros: no mode, on the ground: " + JSON.stringify(g));
+  }
+  const mixed = out({ type: "MultiLineString", coordinates: [[[0, 0, 0], [1, 0, 0]], [[0, 1, 7], [1, 1, 7]]] });
+  ok(times(mixed, ABS) === 1 && mixed.indexOf(ABS) > mixed.lastIndexOf("<LineString>"), "each piece on its own: only the one with altitude: " + mixed);
+  ok(!out({ type: "Polygon", coordinates: [zRing] }, { kiteAlt: "ground" }).includes("absolute"), "a mode that is there is never replaced");
+  const track = out({ type: "LineString", coordinates: [[0, 0, 5], [1, 0, 6]] }, { properties: { coordTimes: ["2026-09-12T07:00:00Z", "2026-09-12T07:01:00Z"] } });
+  ok(track.includes("<gx:Track>" + ABS + "<when>"), "and a track with hours, like the ones of a GPX: " + track);
+}
 ok(parseXml(modeKml("sea")).errors.length === 0, "el KML con gx: es XML bien formado");
 const multi = { name: "M", checked: true, t: "layer", style: null, geo: fc([{ ...feat({ type: "MultiPolygon", coordinates: [[zRing], [zRing]] }), kiteAlt: "agl" }]) };
 ok((x.recordsToKml([multi]).text.match(/<altitudeMode>relativeToGround/g) || []).length === 2, "un MultiPolygon: el modo en cada polígono");

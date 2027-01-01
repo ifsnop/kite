@@ -18,7 +18,7 @@
 /* clouds:pure begin */
 const CLOUD_NOISE_SIZE = 32;      /* texels per side of the noise */
 const CLOUD_BASE_M = 1500;        /* height of the base over the camera: the unit of the layer */
-const CLOUD_COVER = [0.32, 0.62]; /* the least and the most cloud a session may have, 0..1 */
+const CLOUD_COVER = [0.28, 0.45]; /* the least and the most cloud a session may have, 0..1 */
 const CLOUD_JUMP = 20;            /* a move of the camera longer than this (in units) is another place */
 
 /* A repeatable generator of numbers from 0 to 1 (mulberry32) */
@@ -86,9 +86,10 @@ function cloudShift(from, to) {
   return Math.hypot(...d) > CLOUD_JUMP ? [0, 0] : d;
 }
 
-/* The size of the picture of the clouds for a screen of w x h, with so many pixels at most */
-function cloudSize(w, h, max) {
-  const k = Math.min(0.5, Math.sqrt(max / (w * h)));
+/* The size of the picture of the clouds for a screen of w x h, with so many pixels at most;
+   `part`, the share of them that is wanted                                */
+function cloudSize(w, h, max, part = 1) {
+  const k = Math.min(0.5, Math.sqrt(max / (w * h))) * Math.sqrt(part);
   return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))];
 }
 /* clouds:pure end */
@@ -101,6 +102,8 @@ const CLOUD_WIND = 0.004;  /* units per second: some 6 m/s */
 /* What is spent on them: the most pixels of their picture and the points looked at along
    each ray. Without a graphics card (`hwAccelerated`, 10-map.js) every one of them is
    the processor's work, so there are far fewer: softer clouds, not a slower view. */
+const CLOUD_DRAFT = 1 / 3;   /* of those pixels while the camera moves, when each frame counts */
+const CLOUD_SETTLE_MS = 150; /* still for this long: all of them again */
 const CLOUD_COST = { fast: { pixels: 300000, steps: 44 }, slow: { pixels: 90000, steps: 28 } };
 
 const CLOUD_VERT = `#version 300 es
@@ -206,7 +209,7 @@ function view3dCloudsCreate(gl) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
     const names = ["uNoise", "uRight", "uUp", "uFwd", "uSun", "uLit", "uShade", "uHaze", "uTan", "uAt", "uShift", "uCover"];
-    return { prog, noise, picture, cost, ready: false, frame: gl.createFramebuffer(), size: [0, 0], camera: null, slid: [0, 0], names, u: null };
+    return { prog, noise, picture, cost, ready: false, frame: gl.createFramebuffer(), size: [0, 0], camera: null, slid: [0, 0], seen: "", settle: 0, names, u: null };
   } catch (err) {
     console.warn("3D clouds off:", err.message);
     return null;
@@ -238,7 +241,12 @@ function view3dCloudsPaint(s, view, w, h, seconds) {
   const camera = { lat: eye.lat, lng: eye.lng, alt: transform.getCameraAltitude() };
   c.slid = cloudShift(c.camera, camera).map((d, i) => d + c.slid[i]);
   c.camera = camera;
-  const size = cloudSize(w, h, c.cost.pixels);
+  /* What costs is how many pixels there are, not how much cloud: fewer while the view
+     changes from one frame to the next, and all once it is still            */
+  const seen = JSON.stringify([view, camera, w, h]), moving = seen !== c.seen;
+  c.seen = seen;
+  if (moving) { clearTimeout(c.settle); c.settle = setTimeout(view3dSkySchedule, CLOUD_SETTLE_MS); }
+  const size = cloudSize(w, h, c.cost.pixels, moving ? CLOUD_DRAFT : 1);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, c.picture);
   gl.bindFramebuffer(gl.FRAMEBUFFER, c.frame);

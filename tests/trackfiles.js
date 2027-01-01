@@ -95,7 +95,9 @@ for (const [name, want] of Object.entries(FILES)) {
   const moments = f => (!hours(f) ? null : hours(f).map(l => l.map(t => (t ? Date.parse(t.replace(/(T[^+-]*[+-]\d\d)$/, "$1:00")) : null))));
   const back = read(name.replace(/gpx$/, "kml"), K.recordsToKml(recs).text).tracks;
   const whole = f => [lines(f.geometry), moments(f), f.kiteAlt, f.kiteExt];
-  eq(six(back.map(whole)), six(r.tracks.map(whole)), name + ": out to KML and back");
+  /* An altitude without a mode (any GPX) goes out as the absolute it is read as */
+  const told = f => ({ ...f, kiteAlt: f.kiteAlt || (lines(f.geometry).flat().some(p => p[2]) ? "abs" : undefined) });
+  eq(six(back.map(whole)), six(r.tracks.map(told).map(whole)), name + ": out to KML and back");
   eq(JSON.parse(K.recordsToGeoJson(recs).text).features.map(f => [f.geometry, f.properties.coordTimes]), r.tracks.map(f => [f.geometry, f.properties.coordTimes]), name + ": out to GeoJSON");
 }
 

@@ -60,7 +60,7 @@ ok(!down.cloudy && await page.evaluate(() => !view3d.sky.r.clouds), "at the tilt
 /* ---------- 2. By day ---------- */
 await page.evaluate(() => { view3dCloudWeather = cloudWeather(5); });
 const day = await look(1, 330);
-ok(day.cloudy && day.above > 0.15 && day.above < 0.95, "clouds, and blue between them: " + day.above);
+ok(day.cloudy && day.above > 0.05 && day.above < 0.7, "clouds, and blue between them: " + day.above);
 ok(day.below === 0, "none under the horizon: they are never over the map: " + day.below);
 ok(day.light[1] - day.light[0] > 40 && day.soft > 100, "they have volume: lit and shaded sides, and soft edges: " + day.light + ", " + day.soft);
 ok(day.wrong === 0, "the colour goes with its opacity (no bright fringe): " + day.wrong);
@@ -79,6 +79,16 @@ ok((await look(1, 330)).shape === day.shape, "a forced day has them again, the s
 await page.evaluate(() => view3d.gl.jumpTo({ center: [-3.7, 40.42] }));
 const north = await look(1, 330);
 ok(north.slid[1] > day.slid[1] + 0.3 && north.shape !== day.shape, "going north they come closer: " + day.slid + " → " + north.slid);
+
+const pace = await page.evaluate(async () => {
+  const c = view3d.sky.r.clouds, area = () => c.size[0] * c.size[1], full = area(), out = [];
+  for (let i = 1; i < 4; i++) { view3d.gl.jumpTo({ bearing: 330 + i }); view3dSkyDraw(); out.push(area() / full); }
+  const t = performance.now();
+  while (area() < full && performance.now() - t < 10000) await new Promise(f => setTimeout(f, 20));
+  return { out, back: area() === full };
+});
+ok(pace.out.every(k => Math.abs(k - 1 / 3) < 0.02), "while it moves, a third of the pixels: " + pace.out);
+ok(pace.back, "and all of them on its own once it stops");
 
 /* ---------- 5. A session ---------- */
 const seed = () => page.evaluate(() => view3dCloudWeather && view3dCloudWeather.seed);

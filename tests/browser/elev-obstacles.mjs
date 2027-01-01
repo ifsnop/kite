@@ -411,6 +411,15 @@ await page.click("#points-accept");
 await page.evaluate(() => document.getElementById("style-accept").click());
 await openAlto();
 ok((await altCol()).every(a => a === 300), "Aceptar la guarda en la capa: " + JSON.stringify(await altCol()));
+/* Reported: with the mode left as it opens (AMSL), the KML said nothing about how to read
+   those heights, and a KML without a mode is on the ground for Google Earth     */
+const asKml = await page.evaluate(async () => {
+  const li = styleTargets[0], mode = document.getElementById("points-altmode").value;
+  const text = recordsToKml(serializeNode(li)).text;
+  const el = new DOMParser().parseFromString(text, "text/xml").getElementsByTagName("Polygon")[0];
+  return { mode, back: kmlAltitudeMode(el), heights: el.getElementsByTagName("coordinates")[0].textContent.trim().split(" ").map(c => c.split(",")[2]).join() };
+});
+ok(asKml.mode === "abs" && asKml.back === "abs" && asKml.heights === "300,300,300,300,300", "exported with the mode the window shows, untouched: " + JSON.stringify(asKml));
 await page.click("#points-cancel");
 await page.evaluate(() => document.getElementById("style-cancel").click());
 
