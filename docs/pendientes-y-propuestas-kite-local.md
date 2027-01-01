@@ -4,7 +4,7 @@
 
 Este documento reúne en un solo sitio lo que **está pendiente** en KITE Local y las **ideas** que se han propuesto para seguir desarrollándolo. Antes estaba repartido entre las reglas del proyecto, el README y notas de varias conversaciones; aquí es la única lista. Quien quiera saber qué hace hoy la aplicación debe leer el [manual de usuario](manual-usuario-kite-local.md); quien quiera saber en qué se apoya la confianza en sus datos, el [estudio de seguridad](estudio-seguridad-kite-local.md).
 
-- **Last reviewed:** 1 January 2027 (application version 3.5.0).
+- **Last reviewed:** 2 January 2027 (application version 3.6.0).
 - **Cómo se mantiene:** lo que se hace **se borra** de este documento en el mismo cambio que lo hace (y se cuenta en el manual y el README, si lo ve el usuario); una idea que se descarta pasa a «Descartado» con su motivo, para no volver a proponerla sin un caso nuevo. Una idea se convierte en pendiente cuando alguien decide hacerla. Ver `.claude/rules/docs-maintenance.md`.
 - **Qué NO es:** no es un compromiso de calendario. Hay ideas que quizá no se hagan nunca.
 
@@ -124,7 +124,7 @@ The 3D view (manual 7.19, `.claude/rules/view3d.md`) draws geometries over the t
 - **Selecting in 3D**: no selection by area or adding with Ctrl; the menu leaves out what needs the 2D map (profile, hours, itinerary, coordinates of the point); the name list does not say which of two layers with the same name is which until one is picked.
 - **No Earth curvature.** The terrain is the IGN MDT chosen in Propiedades (MDT200/MDT25/MDT05 by zoom, AWS Terrain Tiles where the IGN does not cover or fails), so it is the model of the elevation query only inside Spain and only at the matching zoom; neighbouring tiles of different models show small steps, and the datums differ by about 1 m (not corrected).
 - **3D terrain cost**: a first view asks the IGN for some 60 tiles (about 590 KB each as ASCII, 15 s at the shared 4 requests per second), and the cache lives only in memory. Left for later if it proves slow: 512 px tiles (a quarter of the requests), GeoTIFF instead of ASCII (131 KB), or keeping the tiles in IndexedDB.
-- **Nothing measured on a machine with a GPU** (only software WebGL), and no timing of a large tree inside the application; the scene is rebuilt from scratch on every change of the tree.
+- **Nothing measured on a machine with a GPU** (only software WebGL): the performance test of the advanced preferences is there for that, and what each option costs (buildings, roofs, relief, clouds) is still to be known. No timing of a large tree inside the application; the scene is rebuilt from scratch on every change of the tree.
 - **No test of the path without WebGL 2.**
 - **The zenith cannot be seen.** Looking up shifts and opens the lens, which reaches some 36° above the horizon; further than that it would deform the picture. The way to go is a sky-only mode that hides the terrain (the sky is painted with our own camera, so it can look anywhere). Offered to the user on 2026-12-22, not asked for yet.
 - **The sky canvas is drawn at one pixel per CSS pixel**, so on a high-density screen the stars are scaled up and look softer.
