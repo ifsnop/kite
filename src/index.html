@@ -175,6 +175,8 @@
 
 <!-- What the view is still loading (09-load-progress.js); placed over the viewer by script -->
 <div id="load-bar" role="progressbar" aria-label="Carga de la vista" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div></div><span></span></div>
+<!-- The frame meter (84-frame-meter.js), an advanced preference: outside #map, so it is not in the exported PNG -->
+<div id="frame-meter" hidden><canvas aria-hidden="true"></canvas><div></div></div>
 
 <!-- Read-only 3D view (72-view3d.js): covers the map while it is open -->
 <div id="map3d" hidden>

@@ -97,7 +97,7 @@ const tabs = await page.evaluate(() => {
   for (const t of TUNABLES) {
     const row = document.getElementById(`tunable-${t.id}`).closest(".dlg-row");
     const list = row.closest(".tunables-list");
-    out[t.id] = { tab: list.dataset.tunables === t.tab, value: Number(document.getElementById(`tunable-${t.id}`).value),
+    out[t.id] = { tab: list.dataset.tunables === t.tab, value: t.bool ? Number(document.getElementById(`tunable-${t.id}`).checked) : Number(document.getElementById(`tunable-${t.id}`).value),
       shown: tunableShown(t, t.def), title: row.title, changed: row.classList.contains("changed") };
   }
   return { rows: out, names: [...document.querySelectorAll("#props-dialog .dlg-tab")].map(b => b.textContent) };

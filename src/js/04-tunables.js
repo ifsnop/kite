@@ -10,6 +10,7 @@
    - `def`, `min` and `max` are in the unit the CODE uses (ms, bytes, a
      fraction). The dialog shows `value / scale` in `unit`: seconds for a
      timeout, MB for a size, % for a fraction.
+   - `bool`: a setting that is on or off, 1 or 0; the dialog shows a checkbox.
    - `int`: the stored value is an integer (counts, ms, bytes, zoom levels).
    - The bounds keep the protections in place: the import limits stop
      hostile files, the network ones keep the discipline of
@@ -46,6 +47,7 @@ const TUNABLES = [
   { id: "UNDO_MAX", tab: "ui", label: N_("Pasos que se pueden deshacer"), def: 20, min: 1, max: 100 },
   { id: "PAGE_STEP", tab: "ui", label: N_("Filas que salta Re Pág / Av Pág en el árbol"), def: 10, min: 1, max: 200 },
   { id: "DRAG_THRESHOLD_PX", tab: "ui", label: N_("Distancia para empezar a arrastrar una fila"), unit: "px", def: 6, min: 1, max: 100 },
+  { id: "FRAME_METER", tab: "ui", label: N_("Mostrar el medidor de fotogramas (FPS) sobre el visor"), bool: true, def: 0, min: 0, max: 1 },
 
   /* ---- Map and keyboard ---- */
   { id: "FOCUS_ZOOM", tab: "map", label: N_("Zoom al centrar un punto (🔍)"), def: 14, min: 1, max: 25 },

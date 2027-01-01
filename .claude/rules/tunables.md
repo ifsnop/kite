@@ -27,6 +27,8 @@ database, and with it the settings).
     fraction). The dialog shows `value / scale` in `unit` (seconds for a
     timeout, MB for a size, % for a fraction) and stores `shown * scale`,
     rounded when `int` (the default).
+  - `bool: true` (bounds 0 and 1) is a setting that is on or off: a checkbox in the dialog,
+    1 or 0 in `CFG` and in the saved record. The first one is `FRAME_METER`.
   - Spanish words in `unit` go through `N_()` (`niveles/s`); symbols (`ms`,
     `px`, `MB`, `%`, `×`) are written as they are and `tr()` leaves them alone.
 - **`CFG`**: the live values. **Every use reads `CFG.<id>` when it runs**;

@@ -25,7 +25,7 @@ const DEFAULTS = {
   LAYER_INFO_HOVER_INTENT_MS: 250, LAYER_INFO_HIDE_DELAY: 200, INFO_STACK_DWELL_MS: 400, INFO_STACK_TTL_MS: 30000,
   INFO_STACK_WARN_MS: 5000, INFO_STACK_MAX: 6, INFO_STACK_MAX_PINNED: 6,
   MSG_TIMEOUT: 6000, MSG_MAX_LINES: 8, MSG_LOG_MAX: 200, SEARCH_DEBOUNCE_MS: 150, SEARCH_MIN_CHARS: 3, UNDO_MAX: 20,
-  PAGE_STEP: 10, DRAG_THRESHOLD_PX: 6,
+  PAGE_STEP: 10, DRAG_THRESHOLD_PX: 6, FRAME_METER: 0,
   FOCUS_ZOOM: 14, COORD_SEARCH_ZOOM: 17, PLACE_ZOOM: 14, FRAME_MARGIN_RATIO: 0.2, KEY_PAN_STEP: 80, KEY_PAN_SPEED: 400,
   KEY_PAN_MAX_SPEED: 1600, KEY_PAN_SHIFT: 3, KEY_ZOOM_RATE: 3, WHEEL_PX_PER_LEVEL: 100, ROTATE_DEG_PER_PX: 0.5,
   MARKER_HIT_PX: 20, PATH_HIT_PX: 10, BUILDING_FLOOR_M: 3, BUILDING_ROOF_FLOORS: 10,
@@ -56,6 +56,7 @@ for (const t of TUNABLES) {
   ok(typeof t.label === "string" && t.label.length > 3, `${t.id}: lleva rótulo`);
   ok(t.min <= t.def && t.def <= t.max, `${t.id}: el valor de partida cabe en [min, max]`);
   ok(tunableValid(t, t.def), `${t.id}: el valor de partida es válido`);
+  if (t.bool) ok(t.min === 0 && t.max === 1, `${t.id}: on or off is 1 or 0`);
   if (t.int !== false) ok([t.min, t.def, t.max].every(Number.isInteger), `${t.id}: entero en sus tres cifras`);
   ok(tunableStored(t, tunableShown(t, t.def)) === t.def, `${t.id}: lo que enseña el diálogo vuelve al mismo valor: ${tunableShown(t, t.def)}`);
 }

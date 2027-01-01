@@ -545,6 +545,17 @@
     font-size: 12px; font-variant-numeric: tabular-nums;
   }
 
+  /* The frame meter (84-frame-meter.js): over the map, so the same in both themes */
+  #frame-meter {
+    position: absolute; z-index: 1055; pointer-events: none; padding: 6px; border-radius: 6px;
+    background: rgba(22, 24, 28, .9); color: #f2f2f2; font-size: 11px; font-variant-numeric: tabular-nums;
+  }
+  #frame-meter[hidden] { display: none; }
+  #frame-meter canvas { display: block; width: 240px; height: 64px; margin-bottom: 4px; }
+  #frame-meter div div { display: grid; grid-template-columns: 10px 1fr 58px 58px; align-items: center; gap: 6px; line-height: 1.4; }
+  #frame-meter i { height: 10px; border-radius: 2px; }
+  #frame-meter b { font-weight: 600; text-align: right; }
+
   /* 3D view (72-view3d.js): placed over #map by script. Above Leaflet's
      controls (1000), below the panel toggle (1100) and the windows.    */
   /* `overflow: hidden`: nothing in the box (the name under the pointer) may

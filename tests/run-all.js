@@ -90,6 +90,7 @@ const SUITES = [
   ["routing.js",          "Itinerarios con openrouteservice: la petición (modo de la lista, lon,lat, clave), la clave, la respuesta como entrada ajena, los textos de error por estado y código, la duración, la ficha y la marca para la atribución"],
   ["view3d.js", "3D view, pure part: camera between Leaflet and MapLibre, how altitude is read, what is draped, extruded or at height, vertex budget, tile sources and <extrude>"],
   ["loadprogress.js", "Progress of what the view is loading, pure part: what counts, a line that does not go backwards, when it shows and ends, and the time left by the slowest kind of request"],
+  ["framemeter.js", "Frame meter, pure part: the latency of each frame, the means over one and five seconds, the scale of the graph and the figures"],
   ["view3dbuildings.js", "Buildings of the 3D view, pure part, with a real answer of the Cadastre and the tiles of OpenStreetMap: which blocks a camera needs, floors to height, a part drawn once, hostile data, use and year to colour, and the building under the pointer"],
   ["view3droofs.js", "Roofs of the 3D view, pure part, on real buildings of the Cadastre: what is asked for the photograph of a block, where each roof falls in it and where it asks for its ground"],
   ["screening.js", "PREDICT screening files, pure core: the parser and each way to reject a file (with its line), radii and Vincenty, covered intervals at seven levels, minimum visible altitude, cone and rings against the values BERTA computed on the same file"],
@@ -180,6 +181,7 @@ const BROWSER = [
   ["browser/view3d-roofs.mjs", "Browser: the aerial photograph on the roofs of the 3D view — off to begin with, each pixel in its place, at the height of its building, the floors limit, a photograph that fails, cancelling, the setting kept"],
   ["browser/view3d-clouds.mjs", "Browser: the volumetric clouds of the 3D view — by day only, only in the sky, the same all session and others in the next one, sliding as the camera moves"],
   ["browser/load-progress.mjs", "Browser: the line that says how much of the view is loaded — requests answered out of all, in 2D and in 3D (map, terrain and blocks of the Cadastre), with servers held back"],
+  ["browser/frame-meter.mjs", "Browser: the frame meter — off to begin with and then costing nothing, switched on in the advanced preferences, a slow frame seen in it, in 2D and in 3D, cancelled, kept"],
   ["browser/view3d-select.mjs", "Browser: selecting in the 3D view — a click selects and highlights, a list when several layers overlap, the short right-click menu, a folder never opened, looking up, and the base maps changed without leaving"],
   ["browser/bases-export.mjs", "Navegador: guardar y cargar la configuración de las capas base — 💾 al pie de la lista descarga orden, activación, opacidad, capas propias y color de fondo sin credencial; soltar el archivo en el panel de navegación lo aplica sin borrar nada (un servidor nuevo llega apagado y se nombra, lo no nombrado se queda apagado al final), cargarlo otra vez no duplica, y todo sigue tras recargar"]
 ];

@@ -12,6 +12,7 @@
      of the boot (messages, the tree, the info card) already reads them. */
   try {
     Object.assign(CFG, await dbLoadTunables());
+    frameMeterSync();
   } catch { /* the defaults */ }
   try {
     advancedPrefs = await dbLoadAdvancedPrefs();

@@ -1344,6 +1344,26 @@ scenario("carga-vista.png", "4.6", async out => {
   await ctx.close();
 });
 
+/* ===== 4.7 The frame meter ===== */
+/* With the map in motion: still, every frame would take the same */
+scenario("medidor-fotogramas.png", "4.7", async out => {
+  const { ctx, page } = await openApp();
+  await sierra(page);
+  await settle(page);
+  await page.evaluate(() => {
+    CFG.FRAME_METER = 1;
+    frameMeterSync();
+    return new Promise(r => {
+      let n = 0;
+      const step = () => { map.panBy([n < 160 ? 3 : -3, 0], { animate: false }); if (++n < 320) requestAnimationFrame(step); else r(); };
+      step();
+    });
+  });
+  await stamps(page);
+  await fullShot(page, out);
+  await ctx.close();
+});
+
 /* ===== 7.19 3D view ===== */
 /* Real terrain and OpenStreetMap; headless Chromium draws WebGL 2 in software */
 async function airspace3d(pitch) {

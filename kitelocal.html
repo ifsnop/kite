@@ -628,6 +628,17 @@
     font-size: 12px; font-variant-numeric: tabular-nums;
   }
 
+  /* The frame meter (84-frame-meter.js): over the map, so the same in both themes */
+  #frame-meter {
+    position: absolute; z-index: 1055; pointer-events: none; padding: 6px; border-radius: 6px;
+    background: rgba(22, 24, 28, .9); color: #f2f2f2; font-size: 11px; font-variant-numeric: tabular-nums;
+  }
+  #frame-meter[hidden] { display: none; }
+  #frame-meter canvas { display: block; width: 240px; height: 64px; margin-bottom: 4px; }
+  #frame-meter div div { display: grid; grid-template-columns: 10px 1fr 58px 58px; align-items: center; gap: 6px; line-height: 1.4; }
+  #frame-meter i { height: 10px; border-radius: 2px; }
+  #frame-meter b { font-weight: 600; text-align: right; }
+
   /* 3D view (72-view3d.js): placed over #map by script. Above Leaflet's
      controls (1000), below the panel toggle (1100) and the windows.    */
   /* `overflow: hidden`: nothing in the box (the name under the pointer) may
@@ -2371,6 +2382,8 @@
 
 <!-- What the view is still loading (09-load-progress.js); placed over the viewer by script -->
 <div id="load-bar" role="progressbar" aria-label="Carga de la vista" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div></div><span></span></div>
+<!-- The frame meter (84-frame-meter.js), an advanced preference: outside #map, so it is not in the exported PNG -->
+<div id="frame-meter" hidden><canvas aria-hidden="true"></canvas><div></div></div>
 
 <!-- Read-only 3D view (72-view3d.js): covers the map while it is open -->
 <div id="map3d" hidden>
@@ -3658,6 +3671,7 @@ registerLang("en", "English", {
   "Pasos que se pueden deshacer": "Steps that can be undone",
   "Filas que salta Re Pág / Av Pág en el árbol": "Rows Page Up / Page Down skip in the tree",
   "Distancia para empezar a arrastrar una fila": "Distance to start dragging a row",
+  "Mostrar el medidor de fotogramas (FPS) sobre el visor": "Show the frame meter (FPS) over the viewer",
   "Zoom al centrar un punto (🔍)": "Zoom when centring a point (🔍)",
   "Zoom al buscar unas coordenadas": "Zoom when searching for coordinates",
   "Zoom mínimo al elegir un lugar sin extensión": "Minimum zoom when choosing a place with no extent",
@@ -4049,6 +4063,8 @@ registerLang("en", "English", {
   "Elige qué propiedades de «{fileName}» forman el nombre de cada elemento. El orden en que las marques es el orden en que se unen con « / ».": "Choose which properties of “{fileName}” make up the name of each item. The order in which you tick them is the order in which they are joined with “ / ”.",
   "Esta elección se recuerda para futuros archivos con esta misma estructura y se puede cambiar en 🏷️ Propiedades → Índices de GeoJSON.": "This choice is remembered for future files with the same structure and can be changed in 🏷️ Properties → GeoJSON indexes.",
   "Automático": "Automatic",
+  "activado": "on",
+  "desactivado": "off",
   "Valor de partida: {value}": "Default value: {value}",
   "Esa clave de openrouteservice no es válida: solo letras, cifras y los signos _ = . -, de 20 a 512 caracteres.": "That openrouteservice key is not valid: only letters, digits and the signs _ = . -, from 20 to 512 characters.",
   "Ocultar la clave": "Hide the key",
@@ -4502,6 +4518,7 @@ registerLang("en", "English", {
   /* 68-whats-new.js */
   "En la vista 3D, los edificios del Catastro se pueden colorear por su uso o por su antigüedad: elige «Color de los edificios» en Propiedades → Fuentes de datos.": "In the 3D view, the buildings of the Cadastre can be coloured by their use or their age: choose «Colour of the buildings» in Properties → Data sources.",
   "En la vista 3D, los edificios del Catastro pueden llevar la foto aérea de su tejado: marca «Tejados con la foto aérea (PNOA)» en Propiedades → Fuentes de datos.": "In the 3D view, the buildings of the Cadastre can have the aerial photograph of their roof: tick «Roofs with the aerial photograph (PNOA)» in Properties → Data sources.",
+  "Un medidor con gráfica enseña cuánto tarda en dibujarse cada imagen del mapa, en 2D y en 3D: se activa en las preferencias avanzadas, pestaña «Interfaz».": "A meter with a graph shows how long each frame of the map takes, in 2D and in 3D: turn it on in the advanced preferences, “Interface” tab.",
   "Un track con horas, de un GPX o de un KML, se puede recorrer en el tiempo con el botón ⏱ de su fila: a la velocidad real o hasta 300 veces más rápido, saltando al momento que quieras.": "A track with times, from a GPX or a KML, can be played back with the ⏱ button of its row: at real speed or up to 300 times faster, jumping to any moment you like.",
   "Al recorrer un track se puede ver solo una estela con lo último que ha hecho, de 30 segundos a 1 hora, con los puntos más antiguos más tenues.": "While playing a track you can see just a trail of its last part, from 30 seconds to 1 hour, with the oldest points fainter.",
   "Se pueden recorrer varios tracks a la vez, cada uno en su sitio a la misma hora: selecciónalos y pulsa ⏱ en uno de ellos.": "Several tracks can be played at once, each one where it was at the same time: select them and press ⏱ on one of them.",
@@ -4791,6 +4808,9 @@ registerLang("en", "English", {
   "Edificios: falta la foto de los tejados de {n} zonas…": { one: "Buildings: the photograph of the roofs of {n} block to go…", other: "Buildings: the photograph of the roofs of {n} blocks to go…" },
   "Edificios: falta el color de {n} zonas…": { one: "Buildings: the colour of {n} block to go…", other: "Buildings: the colour of {n} blocks to go…" },
   "Edificios: el Catastro no tiene datos aquí": "Buildings: the Cadastre has no data here",
+  /* 84-frame-meter.js */
+  "Inmediata": "Instant",
+  "Media de {n} s": "{n} s average",
   /* index.html */
   "KITE Local — KML Interactive Tree Explorer": "KITE Local — KML Interactive Tree Explorer",
   "KITE Local": "KITE Local",
@@ -5252,6 +5272,7 @@ document.documentElement.style.setProperty("--txt-mixed", JSON.stringify(" " + t
    - `def`, `min` and `max` are in the unit the CODE uses (ms, bytes, a
      fraction). The dialog shows `value / scale` in `unit`: seconds for a
      timeout, MB for a size, % for a fraction.
+   - `bool`: a setting that is on or off, 1 or 0; the dialog shows a checkbox.
    - `int`: the stored value is an integer (counts, ms, bytes, zoom levels).
    - The bounds keep the protections in place: the import limits stop
      hostile files, the network ones keep the discipline of
@@ -5288,6 +5309,7 @@ const TUNABLES = [
   { id: "UNDO_MAX", tab: "ui", label: N_("Pasos que se pueden deshacer"), def: 20, min: 1, max: 100 },
   { id: "PAGE_STEP", tab: "ui", label: N_("Filas que salta Re Pág / Av Pág en el árbol"), def: 10, min: 1, max: 200 },
   { id: "DRAG_THRESHOLD_PX", tab: "ui", label: N_("Distancia para empezar a arrastrar una fila"), unit: "px", def: 6, min: 1, max: 100 },
+  { id: "FRAME_METER", tab: "ui", label: N_("Mostrar el medidor de fotogramas (FPS) sobre el visor"), bool: true, def: 0, min: 0, max: 1 },
 
   /* ---- Map and keyboard ---- */
   { id: "FOCUS_ZOOM", tab: "map", label: N_("Zoom al centrar un punto (🔍)"), def: 14, min: 1, max: 25 },
@@ -6862,7 +6884,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202701011756";
+const BUILD = "202701011905";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -19224,7 +19246,7 @@ for (const id of Object.keys(PROPS_TABS)) {
    (readClampedNumber), an unreadable one goes back to the current value. The
    label of a changed setting is in bold; the row's title gives the default. */
 const tunableRows = new Map(); /* id → { t, row, input } */
-const tunableText = (t, v) => `${tunableShown(t, v).toLocaleString(uiLang)}${t.unit ? " " + tr(t.unit) : ""}`;
+const tunableText = (t, v) => t.bool ? (v ? tr("activado") : tr("desactivado")) : `${tunableShown(t, v).toLocaleString(uiLang)}${t.unit ? " " + tr(t.unit) : ""}`;
 function buildTunableRows() {
   for (const t of TUNABLES) {
     const list = propsDialog.querySelector(`.tunables-list[data-tunables="${t.tab}"]`);
@@ -19232,11 +19254,13 @@ function buildTunableRows() {
     row.className = "dlg-row";
     row.title = tr("Valor de partida: {value}", { value: tunableText(t, t.def) });
     const input = document.createElement("input");
-    input.type = "number";
+    input.type = t.bool ? "checkbox" : "number";
     input.id = `tunable-${t.id}`;
-    input.min = tunableShown(t, t.min);
-    input.max = tunableShown(t, t.max);
-    input.step = t.step || 1;
+    if (!t.bool) {
+      input.min = tunableShown(t, t.min);
+      input.max = tunableShown(t, t.max);
+      input.step = t.step || 1;
+    }
     const label = document.createElement("label");
     label.htmlFor = input.id;
     label.textContent = tr(t.label);
@@ -19252,7 +19276,7 @@ function buildTunableRows() {
     list.append(row);
     tunableRows.set(t.id, { t, row, input });
     input.addEventListener("change", () => {
-      const v = readClampedNumber(input, tunableShown(t, t.min), tunableShown(t, t.max), tr(t.label), t.unit ? tr(t.unit) : "");
+      const v = t.bool ? Number(input.checked) : readClampedNumber(input, tunableShown(t, t.min), tunableShown(t, t.max), tr(t.label), t.unit ? tr(t.unit) : "");
       if (v !== null) setTunable(t.id, Math.min(t.max, Math.max(t.min, tunableStored(t, v))));
       renderTunable(t.id);
     });
@@ -19260,7 +19284,8 @@ function buildTunableRows() {
 }
 function renderTunable(id) {
   const { t, row, input } = tunableRows.get(id);
-  input.value = tunableShown(t, CFG[id]);
+  if (t.bool) input.checked = CFG[id] === 1;
+  else input.value = tunableShown(t, CFG[id]);
   row.classList.toggle("changed", CFG[id] !== t.def);
 }
 function renderTunables() {
@@ -19275,7 +19300,8 @@ const TUNABLE_EFFECTS = {
   PF_FRESNEL_ZONE: () => refreshProfileChart(),
   ELEV_ALERT_DIFF: () => { refreshElevCells(); refreshProfileChart(); },
   BUILDING_FLOOR_M: () => view3dBuildingsSync(),
-  BUILDING_ROOF_FLOORS: () => view3dBuildingsSync()
+  BUILDING_ROOF_FLOORS: () => view3dBuildingsSync(),
+  FRAME_METER: () => frameMeterSync()
 };
 function setTunable(id, v) {
   if (CFG[id] === v) return;
@@ -32184,7 +32210,8 @@ async function queryWikipediaAt(latlng) {
 const WHATS_NEW = [
   { version: "next", items: [
     N_("En la vista 3D, los edificios del Catastro se pueden colorear por su uso o por su antigüedad: elige «Color de los edificios» en Propiedades → Fuentes de datos."),
-    N_("En la vista 3D, los edificios del Catastro pueden llevar la foto aérea de su tejado: marca «Tejados con la foto aérea (PNOA)» en Propiedades → Fuentes de datos.")
+    N_("En la vista 3D, los edificios del Catastro pueden llevar la foto aérea de su tejado: marca «Tejados con la foto aérea (PNOA)» en Propiedades → Fuentes de datos."),
+    N_("Un medidor con gráfica enseña cuánto tarda en dibujarse cada imagen del mapa, en 2D y en 3D: se activa en las preferencias avanzadas, pestaña «Interfaz».")
   ] },
   { version: "3.5.0", items: [
     N_("Un track con horas, de un GPX o de un KML, se puede recorrer en el tiempo con el botón ⏱ de su fila: a la velocidad real o hasta 300 veces más rápido, saltando al momento que quieras."),
@@ -39484,6 +39511,149 @@ function view3dRoofsSync() {
     parameters: { depthWriteEnabled: true, cullMode: "none", depthCompare: "less-equal", depthBias: -100, depthBiasSlopeScale: -2 } }));
   view3dSetLayers();
 }
+/* ================= Frame meter (84-frame-meter.js) =================
+   A small graph over the viewer, 2D or 3D, with the latency of each frame and two
+   smoothed values, asked for by the user to measure the performance. Off to begin with:
+   CFG.FRAME_METER, an advanced preference of Propiedades.
+
+   Latency is the time from one frame to the next, as the browser gives it to
+   `requestAnimationFrame`: what the eye sees, whatever the cause (our code, the
+   graphics card, the browser). Two things follow. It never goes below that of the
+   screen (16.7 ms at 60 Hz), so two things that both reach 60 FPS cannot be told apart.
+   And with the map still there is nothing to draw: it has to be measured while moving.
+
+   The means are over TIME and not over a number of frames: 60 frames are one second in a
+   map that goes well and twelve in one that does not. Frames over time is also the only
+   right mean of FPS: the average of the FPS of each frame hides the slow ones.
+
+   It costs nothing while off (no frame is asked for). The pure part is tested in
+   tests/framemeter.js. No DOM is touched when this file loads.             */
+
+/* frames:pure begin */
+const FRAME_MEANS = [1000, 5000]; /* ms: the usual ones of a frame counter */
+const FRAME_GRAPH = 240;          /* frames in the graph, one pixel each */
+const FRAME_TOPS = [50, 100, 250, 500, 1000, 2500, 5000];
+
+/* `ms`: the last frames, as many as the longest mean needs. `means`: of each one, how
+   many of them are in and what they add up to. `graph`: [latency, mean, mean] of the
+   frames on show                                                          */
+const framesNew = () => ({ ms: [], means: FRAME_MEANS.map(span => ({ span, n: 0, sum: 0 })), graph: [] });
+
+function framesAdd(f, ms) {
+  f.ms.push(ms);
+  for (const m of f.means) {
+    m.n++;
+    m.sum += ms;
+    /* The oldest goes while the rest still fill the time of the mean */
+    for (let old; m.n > 1 && m.sum - (old = f.ms[f.ms.length - m.n]) >= m.span;) { m.sum -= old; m.n--; }
+  }
+  const keep = Math.max(...f.means.map(m => m.n));
+  if (f.ms.length > keep) f.ms.splice(0, f.ms.length - keep);
+  f.graph.push([ms, ...f.means.map(m => m.sum / m.n)]);
+  if (f.graph.length > FRAME_GRAPH) f.graph.shift();
+}
+
+/* The top of the graph: the first round value that holds everything on show */
+function framesTop(f) {
+  const most = f.graph.reduce((n, [ms]) => Math.max(n, ms), 0);
+  return FRAME_TOPS.find(top => top >= most) || FRAME_TOPS.at(-1);
+}
+
+/* Milliseconds and frames per second, with a decimal only where it says something */
+const framesText = ms => {
+  const n = v => v.toLocaleString(uiLang, { maximumFractionDigits: v < 10 ? 1 : 0 });
+  return { ms: `${n(ms)} ms`, fps: `${n(1000 / ms)} FPS` };
+};
+/* frames:pure end */
+
+const FRAME_TEXT_MS = 250; /* numbers that change at every frame cannot be read */
+const FRAME_HEIGHT = 64;
+/* Over the map, so the same in both themes; told apart by colour-blind people too */
+const FRAME_COLORS = ["#3987e5", "#d95926", "#199e70"];
+
+let frameMeter = null; /* { frames, last, told, raf, c2, cells } while it is on */
+
+/* The setting has changed, or the application starts */
+function frameMeterSync() {
+  const on = CFG.FRAME_METER === 1;
+  if (on === !!frameMeter) return;
+  const box = document.getElementById("frame-meter");
+  box.hidden = !on;
+  if (!on) {
+    cancelAnimationFrame(frameMeter.raf);
+    document.removeEventListener("visibilitychange", frameMeterSkip);
+    frameMeter = null;
+    return;
+  }
+  const canvas = box.querySelector("canvas"), ratio = window.devicePixelRatio || 1;
+  canvas.width = FRAME_GRAPH * ratio;
+  canvas.height = FRAME_HEIGHT * ratio;
+  const c2 = canvas.getContext("2d");
+  c2.scale(ratio, ratio);
+  const names = [tr("Inmediata"), ...FRAME_MEANS.map(span => tr("Media de {n} s", { n: span / 1000 }))];
+  const rows = names.map((name, i) => {
+    const row = document.createElement("div"), cells = ["i", "span", "b", "b"].map(tag => document.createElement(tag));
+    cells[0].style.background = FRAME_COLORS[i];
+    cells[1].textContent = name;
+    row.append(...cells);
+    return { row, ms: cells[2], fps: cells[3] };
+  });
+  box.lastElementChild.replaceChildren(...rows.map(r => r.row));
+  frameMeter = { frames: framesNew(), last: 0, told: 0, raf: 0, c2, rows };
+  document.addEventListener("visibilitychange", frameMeterSkip);
+  frameMeter.raf = requestAnimationFrame(frameMeterTick);
+}
+
+/* With the tab hidden there are no frames: that gap is not a slow one */
+function frameMeterSkip() {
+  frameMeter.last = 0;
+}
+
+function frameMeterTick(now) {
+  const m = frameMeter;
+  m.raf = requestAnimationFrame(frameMeterTick);
+  const ms = now - m.last, first = !m.last;
+  m.last = now;
+  if (first || ms <= 0) return;
+  framesAdd(m.frames, ms);
+  frameMeterDraw(m);
+  if (now - m.told < FRAME_TEXT_MS) return;
+  m.told = now;
+  m.frames.graph.at(-1).forEach((v, i) => {
+    const text = framesText(v);
+    m.rows[i].ms.textContent = text.ms;
+    m.rows[i].fps.textContent = text.fps;
+  });
+  /* In the corner of the map, which moves with the panel, and under the bar of the 3D view */
+  const at = map.getContainer(), bar = view3d && document.getElementById("map3d-bar");
+  const box = document.getElementById("frame-meter");
+  box.style.left = at.offsetLeft + (bar ? FRAME_LEFT_3D : FRAME_LEFT) + "px";
+  box.style.top = at.offsetTop + (bar ? bar.offsetTop + bar.offsetHeight + 6 : 10) + "px";
+}
+const FRAME_LEFT = 54;    /* past the toolbar of the 2D map… */
+const FRAME_LEFT_3D = 24; /* …or in line with the bar of the 3D view */
+
+function frameMeterDraw({ c2, frames }) {
+  const { graph } = frames, top = framesTop(frames), x0 = FRAME_GRAPH - graph.length;
+  const y = ms => FRAME_HEIGHT - Math.min(1, ms / top) * (FRAME_HEIGHT - 1);
+  c2.clearRect(0, 0, FRAME_GRAPH, FRAME_HEIGHT);
+  c2.fillStyle = FRAME_COLORS[0];
+  graph.forEach(([ms], i) => c2.fillRect(x0 + i, y(ms), 1, FRAME_HEIGHT));
+  /* What 60 and 30 FPS are, while they can be told apart */
+  c2.fillStyle = "rgba(255, 255, 255, .45)";
+  if (top <= 100) for (const fps of [60, 30]) c2.fillRect(0, Math.round(y(1000 / fps)), FRAME_GRAPH, 1);
+  c2.lineWidth = 2;
+  for (let k = 1; k <= FRAME_MEANS.length; k++) {
+    c2.strokeStyle = FRAME_COLORS[k];
+    c2.beginPath();
+    graph.forEach((v, i) => c2.lineTo(x0 + i + .5, y(v[k])));
+    c2.stroke();
+  }
+  c2.font = "10px system-ui, sans-serif";
+  c2.textBaseline = "top";
+  c2.fillStyle = "#fff";
+  c2.fillText(`${top} ms`, 3, 2);
+}
 /* ================= Arranque: restaurar el árbol guardado ================= */
 (async () => {
   /* El tema antes que nada: con «Automático» el CSS ya acertó sin JS,
@@ -39498,6 +39668,7 @@ function view3dRoofsSync() {
      of the boot (messages, the tree, the info card) already reads them. */
   try {
     Object.assign(CFG, await dbLoadTunables());
+    frameMeterSync();
   } catch { /* the defaults */ }
   try {
     advancedPrefs = await dbLoadAdvancedPrefs();

@@ -247,6 +247,10 @@ paths:
     (`80`) and `VIEW3D_DEM_MAXZOOM` (`72`); at run time `withElevRetries` (`52`), `readCapped` (`65`), `PNOA_TILES`
     (`10`) and `view3d`. `80` calls `roofFrame`/`roofPhoto`/`view3dRoofsAdd`/`Sync`, and `72` the
     last one in `idle`. See `view3d.md`.
+12b8. **Frame meter** (`84-frame-meter.js`, after `83`): graph of the latency of each frame over the
+    viewer. Pure core between the `frames:pure` markers, tested in Node; nothing at load time.
+    `frameMeterSync` is called by `99` once `CFG` is loaded and by `TUNABLE_EFFECTS` (`43`); it
+    reads `map` (`10`) and `view3d` (`72`) at run time. See `performance.md`.
 12c. **PREDICT screening** (`73-screening.js`, after `72`): the pure core of a
     single-radar coverage from a `.scr` v2 file (parser, per-azimuth model,
     crossings of a flight level, intervals, cone, rings, Vincenty); no DOM, no
