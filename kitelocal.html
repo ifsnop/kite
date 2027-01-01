@@ -633,7 +633,7 @@
   /* `overflow: hidden`: nothing in the box (the name under the pointer) may
      spill past it, or the page grows scrollbars and the map is resized.    */
   #map3d { position: absolute; z-index: 1050; background: #000; overflow: hidden; } /* VIEW3D_BACKGROUND */
-  #map3d[hidden], #map3d-tip[hidden] { display: none; }
+  #map3d[hidden], #map3d-tip[hidden], #map3d-legend[hidden] { display: none; }
   #map3d-canvas { width: 100%; height: 100%; }
   /* The sky (76-view3d-sky.js) is behind MapLibre's canvas, which is transparent above the horizon */
   #map3d-sky-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -649,6 +649,14 @@
   #map3d .base-row-bg { display: none; }
   #map3d-buildings { font-variant-numeric: tabular-nums; }
   #map3d-buildings:empty { display: none; }
+  /* What the colours of the buildings mean: in the one corner with nothing in it */
+  #map3d-legend {
+    position: absolute; z-index: 5; left: 24px; bottom: 34px; max-width: 15rem; display: grid; gap: 3px; padding: 6px 10px;
+    pointer-events: none; background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px; font-size: 12px;
+  }
+  #map3d-legend span { display: flex; align-items: center; gap: 7px; }
+  #map3d-legend i { flex: none; width: 14px; height: 14px; border: 1px solid var(--border); border-radius: 3px; }
   /* The tilt indicator, in the look of MapLibre's buttons (always light, as they are) */
   #map3d-tilt { height: 42px; color: #333; font: 600 10px/1 system-ui, sans-serif; }
   #map3d-tilt svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; }
@@ -664,7 +672,7 @@
     border: 1px solid var(--border); border-radius: 4px; font-size: 12px;
   }
 
-  #map3d-tip.star { white-space: pre-line; }
+  #map3d-tip.star, #map3d-tip.building { white-space: pre-line; }
 
   /* Aviso "Actualizando…" mientras dura una cascada de checkbox (ver
      CascadeStatusControl, 10-map.js): tarjeta pequeña y no modal, no
@@ -2374,6 +2382,7 @@
     <span title="Un clic selecciona una capa y el bot&#243;n derecho abre su men&#250;. Para dibujar, medir o mover puntos, cierre la vista 3D.">Para dibujar o medir, cierre la vista</span>
     <span id="map3d-buildings" role="status"></span>
   </div>
+  <div id="map3d-legend" hidden></div>
   <div id="map3d-tip" hidden></div>
 </div>
 
@@ -2856,7 +2865,9 @@
       <p class="dlg-hint">La vista 3D dibuja los edificios de alrededor cuando te acercas. OpenStreetMap cubre todo el mundo y llega enseguida, pero muchos edificios no tienen altura y se dibujan a 5 m. El Catastro tiene las plantas de cada parte de un edificio: la altura es una estimaci&#243;n, a 3 m por planta (se cambia en las preferencias avanzadas, &#171;Mapa y teclado&#187;). No cubre el Pa&#237;s Vasco ni Navarra, y en el centro de una ciudad cada zona tarda unos segundos.</p>
       <div class="dlg-row"><label for="props-src-buildings">Edificios</label><select id="props-src-buildings"></select></div>
       <p class="dlg-hint props-src-url" id="props-src-buildings-url"></p>
-      <div class="dlg-row" title="Al pasar el rat&#243;n por un edificio de la vista 3D, un r&#243;tulo dice su altura y, si es del Catastro, sus plantas y su referencia catastral"><label for="props-building-info">Mostrar datos de la capa de edificios</label><input type="checkbox" id="props-building-info"></div>
+      <div class="dlg-row" title="Al pasar el rat&#243;n por un edificio de la vista 3D, un r&#243;tulo dice su altura y, si es del Catastro, sus plantas y su referencia catastral; coloreados por uso o por antig&#252;edad, tambi&#233;n esos datos"><label for="props-building-info">Mostrar datos de la capa de edificios</label><input type="checkbox" id="props-building-info"></div>
+      <div class="dlg-row" title="Solo con los edificios del Catastro: OpenStreetMap no dice ni el uso ni el a&#241;o"><label for="props-building-colour">Color de los edificios</label><select id="props-building-colour"></select></div>
+      <p class="dlg-hint">Con el Catastro, los edificios se pueden colorear por su uso principal o por el a&#241;o de construcci&#243;n o de la &#250;ltima reforma. Cada zona necesita entonces una consulta m&#225;s y tarda m&#225;s en completarse.</p>
       <!-- Itineraries (69-routing.js): the user's own openrouteservice key,
            stored only in this browser, and the address it is sent to (filled
            from ORS_HOST when the dialog opens). -->
@@ -4043,6 +4054,7 @@ registerLang("en", "English", {
   "No se consulta.": "Not queried.",
   "Conjunto de datos: {dataset}. Proveedor: {provider}.": "Dataset: {dataset}. Provider: {provider}.",
   "Malla gruesa: no limita la longitud de un perfil.": "Coarse grid: it does not limit the length of a profile.",
+  "Neutro": "Neutral",
   "Sin asociaciones guardadas todavía.": "No saved associations yet.",
   "Cambiar…": "Change…",
   "La frecuencia": "The frequency",
@@ -4485,6 +4497,7 @@ registerLang("en", "English", {
   "La vista es más grande de lo que Wikipedia permite buscar: se han buscado los artículos a menos de {distance} del punto.": "The view is larger than Wikipedia can search: articles were searched within {distance} of the point.",
   "No se pudo obtener el resumen de {n} artículo(s) ({reason}): solo llevan el enlace.": "Could not get the summary of {n} article(s) ({reason}): they only carry the link.",
   /* 68-whats-new.js */
+  "En la vista 3D, los edificios del Catastro se pueden colorear por su uso o por su antigüedad: elige «Color de los edificios» en Propiedades → Fuentes de datos.": "In the 3D view, the buildings of the Cadastre can be coloured by their use or their age: choose «Colour of the buildings» in Properties → Data sources.",
   "Un track con horas, de un GPX o de un KML, se puede recorrer en el tiempo con el botón ⏱ de su fila: a la velocidad real o hasta 300 veces más rápido, saltando al momento que quieras.": "A track with times, from a GPX or a KML, can be played back with the ⏱ button of its row: at real speed or up to 300 times faster, jumping to any moment you like.",
   "Al recorrer un track se puede ver solo una estela con lo último que ha hecho, de 30 segundos a 1 hora, con los puntos más antiguos más tenues.": "While playing a track you can see just a trail of its last part, from 30 seconds to 1 hour, with the oldest points fainter.",
   "Se pueden recorrer varios tracks a la vez, cada uno en su sitio a la misma hora: selecciónalos y pulsa ⏱ en uno de ellos.": "Several tracks can be played at once, each one where it was at the same time: select them and press ⏱ on one of them.",
@@ -4748,13 +4761,29 @@ registerLang("en", "English", {
   /* 80-view3d-buildings.js */
   "OpenStreetMap (todo el mundo)": "OpenStreetMap (the whole world)",
   "Catastro (España)": "Cadastre (Spain)",
+  "Por uso": "By use",
+  "Uso principal del edificio": "Main use of the building",
+  "Vivienda": "Housing",
+  "Comercio": "Retail",
+  "Oficinas": "Offices",
+  "Servicio público": "Public services",
+  "Industria": "Industry",
+  "Agrario": "Farming",
+  "Por antigüedad": "By age",
+  "Año de construcción o de la última reforma": "Year built or last rebuilt",
+  "Antes de {year}": "Before {year}",
+  "Desde {year}": "Since {year}",
   "Edificio sin altura en OpenStreetMap (se dibuja a {m} m)": "Building with no height in OpenStreetMap (drawn at {m} m)",
   "Edificio (≈ {m} m)": "Building (≈ {m} m)",
   "Edificio de {n} plantas (≈ {m} m) · {rc}": { one: "Building with {n} floor (≈ {m} m) · {rc}", other: "Building with {n} floors (≈ {m} m) · {rc}" },
+  "construido o reformado en {year}": "built or rebuilt in {year}",
+  "Sin datos": "No data",
+  "Edificios de la vista 3D: el Catastro no ha dado el uso y el año de alguna zona ({reason}). Se volverán a pedir al mover la cámara.": "Buildings of the 3D view: the Cadastre did not give the use and the year of some block ({reason}). They will be asked again when the camera moves.",
   "Edificios de la vista 3D: el Catastro no ha dado alguna zona ({reason}). Se volverá a pedir al mover la cámara.": "Buildings of the 3D view: the Cadastre did not give some block ({reason}). It will be asked again when the camera moves.",
   "Edificios de la vista 3D: no han llegado los de OpenStreetMap (el servidor de OpenFreeMap no responde). Se piden de nuevo al volver a abrir la vista.": "Buildings of the 3D view: those of OpenStreetMap did not arrive (the OpenFreeMap server does not answer). They are asked for again when the view is reopened.",
   "Edificios: hay que acercarse más": "Buildings: get closer to see them",
   "Edificios: faltan {n} zonas…": { one: "Buildings: {n} block to go…", other: "Buildings: {n} blocks to go…" },
+  "Edificios: falta el color de {n} zonas…": { one: "Buildings: the colour of {n} block to go…", other: "Buildings: the colour of {n} blocks to go…" },
   "Edificios: el Catastro no tiene datos aquí": "Buildings: the Cadastre has no data here",
   /* index.html */
   "KITE Local — KML Interactive Tree Explorer": "KITE Local — KML Interactive Tree Explorer",
@@ -4987,6 +5016,8 @@ registerLang("en", "English", {
   "La vista 3D dibuja los edificios de alrededor cuando te acercas. OpenStreetMap cubre todo el mundo y llega enseguida, pero muchos edificios no tienen altura y se dibujan a 5 m. El Catastro tiene las plantas de cada parte de un edificio: la altura es una estimación, a 3 m por planta (se cambia en las preferencias avanzadas, «Mapa y teclado»). No cubre el País Vasco ni Navarra, y en el centro de una ciudad cada zona tarda unos segundos.": "The 3D view draws the buildings around when you get close. OpenStreetMap covers the whole world and arrives at once, but many buildings have no height and are drawn at 5 m. The Cadastre has the floors of each part of a building: the height is an estimate, at 3 m per floor (change it in the advanced preferences, «Map and keyboard»). It does not cover the Basque Country or Navarre, and in a city centre each block takes a few seconds.",
   "Edificios": "Buildings",
   "Mostrar datos de la capa de edificios": "Show the data of the buildings layer",
+  "Color de los edificios": "Colour of the buildings",
+  "Con el Catastro, los edificios se pueden colorear por su uso principal o por el año de construcción o de la última reforma. Cada zona necesita entonces una consulta más y tarda más en completarse.": "With the Cadastre, the buildings can be coloured by their main use or by the year they were built or last rebuilt. Each block then needs one more request and takes longer to complete.",
   "Itinerarios (openrouteservice, HeiGIT)": "Itineraries (openrouteservice, HeiGIT)",
   "Clave de la API de openrouteservice (HeiGIT) para calcular itinerarios entre dos puntos desde el menú del botón derecho. Se guarda solo en este navegador y únicamente se envía a la dirección de abajo. Sin clave, el cálculo de itinerarios está deshabilitado; vacíe el campo para borrarla.": "openrouteservice (HeiGIT) API key to calculate itineraries between two points from the right-click menu. It is kept only in this browser and only sent to the address below. Without a key, itineraries are disabled; empty the field to delete it.",
   "Clave de openrouteservice": "openrouteservice key",
@@ -5128,7 +5159,8 @@ registerLang("en", "English", {
   "Altitud frente a distancia a lo largo de un azimut, con el nivel y lo cubierto": "Altitude against distance along an azimuth, with the level and what is covered",
   "Notación anterior": "Previous notation",
   "Notación siguiente": "Next notation",
-  "Al pasar el ratón por un edificio de la vista 3D, un rótulo dice su altura y, si es del Catastro, sus plantas y su referencia catastral": "With the pointer over a building of the 3D view, a label tells its height and, if it is from the Cadastre, its floors and its cadastral reference",
+  "Al pasar el ratón por un edificio de la vista 3D, un rótulo dice su altura y, si es del Catastro, sus plantas y su referencia catastral; coloreados por uso o por antigüedad, también esos datos": "With the pointer over a building of the 3D view, a label tells its height and, if it is from the Cadastre, its floors and its cadastral reference; coloured by use or by age, those data too",
+  "Solo con los edificios del Catastro: OpenStreetMap no dice ni el uso ni el año": "Only with the buildings of the Cadastre: OpenStreetMap tells neither the use nor the year",
   "Intercambiar origen y destino": "Swap origin and destination",
   "Recta negra entre las dos torres (MDS; si no está elegido, MDT), con sus alturas de torre. Antes de la torre de inicio y después de la final sigue, discontinua, hasta los extremos de la ruta": "Black line between the two towers (MDS; MDT if it is not chosen), with their tower heights. Before the start tower and after the end one it continues, dashed, to the ends of the route",
   "Primera zona de Fresnel alrededor de la línea inicio–fin, entre las dos torres (contorno discontinuo) y, rellena, su zona del 60 %, que debe quedar libre de obstáculos. La frecuencia se elige en Propiedades → Elevación y perfil": "First Fresnel zone around the start–end line, between the two towers (dashed outline) and, filled, its 60 % zone, which must be free of obstacles. The frequency is chosen in Properties → Elevation and profile",
@@ -6818,7 +6850,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202701011612";
+const BUILD = "202701011714";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -12150,6 +12182,28 @@ async function dbLoadBuildingInfo() {
   return new Promise((resolve, reject) => {
     const rq = db.transaction(DB_TREE, "readonly").objectStore(DB_TREE).get(BUILDING_INFO_KEY);
     rq.onsuccess = () => resolve(!!rq.result && rq.result.v === BUILDING_INFO_SCHEMA && rq.result.on === true);
+    rq.onerror = () => reject(rq.error);
+  });
+}
+
+/* What the buildings of the 3D view are coloured by: an id of BUILDING_COLOURS. Nothing
+   saved, or one that is not in the list = null, the neutral colour      */
+const BUILDING_COLOUR_KEY = "buildingColour";
+const BUILDING_COLOUR_SCHEMA = 1;
+async function dbSaveBuildingColour(id) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_TREE, "readwrite");
+    tx.objectStore(DB_TREE).put({ v: BUILDING_COLOUR_SCHEMA, id }, BUILDING_COLOUR_KEY);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function dbLoadBuildingColour() {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const rq = db.transaction(DB_TREE, "readonly").objectStore(DB_TREE).get(BUILDING_COLOUR_KEY);
+    rq.onsuccess = () => resolve(rq.result && rq.result.v === BUILDING_COLOUR_SCHEMA && buildingColourById(rq.result.id) ? rq.result.id : null);
     rq.onerror = () => reject(rq.error);
   });
 }
@@ -19287,11 +19341,14 @@ function renderPropsBuildings() {
   propsSrcBuildings.replaceChildren(...BUILDING_SOURCES.map(s => new Option(s.label, s.id)), new Option(tr("Ninguna"), ""));
   propsSrcBuildings.value = buildingSource || "";
   propsBuildingInfo.checked = buildingInfo;
+  propsBuildingColour.replaceChildren(new Option(tr("Neutro"), ""), ...BUILDING_COLOURS.map(c => new Option(c.label, c.id)));
+  propsBuildingColour.value = buildingColour || "";
   renderPropsBuildingsUrl();
 }
 function renderPropsBuildingsUrl() {
   const s = buildingSourceById(buildingSource);
   propsBuildingInfo.disabled = !s; /* no buildings, no data */
+  propsBuildingColour.disabled = !s || !!s.tiles; /* OpenStreetMap's tiles bring neither use nor year */
   document.getElementById("props-src-buildings-url").textContent = s ? s.base : tr("No se consulta.");
 }
 const propsSrcBuildings = document.getElementById("props-src-buildings");
@@ -19302,6 +19359,11 @@ propsSrcBuildings.addEventListener("change", () => {
 });
 const propsBuildingInfo = document.getElementById("props-building-info");
 propsBuildingInfo.addEventListener("change", () => { buildingInfo = propsBuildingInfo.checked; });
+const propsBuildingColour = document.getElementById("props-building-colour");
+propsBuildingColour.addEventListener("change", () => {
+  buildingColour = propsBuildingColour.value || null;
+  view3dBuildingsSync(); /* as with the source */
+});
 /* The address the openrouteservice key is sent to (69-routing.js, loaded
    later: read when the tab is drawn, not at load) */
 function renderPropsOrsUrl() {
@@ -19515,7 +19577,7 @@ async function togglePropsDialog() {
   if (!gnpStore) gnpStore = await dbLoadGnp();
   propsDraftGnp = { ...gnpStore };
   propsOriginal = { uiTheme, unit: measureUnit, altitudeUnit, profileMaxM, fresnelFreqMHz, coordFormat, vertexEditMax,
-                    arcSegments, kmzMaxUncompressedMB, elevSources, buildingSource, buildingInfo, tunables: { ...CFG }, advancedPrefs, orsKey };
+                    arcSegments, kmzMaxUncompressedMB, elevSources, buildingSource, buildingInfo, buildingColour, tunables: { ...CFG }, advancedPrefs, orsKey };
   applyAdvancedPrefs(advancedPrefs);
   propsOrsKeyInput.value = orsKey || "";
   showOrsKey(false);
@@ -19560,8 +19622,9 @@ function cancelPropsDialog() {
   arcSegments = propsOriginal.arcSegments;
   kmzMaxUncompressedMB = propsOriginal.kmzMaxUncompressedMB;
   elevSources = propsOriginal.elevSources;
-  if (propsOriginal.buildingSource !== buildingSource) {
+  if (propsOriginal.buildingSource !== buildingSource || propsOriginal.buildingColour !== buildingColour) {
     buildingSource = propsOriginal.buildingSource;
+    buildingColour = propsOriginal.buildingColour;
     view3dBuildingsSync();
   }
   buildingInfo = propsOriginal.buildingInfo;
@@ -19589,6 +19652,7 @@ document.getElementById("props-accept").addEventListener("click", () => {
   dbSaveElevSources(elevSources);
   dbSaveBuildingSource(buildingSource).catch(() => { /* chosen until the page is closed */ });
   dbSaveBuildingInfo(buildingInfo).catch(() => { /* the same */ });
+  dbSaveBuildingColour(buildingColour).catch(() => { /* the same */ });
   if (propsOriginal && orsKey !== propsOriginal.orsKey) {
     (orsKey ? dbSaveOrsKey(orsKey) : dbDeleteOrsKey())
       .catch(() => navMessage(tr("No se pudo guardar la clave de openrouteservice: valdrá hasta cerrar la página.")));
@@ -32072,6 +32136,9 @@ async function queryWikipediaAt(latlng) {
      the new version (tests/whatsnew.js fails if package.json's version
      has no entry).                                                     */
 const WHATS_NEW = [
+  { version: "next", items: [
+    N_("En la vista 3D, los edificios del Catastro se pueden colorear por su uso o por su antigüedad: elige «Color de los edificios» en Propiedades → Fuentes de datos.")
+  ] },
   { version: "3.5.0", items: [
     N_("Un track con horas, de un GPX o de un KML, se puede recorrer en el tiempo con el botón ⏱ de su fila: a la velocidad real o hasta 300 veces más rápido, saltando al momento que quieras."),
     N_("Al recorrer un track se puede ver solo una estela con lo último que ha hecho, de 30 segundos a 1 hora, con los puntos más antiguos más tenues."),
@@ -34531,7 +34598,8 @@ function view3dBuildUi() {
     back: box.querySelector("#map3d-back"),
     exaggeration: box.querySelector("#map3d-exaggeration"),
     sky: box.querySelector("#map3d-sky"),
-    buildings: box.querySelector("#map3d-buildings")
+    buildings: box.querySelector("#map3d-buildings"),
+    legend: box.querySelector("#map3d-legend")
   };
   for (const x of VIEW3D_EXAGGERATIONS) ui.exaggeration.add(new Option(`×${x}`, x));
   const skyNames = { real: tr("Tiempo real"), day: tr("Día"), night: tr("Noche") };
@@ -34780,7 +34848,7 @@ function view3dHover(e) {
     /* A building hides the ground behind it: it is asked before what is draped */
     const building = picked?.object ? null : view3dBuildingAt(x, y);
     const layer = picked?.object?.name ?? (building ? undefined : view3dDrapedAt(x, y)[0]?.properties.name);
-    const name = layer ?? (building && buildingInfo ? buildingName(building.properties, CFG.BUILDING_FLOOR_M) : undefined);
+    const name = layer ?? (building && buildingInfo ? buildingName(building.properties, CFG.BUILDING_FLOOR_M, !!view3dBuildingsColour()) : undefined);
     gl.getCanvas().style.cursor = layer === undefined ? "" : "pointer"; /* a click selects it */
     const tip = view3dUi.tip;
     /* Nothing of the data under the pointer: maybe a star of the sky (two lines). Not
@@ -34789,6 +34857,7 @@ function view3dHover(e) {
     const text = name ?? star;
     tip.hidden = !text;
     tip.classList.toggle("star", !!star);
+    tip.classList.toggle("building", layer === undefined && !!name);
     if (!text) return;
     tip.textContent = text;
     const { box } = view3dUi;
@@ -38237,6 +38306,11 @@ for (const id of ["pg-hours", "ms-hours"]) {
 
    Whatever shows a height says «≈». The rest of this comment is the Cadastre's.
 
+   Coloured by use or by age, if Propiedades says so: both are in another type of
+   its service (`bu:Building`), which refuses to give the two in one request. So it
+   is a second one per block, made only when a colour is chosen and after the
+   shapes, which wait in the neutral colour.
+
    Asked by blocks (zoom 17 tiles, some 230 m wide in Spain), the nearest first and
    a few at a time: a block of central Madrid weighs 2 MB and takes 5 s, and
    1 km² in one single request took 80 s. A block stays for the session.
@@ -38267,6 +38341,33 @@ const BUILDINGS_RETRY_MS = 30000; /* a block that failed is not asked again befo
 const BUILDINGS_MAX_VERTICES = 200000; /* per block; the densest of Madrid has some 15 000 */
 const BUILDINGS_MAX_FLOORS = 200;
 const BUILDINGS_SIGHT_M = 5000;   /* how far a building is pointed at against the sky */
+
+const BUILDINGS_MIN_YEAR = 1000;  /* the Cadastre says 979 of a shop in the Puerta del Sol */
+const BUILDING_NO_DATA = "#a3a3a3";
+
+/* What the buildings can be coloured by. Whoever does not see red or green tells apart
+   any two colours of a list, and the grey of «no data» too (8 or more in OKLab with
+   the Machado simulation); the ages also go from dark to light.
+   A use is the beginning of its code in the INSPIRE list (`4_2_retail`), and
+   an age, its first year                                                  */
+const BUILDING_COLOURS = [
+  { id: "use", label: tr("Por uso"), title: tr("Uso principal del edificio"), classes: [
+    { from: "1_", color: "#f09a04", label: tr("Vivienda") },
+    { from: "4_2_", color: "#853d2c", label: tr("Comercio") },
+    { from: "4_1_", color: "#14cafb", label: tr("Oficinas") },
+    { from: "4_3_", color: "#3362bd", label: tr("Servicio público") },
+    { from: "3_", color: "#c564fb", label: tr("Industria") },
+    { from: "2_", color: "#2b8c05", label: tr("Agrario") }] },
+  { id: "age", label: tr("Por antigüedad"), title: tr("Año de construcción o de la última reforma"), classes: [
+    { from: BUILDINGS_MIN_YEAR, color: "#2b3478", label: tr("Antes de {year}", { year: 1900 }) },
+    { from: 1900, color: "#6c45a0", label: "1900-1939" },
+    { from: 1940, color: "#b04a86", label: "1940-1959" },
+    { from: 1960, color: "#e0705a", label: "1960-1979" },
+    { from: 1980, color: "#f5a94c", label: "1980-1999" },
+    { from: 2000, color: "#f9e46b", label: tr("Desde {year}", { year: 2000 }) }] }
+];
+
+const buildingColourById = id => BUILDING_COLOURS.find(c => c.id === id) || null;
 
 const buildingSourceById = id => BUILDING_SOURCES.find(s => s.id === id) || null;
 
@@ -38300,9 +38401,9 @@ function buildingTilesFor(center, view, max = BUILDINGS_MAX_TILES) {
 }
 
 /* In EPSG:4326 the box of this WFS goes «lat,lon» */
-function buildingsUrl(base, key) {
+function buildingsUrl(base, key, type = "BuildingPart") {
   const b = buildingTileBox(key);
-  return `${base}?service=WFS&version=2.0.0&request=GetFeature&typenames=bu:BuildingPart&srsname=EPSG::4326`
+  return `${base}?service=WFS&version=2.0.0&request=GetFeature&typenames=bu:${type}&srsname=EPSG::4326`
     + `&bbox=${[b.south, b.west, b.north, b.east].map(v => v.toFixed(6)).join(",")}`;
 }
 
@@ -38338,23 +38439,59 @@ function buildingBox(geometry) {
    drawn twice without having to remember who brought it.                   */
 const buildingHome = ([w, s, e, n]) => buildingTileKey((w + e) / 2, (s + n) / 2);
 
-/* The answer for one block. «No records» (the sea, the Basque Country and Navarre,
-   which have cadastres of their own) comes as an exception with HTTP 200, and is
-   an answer: a block without buildings.                                    */
-function parseBuildings(doc, key) {
+/* The elements of one type in the answer for one block. «No records» (the sea, the Basque
+   Country and Navarre, which have cadastres of their own) comes as an exception with
+   HTTP 200, and is an answer: a block without buildings.                   */
+function buildingElements(doc, type) {
   const refused = owsError(doc);
   if (refused) {
     if (/no records/i.test(refused.message)) return [];
     throw refused;
   }
   if (!/(^|:)FeatureCollection$/.test(doc.documentElement.nodeName)) throw new Error(tr("respuesta con un formato inesperado"));
+  return elsByTag(doc, type);
+}
+
+function parseBuildings(doc, key) {
   const budget = { left: BUILDINGS_MAX_VERTICES }, byId = new Map();
-  for (const el of elsByTag(doc, "BuildingPart")) {
+  for (const el of buildingElements(doc, "BuildingPart")) {
     let f = null;
     try { f = parseBuildingPart(el, budget); } catch { /* one bad part does not take the block with it */ }
     if (f && buildingHome(f.bbox) === key) byId.set(f.id, f);
   }
   return [...byId.values()];
+}
+
+/* Cadastral reference → { use, year } of the buildings of one block: the use as the `from`
+   of its class ("" when it is none of them) and the year, 0 when it cannot be right.
+   The year is that of `end`, the last work, and not of `beginning`, the oldest part
+   (decided by the user: a building of 1920 rebuilt in 2016 is of 2016)     */
+function parseBuildingFacts(doc, now = new Date().getFullYear()) {
+  const facts = new Map(), uses = buildingColourById("use").classes;
+  for (const el of buildingElements(doc, "Building")) {
+    const code = text(el, "currentUse") || "", year = Number((/^\s*(\d{1,4})-/.exec(text(el, "end") || "") || [])[1]);
+    facts.set(buildingRef(el.getAttribute("gml:id") || ""), { use: uses.find(u => code.trim().startsWith(u.from))?.from || "",
+      year: year >= BUILDINGS_MIN_YEAR && year <= now ? year : 0 });
+  }
+  return facts;
+}
+
+/* The cadastral reference in the id of a building or of one of its parts */
+const buildingRef = id => id.replace(/^ES\.SDGC\.BU\./, "").replace(/_part\w*$/, "");
+
+/* The class a building is in, or null: no data */
+const buildingClass = (colour, { use, year }) => (colour.id === "use" ? colour.classes.find(c => c.from === use)
+  : colour.classes.findLast(c => c.from <= year)) || null;
+
+/* The colour of each building, as MapLibre wants it. One without `use` is still
+   waiting for its data: the neutral colour, that goes by its floors        */
+function buildingColourPaint(colour, floors) {
+  const neutral = ["interpolate", ["linear"], floors, 1, "#ddd6c9", 8, "#c9bfae", 25, "#a99d8b"];
+  if (!colour) return neutral;
+  const classes = colour.classes;
+  return ["case", ["!", ["has", "use"]], neutral, colour.id === "use"
+    ? ["match", ["get", "use"], ...classes.flatMap(c => [c.from, c.color]), BUILDING_NO_DATA]
+    : ["step", ["get", "year"], BUILDING_NO_DATA, ...classes.flatMap(c => [c.from, c.color])]];
 }
 
 /* The first part that a ray meets, or null. `cam` is { lng, lat, alt } in metres
@@ -38420,20 +38557,25 @@ const buildingsOfFeature = ({ geometry, properties }) => (!/Polygon$/.test(geome
   }));
 
 /* What the pointer says: the height is an estimate and is written as one. OpenStreetMap's
-   tiles bring no name or reference, and their 5 m mean that nobody knows   */
-function buildingName({ id, floors, render_height: height }, floorM) {
+   tiles bring no name or reference, and their 5 m mean that nobody knows. With
+   `facts`, also its use and its year, in another line, if they have come    */
+function buildingName({ id, floors, render_height: height, use, year }, floorM, facts = false) {
   if (!floors) {
     return Number(height) === BUILDINGS_NO_HEIGHT_M ? tr("Edificio sin altura en OpenStreetMap (se dibuja a {m} m)", { m: BUILDINGS_NO_HEIGHT_M })
       : tr("Edificio (≈ {m} m)", { m: Number(height) || 0 });
   }
-  const rc = id.replace(/_part\w*$/, ""), m = Math.round(floors * floorM);
-  return trn(floors, "Edificio de {n} planta (≈ {m} m) · {rc}", "Edificio de {n} plantas (≈ {m} m) · {rc}", { m, rc });
+  const rc = buildingRef(id), m = Math.round(floors * floorM), kind = facts && buildingClass(buildingColourById("use"), { use });
+  const more = [kind && kind.label, facts && year && tr("construido o reformado en {year}", { year })].filter(Boolean).join(" · ");
+  return trn(floors, "Edificio de {n} planta (≈ {m} m) · {rc}", "Edificio de {n} plantas (≈ {m} m) · {rc}", { m, rc }) + (more && "\n" + more);
 }
 /* buildings:pure end */
 
 let buildingSource = BUILDING_SOURCE_DEFAULT; /* an id of BUILDING_SOURCES, or null: none */
 let buildingInfo = false; /* the pointer says the data of a building (Propiedades) */
+let buildingColour = null; /* an id of BUILDING_COLOURS, or null: the neutral one */
 const buildingTiles = new Map(); /* block → its features, for the session; the last used, at the end */
+const buildingTold = new Set();  /* the blocks of those whose features have their use and year */
+const BUILDING_FACTS = "facts:"; /* before the block, in a job that asks for those */
 
 /* `view3d.buildings`: what lives as long as the view is open. `ground` is the
    terrain under the parts pointed at, forgotten when the map is drawn again
@@ -38441,11 +38583,16 @@ const buildingTiles = new Map(); /* block → its features, for the session; the
    drawn, and `read` the buildings of each vector tile in sight.            */
 const view3dBuildingsNew = (source = null) => ({ source, read: new Map(), reading: 0, want: [], jobs: new Map(), drawn: new Set(), ground: new Map(), failed: new Map(), warned: false });
 
-/* The two heights of the layer, exaggerated like the terrain, as MapLibre wants them */
+/* What the buildings on screen are coloured by, or null. Only the Cadastre knows */
+const view3dBuildingsColour = (source = view3d.buildings.source) => (source && !source.tiles ? buildingColourById(buildingColour) : null);
+
+/* The heights of the layer, exaggerated like the terrain, and its colour, as MapLibre wants them */
 const view3dBuildingsPaint = source => (source.tiles ? {
+  "fill-extrusion-color": buildingColourPaint(null, ["/", ["coalesce", ["get", "render_height"], 0], 3.66]),
   "fill-extrusion-base": ["*", ["coalesce", ["get", "render_min_height"], 0], view3dExaggeration],
   "fill-extrusion-height": ["*", ["coalesce", ["get", "render_height"], 0], view3dExaggeration]
 } : {
+  "fill-extrusion-color": buildingColourPaint(view3dBuildingsColour(source), ["get", "floors"]),
   "fill-extrusion-height": ["*", ["get", "floors"], CFG.BUILDING_FLOOR_M * view3dExaggeration]
 });
 
@@ -38478,7 +38625,7 @@ function view3dBuildingsDrawn() {
 }
 
 /* Puts in the view what the setting says. Called when the style is ready and when
-   the source, the metres per floor or the exaggeration change.                    */
+   the source, the colour, the metres per floor or the exaggeration change.        */
 function view3dBuildingsSync() {
   if (!view3d || !view3d.overlay) return;
   const { gl } = view3d, source = buildingSourceById(buildingSource);
@@ -38487,6 +38634,7 @@ function view3dBuildingsSync() {
     if (gl.getLayer("buildings")) { gl.removeLayer("buildings"); gl.removeSource("buildings"); }
     view3d.buildings = view3dBuildingsNew(source);
   }
+  view3dBuildingsLegend();
   if (!source) { view3dBuildingsStatus(); return; }
   const paint = view3dBuildingsPaint(source);
   if (gl.getLayer("buildings")) {
@@ -38500,12 +38648,25 @@ function view3dBuildingsSync() {
     /* Before deck.gl's layers: they write no depth, so what is drawn after a
        translucent volume would cover it even from behind                    */
     const order = gl.getLayersOrder();
-    const floors = source.tiles ? ["/", ["coalesce", ["get", "render_height"], 0], 3.66] : ["get", "floors"];
     gl.addLayer({ id: "buildings", type: "fill-extrusion", source: "buildings", minzoom: source.minZoom,
-      ...(source.tiles && { "source-layer": "building", filter: VIEW3D_BUILDINGS_FILTER }), paint: {
-      "fill-extrusion-color": ["interpolate", ["linear"], floors, 1, "#ddd6c9", 8, "#c9bfae", 25, "#a99d8b"], ...paint } }, order[order.indexOf("drape-point") + 1]);
+      ...(source.tiles && { "source-layer": "building", filter: VIEW3D_BUILDINGS_FILTER }), paint }, order[order.indexOf("drape-point") + 1]);
   }
   view3dBuildingsLoad();
+}
+
+/* What each colour means, over the view: without it they say nothing */
+function view3dBuildingsLegend() {
+  const colour = view3dBuildingsColour(), box = view3dUi.legend;
+  box.hidden = !colour;
+  if (!colour) return;
+  const title = document.createElement("strong");
+  title.textContent = colour.title;
+  box.replaceChildren(title, ...[...colour.classes, { color: BUILDING_NO_DATA, label: tr("Sin datos") }].map(c => {
+    const row = document.createElement("span"), swatch = document.createElement("i");
+    swatch.style.background = c.color;
+    row.append(swatch, c.label);
+    return row;
+  }));
 }
 
 /* The camera has stopped: what it looks at now. The tiles, MapLibre asks for */
@@ -38516,7 +38677,8 @@ function view3dBuildingsLoad() {
   const box = gl.getBounds();
   b.want = gl.getZoom() < b.source.minZoom ? [] : buildingTilesFor(gl.getCenter(),
     { west: box.getWest(), east: box.getEast(), south: box.getSouth(), north: box.getNorth() });
-  for (const [key, job] of b.jobs) if (!b.want.includes(key)) view3dBuildingsDrop(key, job);
+  const asks = view3dBuildingsPending(b);
+  for (const [key, job] of b.jobs) if (!asks.includes(key)) view3dBuildingsDrop(key, job);
   for (const [key, at] of b.failed) if (performance.now() - at > BUILDINGS_RETRY_MS) b.failed.delete(key);
   for (const key of b.want) if (buildingTiles.has(key)) view3dBuildingsDraw(key);
   view3dBuildingsPump();
@@ -38533,37 +38695,57 @@ function view3dBuildingsStop() {
   for (const [key, job] of view3d.buildings.jobs) view3dBuildingsDrop(key, job);
 }
 
-const view3dBuildingsPending = b => b.want.filter(key => !buildingTiles.has(key) && !b.failed.has(key));
+/* What is left to ask, in order: the shapes of the blocks wanted and then, with a
+   colour chosen, the use and year of those that have any building          */
+const view3dBuildingsPending = b => [
+  ...b.want.filter(key => !buildingTiles.has(key) && !b.failed.has(key)),
+  ...(view3dBuildingsColour(b.source) ? b.want : []).filter(key => !buildingTold.has(key) && !b.failed.has(key)
+    && buildingTiles.get(key)?.length !== 0).map(key => BUILDING_FACTS + key).filter(job => !b.failed.has(job))
+];
 
 function view3dBuildingsPump() {
   const b = view3d.buildings;
   for (const key of view3dBuildingsPending(b)) {
     if (b.jobs.size >= BUILDINGS_PARALLEL) break;
-    if (!b.jobs.has(key)) view3dBuildingsFetch(key);
+    if (b.jobs.has(key)) continue;
+    if (!key.startsWith(BUILDING_FACTS)) view3dBuildingsFetch(key);
+    else if (buildingTiles.has(key.slice(BUILDING_FACTS.length))) view3dBuildingsFetch(key); /* its shapes are in */
   }
   view3dBuildingsStatus();
 }
 
+/* One request: the shapes of a block or, with the prefix, the use and year of its buildings */
 async function view3dBuildingsFetch(key) {
   const b = view3d.buildings, job = { ctl: new AbortController(), gone: false };
+  const facts = key.startsWith(BUILDING_FACTS), block = facts ? key.slice(BUILDING_FACTS.length) : key;
   b.jobs.set(key, job);
   try {
-    const doc = await cadastreGet(buildingsUrl(b.source.base, key),
+    const doc = await cadastreGet(buildingsUrl(b.source.base, block, facts ? "Building" : "BuildingPart"),
       { signal: job.ctl.signal, timeout: BUILDINGS_TIMEOUT });
     if (job.gone) return;
-    buildingTiles.set(key, parseBuildings(doc, key));
-    view3dBuildingsDraw(key);
+    if (facts) view3dBuildingsTell(block, parseBuildingFacts(doc));
+    else buildingTiles.set(block, parseBuildings(doc, block));
+    view3dBuildingsDraw(block);
   } catch (err) {
     if (job.gone) return;
     b.failed.set(key, performance.now());
     if (!b.warned) {
       b.warned = true;
-      navMessage(tr("Edificios de la vista 3D: el Catastro no ha dado alguna zona ({reason}). Se volverá a pedir al mover la cámara.",
-        { reason: cadastreWhy(err, BUILDINGS_TIMEOUT) }));
+      const reason = cadastreWhy(err, BUILDINGS_TIMEOUT);
+      navMessage(facts ? tr("Edificios de la vista 3D: el Catastro no ha dado el uso y el año de alguna zona ({reason}). Se volverán a pedir al mover la cámara.", { reason })
+        : tr("Edificios de la vista 3D: el Catastro no ha dado alguna zona ({reason}). Se volverá a pedir al mover la cámara.", { reason }));
     }
   }
   b.jobs.delete(key);
   view3dBuildingsPump();
+}
+
+/* Writes in each part the use and year of its building, and has the block drawn again:
+   adding a feature whose `id` is there already puts it in place of the old one */
+function view3dBuildingsTell(key, facts) {
+  for (const f of buildingTiles.get(key)) Object.assign(f.properties, facts.get(buildingRef(f.id)) || { use: "", year: 0 });
+  buildingTold.add(key);
+  view3d.buildings.drawn.delete(key);
 }
 
 /* Adds a block to the scene, and takes out the ones used longest ago */
@@ -38583,6 +38765,7 @@ function view3dBuildingsDraw(key) {
     if (buildingTiles.size <= BUILDINGS_KEEP_TILES) break;
     if (b.want.includes(old)) continue;
     buildingTiles.delete(old);
+    buildingTold.delete(old);
     if (b.drawn.delete(old) && gone.length) source.updateData({ remove: gone.map(f => f.id) });
   }
 }
@@ -38628,11 +38811,13 @@ function view3dBuildingAt(x, y) {
    the Cadastre, which was chosen: the tiles come with nobody asking, and «get closer»
    would always be there for who looks at an airspace from far away         */
 function view3dBuildingsStatus() {
-  const b = view3d.buildings, pending = view3dBuildingsPending(b), left = pending.length;
-  loadNote(now => loadSync(view3d.loads, LOAD_BLOCKS, pending, key => buildingTiles.has(key) || b.failed.has(key), now));
+  const b = view3d.buildings, pending = view3dBuildingsPending(b), left = pending.filter(key => !key.startsWith(BUILDING_FACTS)).length;
+  const came = key => b.failed.has(key) || (key.startsWith(BUILDING_FACTS) ? buildingTold.has(key.slice(BUILDING_FACTS.length)) : buildingTiles.has(key));
+  loadNote(now => loadSync(view3d.loads, LOAD_BLOCKS, pending, came, now));
   view3dUi.buildings.textContent = !b.source || b.source.tiles ? ""
     : view3d.gl.getZoom() < b.source.minZoom ? tr("Edificios: hay que acercarse más")
     : left ? trn(left, "Edificios: falta {n} zona…", "Edificios: faltan {n} zonas…")
+    : pending.length ? trn(pending.length, "Edificios: falta el color de {n} zona…", "Edificios: falta el color de {n} zonas…")
     : b.want.every(key => buildingTiles.has(key) && !buildingTiles.get(key).length) ? tr("Edificios: el Catastro no tiene datos aquí")
     : "";
 }
@@ -39141,7 +39326,8 @@ function view3dCloudsPaint(s, view, w, h, seconds) {
   try {
     buildingSource = await dbLoadBuildingSource();
     buildingInfo = await dbLoadBuildingInfo();
-  } catch { /* the default source, without its data */ }
+    buildingColour = await dbLoadBuildingColour();
+  } catch { /* the default source, without its data or its colours */ }
 
   /* La credencial de Copernicus antes que los mapas base: sin ella la
      capa no puede ni construir su URL (ver shWmsUrl).                */

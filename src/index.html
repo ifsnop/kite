@@ -186,6 +186,7 @@
     <span title="Un clic selecciona una capa y el bot&#243;n derecho abre su men&#250;. Para dibujar, medir o mover puntos, cierre la vista 3D.">Para dibujar o medir, cierre la vista</span>
     <span id="map3d-buildings" role="status"></span>
   </div>
+  <div id="map3d-legend" hidden></div>
   <div id="map3d-tip" hidden></div>
 </div>
 
@@ -668,7 +669,9 @@
       <p class="dlg-hint">La vista 3D dibuja los edificios de alrededor cuando te acercas. OpenStreetMap cubre todo el mundo y llega enseguida, pero muchos edificios no tienen altura y se dibujan a 5 m. El Catastro tiene las plantas de cada parte de un edificio: la altura es una estimaci&#243;n, a 3 m por planta (se cambia en las preferencias avanzadas, &#171;Mapa y teclado&#187;). No cubre el Pa&#237;s Vasco ni Navarra, y en el centro de una ciudad cada zona tarda unos segundos.</p>
       <div class="dlg-row"><label for="props-src-buildings">Edificios</label><select id="props-src-buildings"></select></div>
       <p class="dlg-hint props-src-url" id="props-src-buildings-url"></p>
-      <div class="dlg-row" title="Al pasar el rat&#243;n por un edificio de la vista 3D, un r&#243;tulo dice su altura y, si es del Catastro, sus plantas y su referencia catastral"><label for="props-building-info">Mostrar datos de la capa de edificios</label><input type="checkbox" id="props-building-info"></div>
+      <div class="dlg-row" title="Al pasar el rat&#243;n por un edificio de la vista 3D, un r&#243;tulo dice su altura y, si es del Catastro, sus plantas y su referencia catastral; coloreados por uso o por antig&#252;edad, tambi&#233;n esos datos"><label for="props-building-info">Mostrar datos de la capa de edificios</label><input type="checkbox" id="props-building-info"></div>
+      <div class="dlg-row" title="Solo con los edificios del Catastro: OpenStreetMap no dice ni el uso ni el a&#241;o"><label for="props-building-colour">Color de los edificios</label><select id="props-building-colour"></select></div>
+      <p class="dlg-hint">Con el Catastro, los edificios se pueden colorear por su uso principal o por el a&#241;o de construcci&#243;n o de la &#250;ltima reforma. Cada zona necesita entonces una consulta m&#225;s y tarda m&#225;s en completarse.</p>
       <!-- Itineraries (69-routing.js): the user's own openrouteservice key,
            stored only in this browser, and the address it is sent to (filled
            from ORS_HOST when the dialog opens). -->

@@ -3,7 +3,7 @@
 Asked for by the user on 2027-01-01: real roofs from the PNOA orthophotos on top of the
 extruded buildings, and colour by what the Cadastre knows (main use, year) with style
 expressions instead of heavy textures; seamless facade textures to be considered.
-**This is a plan: nothing of it is implemented.** Everything marked «measured» was tried
+**Phase 1 is implemented** (2027-01-01; how it ended up is in `.claude/rules/view3d.md`); the rest is a plan. Everything marked «measured» was tried
 against the live services that day, with throwaway scripts that are not in the repository.
 
 Read first: `.claude/rules/view3d.md` (buildings, traps), `cadastre.md`, `external-network.md`,

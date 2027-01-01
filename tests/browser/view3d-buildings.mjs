@@ -7,7 +7,9 @@
    the Cadastre, chosen in Propiedades, is not asked before; the nearest
    blocks first and three at a time; every building that arrives is drawn (joined
    updates once lost whole blocks); the pointer says the building that is SEEN,
-   over the terrain; the height per floor and the exaggeration; Cancel; a block that
+   over the terrain; the height per floor and the exaggeration; the colour by use or by age:
+   one more request per block, after its shapes and only if it is chosen, every part
+   repainted, its legend, and what fails stays neutral; Cancel; a block that
    fails is told once and asked again later; leaving cancels what is on its way;
    too far, nothing is asked; no data here; the choice, «Ninguna» included, survives a reload.
    The pure part is in tests/view3dbuildings.js.                              */
@@ -21,6 +23,7 @@ import { flatTile } from "./_fakes.mjs";
 const { ok, done } = reporter("BROWSER VIEW 3D BUILDINGS TESTS OK");
 const FIX = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "fixtures");
 const real = fs.readFileSync(path.join(FIX, "catastro-edificios-madrid.xml"), "latin1");
+const uses = fs.readFileSync(path.join(FIX, "catastro-usos-madrid.xml"), "latin1");
 const none = fs.readFileSync(path.join(FIX, "catastro-edificios-none.xml"), "latin1");
 const SOL = { lat: 40.4166, lng: -3.7038 }, HOME = [40.415587, -3.705139];
 
@@ -34,13 +37,18 @@ await ctx.route(/tile\.openstreetmap\.org/, r => r.fulfill({ status: 200, conten
 const tile = flatTile(650);
 await ctx.route(/elevation-tiles-prod/, r => r.fulfill({ status: 200, contentType: "image/png", headers: cors, body: tile }));
 
-/* The real buildings, moved to the block that is asked, each with its own reference */
+/* The real buildings, moved to the block that is asked, each with its own reference. Of
+   their uses only the references matter: the outline is not read           */
 function answer(url) {
+  if (/bu:Building&/.test(url)) return moved(url, uses, /ES\.SDGC\.BU\.(\w{14})(?=")/g, "");
+  return moved(url, real, /ES\.SDGC\.BU\.(\w+)_part/g, "_part");
+}
+function moved(url, real, ref, end) {
   const [south, west] = url.split("bbox=")[1].split(",").map(Number);
   const dLat = south - HOME[0], dLon = west - HOME[1];
   if (Math.abs(dLat) < 1e-6 && Math.abs(dLon) < 1e-6) return real;
   const tag = "T" + Math.round(dLat * 1e6) + "x" + Math.round(dLon * 1e6);
-  return real.replace(/ES\.SDGC\.BU\.(\w+)_part/g, (m, rc) => `ES.SDGC.BU.${rc}${tag.replace(/-/g, "m")}_part`)
+  return real.replace(ref, (m, rc) => `ES.SDGC.BU.${rc}${tag.replace(/-/g, "m")}${end}`)
     .replace(/(<gml:posList[^>]*>)([^<]*)/g, (m, open, list) => open + list.trim().split(/\s+/)
       .map((n, i) => (Number(n) + (i % 2 ? dLon : dLat)).toFixed(6)).join(" "));
 }
@@ -58,16 +66,17 @@ await ctx.route(/tiles\.openfreemap\.org/, r => {
   if (tilesFail) return r.fulfill({ status: 500, headers: cors, body: "" });
   return r.fulfill({ status: 200, contentType: "application/x-protobuf", headers: cors, body: url.endsWith("/14/8023/6177.pbf") ? sol : Buffer.alloc(0) });
 });
-const asked = [];
+const asked = [], askedUses = [];
+let usesFail = false;
 let now = 0, most = 0, mode = "ok"; /* ok | none | fail | hang */
 await ctx.route(/wfsBU\.aspx/, async route => {
   const url = route.request().url(), how = mode;
-  asked.push(url);
+  (/bu:Building&/.test(url) ? askedUses : asked).push(url);
   most = Math.max(most, ++now);
   if (how === "hang") return; /* until the page gives up */
   await new Promise(r => setTimeout(r, 60));
   now--;
-  if (how === "fail") return route.fulfill({ status: 400, headers: cors, body: "no" }).catch(() => {});
+  if (how === "fail" || (usesFail && /bu:Building&/.test(url))) return route.fulfill({ status: 400, headers: cors, body: "no" }).catch(() => {});
   return route.fulfill({ status: 200, contentType: "text/xml", headers: cors, body: Buffer.from(how === "none" ? none : answer(url), "latin1") }).catch(() => {});
 });
 
@@ -221,6 +230,86 @@ ok(await factor() === 7, "exaggerated like the terrain and the rest of the volum
 await page.selectOption("#map3d-exaggeration", "1");
 await page.evaluate(() => setTunable("BUILDING_FLOOR_M", 3));
 
+/* ---------- Colour by use and by age ---------- */
+const colour = async (value, button) => {
+  await page.click("#gnp-editor-btn");
+  await page.click("#props-tab-btn-sources");
+  await page.selectOption("#props-building-colour", value);
+  await page.click(button);
+};
+const painted = () => page.evaluate(() => JSON.stringify(view3d.gl.getPaintProperty("buildings", "fill-extrusion-color")));
+const legend = () => page.evaluate(() => document.getElementById("map3d-legend").hidden ? "" : document.getElementById("map3d-legend").innerText);
+const neutral = await painted(), shapes = asked.length;
+ok(askedUses.length === 0 && await legend() === "", "in neutral nobody asks for uses or years, and there is no legend: " + askedUses.length);
+await colour("use", "#props-accept");
+await settled();
+const wanted = await page.evaluate(() => view3d.buildings.want.length);
+ok(askedUses.length === wanted && asked.length === shapes, `one more request per block and the shapes are not asked again: ${askedUses.length} of ${wanted}, ${asked.length - shapes}`);
+ok(most <= 3, "three at a time, of both kinds: " + most);
+/* Every part in the SOURCE of MapLibre, not only in our copy: the second update replaces the first */
+const told = await page.waitForFunction(async () => {
+  const data = await view3d.gl.getSource("buildings").getData(), all = view3d.buildings.want.flatMap(k => buildingTiles.get(k));
+  const byId = new Map(data.features.map(f => [f.properties.id, f.properties]));
+  return all.every(f => byId.get(f.id) && "use" in byId.get(f.id)) ? { repeated: data.features.length - byId.size, clock: byId.get("0444101VK4704C_part4"), missing: byId.get("0244604VK4704C_part2") } : null;
+}, null, { timeout: 15000 }).then(h => h.jsonValue(), () => null);
+ok(told && told.repeated === 0 && told.clock.use === "4_3_" && told.clock.year === 1768, "every part has the use and year of its building: " + JSON.stringify(told));
+ok(told && told.missing.use === "" && told.missing.year === 0, "one that the Cadastre does not list is «no data», not waiting for ever: " + JSON.stringify(told && told.missing));
+ok(/^Uso principal del edificio\nVivienda\nComercio\nOficinas\nServicio público\nIndustria\nAgrario\nSin datos$/.test(await legend()), "the legend: " + await legend());
+/* What is painted on the clock's building is the blue of the legend, and not the neutral */
+const pixel = () => page.evaluate(tip => new Promise(resolve => {
+  const gl = view3d.gl;
+  gl.once("render", () => {
+    const cv = document.createElement("canvas"); cv.width = gl.getContainer().clientWidth; cv.height = gl.getContainer().clientHeight;
+    const c2 = cv.getContext("2d"); c2.drawImage(gl.getCanvas(), 0, 0, cv.width, cv.height);
+    resolve([...c2.getImageData(tip[0], tip[1], 1, 1).data].slice(0, 3));
+  });
+  gl.triggerRepaint();
+}), tip);
+await page.waitForFunction(() => view3d.gl.loaded());
+const blue = await pixel();
+ok(blue[2] > blue[0] * 1.5, "the building is painted as a public service: " + blue);
+if (tip) {
+  await page.mouse.move(mid[0] + tip[0] - 3, mid[1] + tip[1]);
+  await page.mouse.move(mid[0] + tip[0], mid[1] + tip[1]);
+  await page.waitForFunction(() => /1768/.test(document.getElementById("map3d-tip").textContent));
+  ok(/\nServicio público · construido o reformado en 1768$/.test(await page.textContent("#map3d-tip")), "the pointer says both: " + await page.textContent("#map3d-tip"));
+}
+const usesSoFar = askedUses.length;
+await colour("age", "#props-cancel");
+ok(/"use"\]/.test(await painted()) && /^Uso/.test(await legend()), "Cancel leaves the colour and the legend as they were");
+await colour("age", "#props-accept");
+ok(/"year"\]/.test(await painted()) && /^Año de construcción o de la última reforma\nAntes de 1900\n/.test(await legend()) && askedUses.length === usesSoFar, "by age, with what had already come: " + await legend());
+await page.click("#gnp-editor-btn");
+await page.click("#props-tab-btn-sources");
+ok(await page.isEnabled("#props-building-colour"), "the Cadastre can be coloured");
+await page.selectOption("#props-src-buildings", "osm");
+ok(await page.isDisabled("#props-building-colour") && await legend() === "", "OpenStreetMap cannot, and its legend goes");
+await page.click("#props-cancel");
+await settled();
+ok(await page.evaluate(() => view3dBuildingsColour()?.id) === "age" && asked.length === shapes, "Cancel brings both back");
+/* Uses that fail: the shapes stay, neutral, and it is said once */
+usesFail = true;
+await page.evaluate(() => view3d.gl.jumpTo({ center: [-3.69, 40.42], zoom: 17, pitch: 0 }));
+await settled();
+ok(await messages() === 1 && await page.evaluate(() => msgLog.some(m => /el uso y el año de alguna zona/.test(m.text))), "it says that the uses are what is missing: " + await messages());
+ok(await page.evaluate(() => view3d.buildings.want.every(k => buildingTiles.get(k).length === 11 && !buildingTiles.get(k).some(f => "use" in f.properties))), "the shapes are there, still waiting for their colour");
+usesFail = false;
+await page.evaluate(() => { for (const k of view3d.buildings.failed.keys()) view3d.buildings.failed.set(k, -1e9); view3dBuildingsLoad(); });
+await settled();
+ok(await page.evaluate(() => view3d.buildings.want.every(k => buildingTold.has(k))), "asked again later, they come");
+/* Back to neutral in the middle: what was on its way is not wanted any more */
+await page.evaluate(() => { view3d.buildings.warned = false; msgLog.length = 0; });
+mode = "hang";
+await page.evaluate(() => { buildingTold.clear(); view3dBuildingsLoad(); });
+await page.waitForFunction(() => view3d.buildings.jobs.size === 3);
+ok(/falta el color de \d+ zonas/.test(await status()), "the bar says what is left: " + await status());
+await colour("", "#props-accept");
+ok(await page.evaluate(() => view3d.buildings.jobs.size) === 0 && await painted() === neutral && await legend() === "" && await messages() === 0, "back to neutral: nothing on its way, no legend, no message");
+mode = "ok";
+now = 0;
+await page.evaluate(p => view3d.gl.jumpTo({ center: p, zoom: 17, pitch: 60 }), SOL);
+await settled();
+
 /* ---------- Cancel, and off ---------- */
 await choose("", "#props-cancel");
 ok(await page.evaluate(() => buildingSource === "catastro" && !!view3d.gl.getLayer("buildings")), "Cancel leaves the buildings");
@@ -282,18 +371,22 @@ await choose("", "#props-accept");
 ok(await page.evaluate(() => !view3d.gl.getLayer("buildings") && !view3d.gl.getSource("buildings") && !/OpenFreeMap/.test(document.querySelector("#map3d .maplibregl-ctrl-attrib").textContent)) && await status() === "", "«Ninguna»: no buildings and no credit");
 await page.waitForFunction(async () => await dbLoadBuildingSource() === null);
 await page.waitForFunction(async () => await dbLoadBuildingInfo() === true);
+await page.evaluate(() => dbSaveBuildingColour("age"));
 before = tiles.length; /* only now: with the source on, the view may still ask for a tile */
 await reload();
 await enter();
-ok(await page.evaluate(() => buildingInfo), "the box of the data is kept too");
+ok(await page.evaluate(() => buildingInfo && buildingColour === "age"), "the box of the data and the colour are kept too");
+ok(await legend() === "", "and with no buildings there is no legend");
 ok(await page.evaluate(() => buildingSource) === null && tiles.length === before, "none is kept as none, not as the default, and nothing is asked: " + await page.evaluate(() => buildingSource) + " " + tiles.slice(before));
 await page.click("#map3d-back");
 await page.evaluate(() => openDb().then(db => new Promise(res => {
   const tx = db.transaction(DB_TREE, "readwrite");
   tx.objectStore(DB_TREE).put({ v: 1, id: "javascript:alert(1)" }, BUILDING_SOURCE_KEY);
+  tx.objectStore(DB_TREE).put({ v: 1, id: "toString" }, BUILDING_COLOUR_KEY);
   tx.oncomplete = res;
 })));
 ok(await page.evaluate(() => dbLoadBuildingSource()) === "osm", "a saved source that is not in the catalogue is the default one");
+ok(await page.evaluate(() => dbLoadBuildingColour()) === null, "…and a saved colour that is not in the list, the neutral one");
 
 ok(errors.filter(e => !/400|500/.test(e)).length === 0, "no errors: " + errors.join(" | "));
 await browser.close();

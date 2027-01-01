@@ -346,10 +346,10 @@
       "build": "202701011549"
     },
     "propiedades-fuentes.png": {
-      "sha256": "13fd831d7b5874dca6e607292d4b0c134adb3da725bf24a820b22bc1c1178fd7",
+      "sha256": "ecaf7a58731605ec9fc7875d9ce532c0a1698e03cdb117368d81036556738d7d",
       "section": "2.1",
       "version": "3.5.0",
-      "build": "202701011549"
+      "build": "202701011612"
     },
     "propiedades-preferencias.png": {
       "sha256": "e5c0a5a0b9802986b4dd4e10ee2c60bc17ac46f6a719d46be841b91b0b9e681b",
@@ -441,11 +441,23 @@
       "version": "3.5.0",
       "build": "202701011549"
     },
+    "vista-3d-edificios-antiguedad.png": {
+      "sha256": "8eb26deba95e7e241105232fbd3264578150019ec42a8ba6f8da175c32f36150",
+      "section": "7.19",
+      "version": "3.5.0",
+      "build": "202701011612"
+    },
     "vista-3d-edificios-catastro.png": {
       "sha256": "c1193ef97d6d033dcb7dea92f5d3ac3ee0b865085bb2751d700ea2455596d84c",
       "section": "7.19",
       "version": "3.5.0",
       "build": "202701011549"
+    },
+    "vista-3d-edificios-uso.png": {
+      "sha256": "26abe5abaad4b4b1d99f53453e1de533c328e3fde86dde55cc563e996fce1b41",
+      "section": "7.19",
+      "version": "3.5.0",
+      "build": "202701011612"
     },
     "vista-3d-edificios.png": {
       "sha256": "798dc05dee93feebb7178213c9c21cc041a042bcf948c52559018fd777a91402",

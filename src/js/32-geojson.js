@@ -1190,6 +1190,28 @@ async function dbLoadBuildingInfo() {
   });
 }
 
+/* What the buildings of the 3D view are coloured by: an id of BUILDING_COLOURS. Nothing
+   saved, or one that is not in the list = null, the neutral colour      */
+const BUILDING_COLOUR_KEY = "buildingColour";
+const BUILDING_COLOUR_SCHEMA = 1;
+async function dbSaveBuildingColour(id) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_TREE, "readwrite");
+    tx.objectStore(DB_TREE).put({ v: BUILDING_COLOUR_SCHEMA, id }, BUILDING_COLOUR_KEY);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function dbLoadBuildingColour() {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const rq = db.transaction(DB_TREE, "readonly").objectStore(DB_TREE).get(BUILDING_COLOUR_KEY);
+    rq.onsuccess = () => resolve(rq.result && rq.result.v === BUILDING_COLOUR_SCHEMA && buildingColourById(rq.result.id) ? rq.result.id : null);
+    rq.onerror = () => reject(rq.error);
+  });
+}
+
 /* Unidad de medida y formato de latitud/longitud: mismo patrón que
    VERTMAX_KEY/VERTMAX_SCHEMA, ajustes GLOBALES (panel de Propiedades,
    43-points-editor.js) que antes vivían solo en memoria, sin persistir

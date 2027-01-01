@@ -329,11 +329,11 @@ scenario("propiedades-ajustes.png", "2.1", async out => {
 });
 
 scenario("propiedades-fuentes.png", "2.1", async out => {
-  const { ctx, page } = await openApp({ viewport: { width: 1440, height: 1100 } });
+  const { ctx, page } = await openApp({ viewport: { width: 1440, height: 1260 } });
   await page.click("#gnp-editor-btn");
   await page.click("#props-tab-btn-sources");
   /* taller, to show the buildings and the itineraries' block (key and address) under the elevation sources */
-  await page.evaluate(() => { document.querySelector("#props-dialog .dlg-box").style.height = "980px"; });
+  await page.evaluate(() => { document.querySelector("#props-dialog .dlg-box").style.height = "1120px"; });
   /* a key of the right shape that is not real: the field stays hidden and the line under it tells how it ends */
   await page.fill("#props-ors-key", "5b3ce3597851110001cf6248abcdefabcdefabcdefabcdef12345678");
   await page.waitForTimeout(200);
@@ -1470,9 +1470,9 @@ scenario("vista-3d-estrellas.png", "7.19", async out => {
 /* ===== 7.19 3D view: the buildings, from each source ===== */
 /* The REAL services, around the Puerta del Sol (some 40 s of downloads from the
    Cadastre), the same view with both, and the terrain of AWS                */
-async function buildingsShot(out, source, ready, pick) {
+async function buildingsShot(out, source, ready, pick, colour = null) {
   const { ctx, page } = await openApp({ route: page => page.route(/elevation-tiles-prod/, tileRoute) });
-  await page.evaluate(id => { elevSources.mdt = null; buildingSource = id; buildingInfo = true; }, source);
+  await page.evaluate(([id, colour]) => { elevSources.mdt = null; buildingSource = id; buildingInfo = true; buildingColour = colour; }, [source, colour]);
   await view(page, [40.4172, -3.7035], 17);
   await settle(page);
   await page.click("#view3d-toggle");
@@ -1507,8 +1507,9 @@ scenario("vista-3d-edificios.png", "7.19", out => buildingsShot(out, "osm",
     }
     return best && best.at;
   }));
-scenario("vista-3d-edificios-catastro.png", "7.19", out => buildingsShot(out, "catastro",
-  () => { const b = view3d.buildings; return b.want.length && b.want.every(k => buildingTiles.has(k)); },
+/* The Cadastre: the pointer, on the Casa de Correos */
+const cadastreShot = (out, colour) => buildingsShot(out, "catastro",
+  () => { const b = view3d.buildings; return b.want.length && !b.jobs.size && !view3dBuildingsPending(b).length && !b.failed.size; },
   () => {
     const box = view3d.gl.getContainer(), r = box.getBoundingClientRect();
     for (let y = 60; y < box.clientHeight; y += 8) for (let x = 20; x < box.clientWidth; x += 8) {
@@ -1516,7 +1517,10 @@ scenario("vista-3d-edificios-catastro.png", "7.19", out => buildingsShot(out, "c
       if (f && f.id.startsWith("0444101VK4704C") && f.properties.floors > 3) return [r.left + x + 60, r.top + y + 16];
     }
     return null;
-  }));
+  }, colour);
+scenario("vista-3d-edificios-catastro.png", "7.19", out => cadastreShot(out, null));
+scenario("vista-3d-edificios-uso.png", "7.19", out => cadastreShot(out, "use"));
+scenario("vista-3d-edificios-antiguedad.png", "7.19", out => cadastreShot(out, "age"));
 
 /* ===== 7.20 Radar coverage (PREDICT .scr) ===== */
 /* The real file of the reference case (Sesolles); the properties dialog and the two panels over its coverage at FL125 */

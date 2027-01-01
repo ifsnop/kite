@@ -1953,11 +1953,14 @@ function renderPropsBuildings() {
   propsSrcBuildings.replaceChildren(...BUILDING_SOURCES.map(s => new Option(s.label, s.id)), new Option(tr("Ninguna"), ""));
   propsSrcBuildings.value = buildingSource || "";
   propsBuildingInfo.checked = buildingInfo;
+  propsBuildingColour.replaceChildren(new Option(tr("Neutro"), ""), ...BUILDING_COLOURS.map(c => new Option(c.label, c.id)));
+  propsBuildingColour.value = buildingColour || "";
   renderPropsBuildingsUrl();
 }
 function renderPropsBuildingsUrl() {
   const s = buildingSourceById(buildingSource);
   propsBuildingInfo.disabled = !s; /* no buildings, no data */
+  propsBuildingColour.disabled = !s || !!s.tiles; /* OpenStreetMap's tiles bring neither use nor year */
   document.getElementById("props-src-buildings-url").textContent = s ? s.base : tr("No se consulta.");
 }
 const propsSrcBuildings = document.getElementById("props-src-buildings");
@@ -1968,6 +1971,11 @@ propsSrcBuildings.addEventListener("change", () => {
 });
 const propsBuildingInfo = document.getElementById("props-building-info");
 propsBuildingInfo.addEventListener("change", () => { buildingInfo = propsBuildingInfo.checked; });
+const propsBuildingColour = document.getElementById("props-building-colour");
+propsBuildingColour.addEventListener("change", () => {
+  buildingColour = propsBuildingColour.value || null;
+  view3dBuildingsSync(); /* as with the source */
+});
 /* The address the openrouteservice key is sent to (69-routing.js, loaded
    later: read when the tab is drawn, not at load) */
 function renderPropsOrsUrl() {
@@ -2181,7 +2189,7 @@ async function togglePropsDialog() {
   if (!gnpStore) gnpStore = await dbLoadGnp();
   propsDraftGnp = { ...gnpStore };
   propsOriginal = { uiTheme, unit: measureUnit, altitudeUnit, profileMaxM, fresnelFreqMHz, coordFormat, vertexEditMax,
-                    arcSegments, kmzMaxUncompressedMB, elevSources, buildingSource, buildingInfo, tunables: { ...CFG }, advancedPrefs, orsKey };
+                    arcSegments, kmzMaxUncompressedMB, elevSources, buildingSource, buildingInfo, buildingColour, tunables: { ...CFG }, advancedPrefs, orsKey };
   applyAdvancedPrefs(advancedPrefs);
   propsOrsKeyInput.value = orsKey || "";
   showOrsKey(false);
@@ -2226,8 +2234,9 @@ function cancelPropsDialog() {
   arcSegments = propsOriginal.arcSegments;
   kmzMaxUncompressedMB = propsOriginal.kmzMaxUncompressedMB;
   elevSources = propsOriginal.elevSources;
-  if (propsOriginal.buildingSource !== buildingSource) {
+  if (propsOriginal.buildingSource !== buildingSource || propsOriginal.buildingColour !== buildingColour) {
     buildingSource = propsOriginal.buildingSource;
+    buildingColour = propsOriginal.buildingColour;
     view3dBuildingsSync();
   }
   buildingInfo = propsOriginal.buildingInfo;
@@ -2255,6 +2264,7 @@ document.getElementById("props-accept").addEventListener("click", () => {
   dbSaveElevSources(elevSources);
   dbSaveBuildingSource(buildingSource).catch(() => { /* chosen until the page is closed */ });
   dbSaveBuildingInfo(buildingInfo).catch(() => { /* the same */ });
+  dbSaveBuildingColour(buildingColour).catch(() => { /* the same */ });
   if (propsOriginal && orsKey !== propsOriginal.orsKey) {
     (orsKey ? dbSaveOrsKey(orsKey) : dbDeleteOrsKey())
       .catch(() => navMessage(tr("No se pudo guardar la clave de openrouteservice: valdrá hasta cerrar la página.")));
