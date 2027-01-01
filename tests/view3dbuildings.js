@@ -3,7 +3,9 @@
    read of the Cadastre's answer and what the pointer hits.
    tests/fixtures/catastro-edificios-madrid.xml is a REAL answer (the block of
    the Puerta del Sol, December 2026) cut down to 15 of its 504 parts, untouched
-   otherwise, and …-none.xml a whole real one of the open sea. What is written here is
+   otherwise, and …-none.xml a whole real one of the open sea. catastro-usos-madrid.xml is the
+   real answer with the use and year of that block (January 2027; 7 of its 78 buildings) and
+   catastro-usos-industria.xml one industrial building of San Blas. What is written here is
    only what the service does not give at will. The network and the drawing are
    in browser/view3d-buildings.mjs.                                         */
 const fs = require("fs");
@@ -16,7 +18,8 @@ const src = between("/* Nombre sin prefijo", "/* KML usa color") + "\n" + fn("te
   + between("/* buildings:pure begin */", "/* buildings:pure end */")
   + "\nreturn { decodeXmlBytes, parseCadastreXml, BUILDINGS_MAX_TILES, BUILDINGS_MAX_VERTICES, buildingTileKey, buildingTileBox,"
   + " buildingTilesFor, buildingsUrl, parseBuildings, buildingAtRay, buildingName, buildingSourceById,"
-  + " buildingsOfFeature, buildingRise, BUILDING_SOURCE_DEFAULT };";
+  + " buildingsOfFeature, buildingRise, BUILDING_SOURCE_DEFAULT,"
+  + " parseBuildingFacts, buildingColourById, buildingClass, buildingColourPaint, BUILDING_COLOURS, BUILDING_NO_DATA };";
 const v = new Function("DOMParser", src)(DOMParser);
 
 let failed = 0;
@@ -133,6 +136,51 @@ ok(hit([bridge, tall], [0, 1, 0], { alt: 655, reach: 1e4 }) === "tall", "what is
 same(v.buildingName({ render_height: 19 }, 3), "Edificio (≈ 19 m)", "its height");
 same(v.buildingName({ render_height: 5 }, 3), "Edificio sin altura en OpenStreetMap (se dibuja a 5 m)", "5 m is what a tile says when nobody has written the height");
 same(v.buildingName({ render_height: "<b>" }, 3), "Edificio (≈ 0 m)", "nonsense from the network is not repeated");
+
+/* ---------- 6. Use and year ---------- */
+ok(v.buildingsUrl("https://x/", SOL, "Building") === v.buildingsUrl("https://x/", SOL).replace("bu:BuildingPart&", "bu:Building&"), "the same box, asked for the buildings and not their parts");
+const uses = fixture("catastro-usos-madrid.xml"), facts = v.parseBuildingFacts(doc(uses), 2027);
+same([...facts].map(([rc, f]) => [rc, f.use, f.year]), [["0244603VK4704C", "4_2_", 1950], ["0245503VK4704E", "4_2_", 1960], ["0245707VK4704C", "1_", 1880],
+  ["0443102VK4704C", "4_2_", 0], ["0443504VK4704C", "1_", 1943], ["0444101VK4704C", "4_3_", 1768], ["0545205VK4704F", "4_2_", 2016]], "the real answer");
+ok(/979-01-01/.test(uses) && facts.get("0443102VK4704C").year === 0, "the year 979 of the real answer is no data");
+ok(/beginning>1920-/.test(uses) && facts.get("0545205VK4704F").year === 2016 && facts.get("0443504VK4704C").year === 1943, "a rebuilt building is of its last work (decided by the user)");
+same([...v.parseBuildingFacts(doc(fixture("catastro-usos-industria.xml")), 2027).values()].map(f => f.use), ["3_"], "industry");
+ok(facts.has(parts.find(f => f.id === "0444101VK4704C_part4").id.slice(0, 14)), "the parts find their building by its reference");
+same([...v.parseBuildingFacts(doc(fixture("catastro-edificios-none.xml")))], [], "«No records» here too");
+throwsWith(() => v.parseBuildingFacts(doc("<html><body>Mantenimiento</body></html>")), /formato inesperado/, "a page instead of the data");
+const altered = (from, to) => { ok(uses.includes(from), "the fixture has «" + from + "»"); return v.parseBuildingFacts(doc(uses.replace(from, to)), 2027); };
+for (const bad of ["2028-01-01", "", "sin fecha", "19999-01-01", "-500-01-01"]) ok(altered("end>1768-01-01T00:00:00<", `end>${bad}<`).get("0444101VK4704C").year === 0, `the year «${bad}» is no data`);
+for (const bad of ["", "9_otro", "&lt;b&gt;"]) ok(altered("currentUse>4_3_publicServices<", `currentUse>${bad}<`).get("0444101VK4704C").use === "", `the use «${bad}» is no data`);
+
+const use = v.buildingColourById("use"), age = v.buildingColourById("age");
+ok(v.buildingColourById("otro") === null && v.buildingColourById(null) === null, "an unknown colour is the neutral one");
+same([1768, 1899, 1900, 1959, 1960, 2000, 2027, 0].map(year => age.classes.indexOf(v.buildingClass(age, { year }))), [0, 0, 1, 2, 3, 5, 5, -1], "the class of each year, its first one included");
+ok(v.buildingClass(use, { use: "4_2_" }).label === "Comercio" && v.buildingClass(use, { use: "" }) === null, "…and of each use");
+/* The expressions, run as MapLibre does (only the operators they use) */
+const run = (e, p) => {
+  if (!Array.isArray(e)) return e;
+  const [op, ...a] = e;
+  if (op === "get") return p[a[0]];
+  if (op === "has") return a[0] in p;
+  if (op === "!") return !run(a[0], p);
+  if (op === "case") return run(a[0], p) ? run(a[1], p) : run(a[2], p);
+  if (op === "interpolate") return "neutral";
+  if (op === "match") { const x = run(a[0], p), i = a.slice(1, -1).findIndex((k, n) => n % 2 === 0 && k === x); return i < 0 ? a[a.length - 1] : a[i + 2]; }
+  if (op === "step") { const x = run(a[0], p); let out = a[1]; for (let i = 2; i < a.length; i += 2) if (x >= a[i]) out = a[i + 1]; return out; }
+  throw new Error("operator " + op);
+};
+for (const c of v.BUILDING_COLOURS) {
+  const paint = v.buildingColourPaint(c, ["get", "floors"]);
+  for (const p of [...facts.values(), { use: "3_", year: 1999 }, { use: "", year: 0 }]) {
+    ok(run(paint, p) === (v.buildingClass(c, p)?.color || v.BUILDING_NO_DATA), `the map paints what the legend says (${c.id}): ${JSON.stringify(p)}`);
+  }
+  ok(run(paint, { floors: 4 }) === "neutral", "one still waiting for its data is neutral, not «no data»");
+}
+ok(v.buildingColourPaint(null, ["get", "floors"])[0] === "interpolate", "with no colour chosen, as always");
+const part4 = { id: "0444101VK4704C_part4", floors: 5, use: "4_3_", year: 1768 };
+same(v.buildingName(part4, 3, true), "Edificio de 5 plantas (≈ 15 m) · 0444101VK4704C\nServicio público · construido o reformado en 1768", "the pointer says both");
+same([v.buildingName(part4, 3), v.buildingName({ ...part4, use: "", year: 0 }, 3, true), v.buildingName({ id: part4.id, floors: 5 }, 3, true)],
+  Array(3).fill("Edificio de 5 plantas (≈ 15 m) · 0444101VK4704C"), "…not in neutral, nor what is not known");
 
 if (failed) { console.error(`${failed} failed`); process.exit(1); }
 console.log("VIEW 3D BUILDINGS TESTS OK");

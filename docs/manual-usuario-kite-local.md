@@ -90,7 +90,7 @@ En la parte superior están el título de la aplicación y cinco botones de alca
 *Figura 6. Con «Preferencias avanzadas» marcada aparecen, en rojo, las pestañas «Interfaz», «Fichas», «Mapa y teclado», «Archivos» y «Red». Aquí, «Archivos»: cada fila con su campo y su unidad; el tamaño máximo de un shapefile, cambiado a 600 MB, lleva el nombre en negrita.*
 
 ![Propiedades, pestaña Fuentes de datos, con el servicio elegido para el terreno y para la superficie](img/propiedades-fuentes.png)
-*Figura 7. Propiedades, pestaña «Fuentes de datos»: de qué servicio sale el terreno (MDT) y la superficie (MDS) en las consultas de elevación, con el nombre completo, el conjunto de datos, el proveedor y la dirección del servicio elegido debajo de cada selector; después, la fuente de los edificios de la vista 3D y, abajo, la clave de openrouteservice para los itinerarios con la dirección a la que se envía.*
+*Figura 7. Propiedades, pestaña «Fuentes de datos»: de qué servicio sale el terreno (MDT) y la superficie (MDS) en las consultas de elevación, con el nombre completo, el conjunto de datos, el proveedor y la dirección del servicio elegido debajo de cada selector; después, la fuente de los edificios de la vista 3D, si se muestran sus datos y su color y, abajo, la clave de openrouteservice para los itinerarios con la dirección a la que se envía.*
 
 ![Propiedades, pestaña Restaurar, con el aviso y el botón que borra los datos guardados](img/propiedades-restaurar.png)
 *Figura 8. Propiedades, pestaña «Restaurar»: el botón solo abre una segunda confirmación, no borra nada por sí mismo.*
@@ -806,6 +806,12 @@ La **vista 3D** enseña lo que hay activado en el árbol a su **altitud**, sobre
 ![El mismo lugar con los edificios del Catastro, divididos en partes de distinta altura, y el ratón sobre uno: sus plantas, su altura aproximada y su referencia catastral](img/vista-3d-edificios-catastro.png)
 *Figura 76. El mismo encuadre con la fuente «Catastro (España)»: cada edificio va dividido en partes, y el rótulo da las plantas de esa parte, la altura estimada a 3 m por planta y la referencia catastral.*
 
+![El mismo lugar con los edificios del Catastro coloreados por su uso, la leyenda de los colores abajo a la izquierda y el ratón sobre uno: sus plantas, su uso y su año](img/vista-3d-edificios-uso.png)
+*Figura 77. Los edificios del Catastro con «Color de los edificios: Por uso»: vivienda en naranja, comercio en marrón, oficinas en azul claro y servicio público en azul oscuro. Con los datos de los edificios activados, el rótulo da también el uso y el año.*
+
+![El mismo lugar con los edificios coloreados por el año de construcción o de la última reforma, de azul oscuro los anteriores a 1900 a amarillo los posteriores a 2000, y su leyenda](img/vista-3d-edificios-antiguedad.png)
+*Figura 78. El mismo encuadre con «Por antigüedad»: cuanto más claro, más reciente. Un edificio antiguo reformado tiene el color del año de la última reforma.*
+
 **A qué altura se dibuja cada cosa.** La decide el modo de altitud que trajera el archivo (`<altitudeMode>` en un KML):
 
 | Lo que dice el archivo | Cómo se ve en 3D |
@@ -832,7 +838,13 @@ La **vista 3D** enseña lo que hay activado en el árbol a su **altitud**, sobre
   | **Catastro (España)** | España, **sin el País Vasco ni Navarra**, que tienen catastro propio | Las **plantas sobre rasante** de cada parte del edificio, a **3 m** por planta (se cambia en las preferencias avanzadas, «Mapa y teclado») | Las plantas de esa parte, su altura aproximada y su **referencia catastral** | Unos 40 s en el centro de Madrid |
   | **Ninguna** | — | — | — | No se pide nada |
 
-  - **Los datos de cada edificio no se muestran de partida.** Para ver un rótulo con su altura (y, con el Catastro, sus plantas y su referencia catastral) al pasar el ratón, marca **«Mostrar datos de la capa de edificios»**, debajo de la fuente, en Propiedades › Fuentes de datos.
+  - **Los datos de cada edificio no se muestran de partida.** Para ver un rótulo con su altura (y, con el Catastro, sus plantas y su referencia catastral; si están coloreados, también su uso y su año) al pasar el ratón, marca **«Mostrar datos de la capa de edificios»**, debajo de la fuente, en Propiedades › Fuentes de datos.
+  - **Colorear por uso o por antigüedad** (solo con el Catastro). En la misma pestaña, **«Color de los edificios»**: «Neutro» (el de partida), **«Por uso»** (vivienda, comercio, oficinas, servicio público, industria o agrario) o **«Por antigüedad»** (seis tramos, desde «Antes de 1900» hasta «Desde 2000»). Una **leyenda** abajo a la izquierda dice qué es cada color.
+    - El uso es el **principal** del edificio: las tiendas de los bajos de un bloque de viviendas no salen.
+    - El año es el de **construcción o el de la última reforma** que conste en el Catastro: un edificio de 1920 reformado en 2016 sale como de 2016.
+    - En **gris**, los edificios de los que el Catastro no da el dato, o da un año imposible.
+    - Cada zona necesita **otra consulta** y tarda más: primero aparecen los edificios en el color neutro y luego se colorean. La barra de arriba dice a cuántas zonas les falta el color.
+    - Con OpenStreetMap la opción está apagada: sus datos no dicen ni el uso ni el año.
   - **En España el Catastro es más completo.** OpenStreetMap depende de lo que haya apuntado cada colaborador: en el centro de Madrid tienen plantas o altura unos dos de cada tres edificios; en otras ciudades, uno de cada cuatro.
   - **La altura es siempre una estimación.** Un tejado, una planta baja alta o una torre de iglesia pueden no salir: no sirve para saber si algo libra un edificio.
   - Los del Catastro se piden por zonas de unos 230 m de lado, primero la del centro, hasta 16 alrededor (algo menos de 1 km²). La barra de arriba dice cuántas **faltan**, si hay que **acercarse más** o si el Catastro **no tiene datos** ahí. Lo que ya ha llegado no se vuelve a pedir mientras no cierres la página.
@@ -846,7 +858,7 @@ La **vista 3D** enseña lo que hay activado en el árbol a su **altitud**, sobre
 Un archivo **`.scr` (PREDICT, «screening» versión 2)** describe, para cada azimut de un radar, la **altitud mínima a la que se ve un blanco** (el perfil de visibilidad que deja el terreno). KITE Local lo dibuja como la **cobertura de ese radar a un nivel de vuelo**. Se añade **arrastrando el archivo** al panel, como una ortofoto COG: se lee y se comprueba primero, y solo entonces se **copia al almacenamiento del navegador**, así que vuelve al abrir la aplicación sin soltarlo otra vez. El aviso dice qué ha entrado: el radar, cuántos azimuts, el alcance, la altitud de la antena y el nivel que se muestra.
 
 ![Cobertura de un radar en modo pasos, de FL100 a FL250, con sus propiedades y los dos paneles de lectura](img/cobertura-radar.png)
-*Figura 77. La cobertura del radar de Sesolles en **modo pasos** (FL100 a FL250, cada 50: los contornos anidados), el diálogo de propiedades (pestaña «Coberturas») y los dos paneles: «Línea de vista» (a la izquierda) y «Horizonte por azimut» (a la derecha). En el mapa, la línea roja discontinua es el azimut del panel de la izquierda, y el círculo naranja, la distancia del panel de la derecha.*
+*Figura 79. La cobertura del radar de Sesolles en **modo pasos** (FL100 a FL250, cada 50: los contornos anidados), el diálogo de propiedades (pestaña «Coberturas») y los dos paneles: «Línea de vista» (a la izquierda) y «Horizonte por azimut» (a la derecha). En el mapa, la línea roja discontinua es el azimut del panel de la izquierda, y el círculo naranja, la distancia del panel de la derecha.*
 
 - **Qué se dibuja.** El contorno de lo que el radar ve **a un nivel de vuelo** (un único polígono, con sus huecos), dentro de su alcance. Un nivel sin cobertura no dibuja nada. **Nace a FL125.**
 - **Propiedades (🎨)**, en tres pestañas: **Estilos**, **Coberturas** y **Atributos** (la de los datos del sensor, más abajo).
@@ -864,10 +876,10 @@ Un archivo **`.scr` (PREDICT, «screening» versión 2)** describe, para cada az
 - **El sensor, en la pestaña «Atributos».** Lo que dice el archivo sobre el radar (nombre, posición, azimuts, alcance, alturas de la antena, la torre y el terreno, factor k y referencia de altura) está en una **tabla** en la pestaña «Atributos» del mismo diálogo, con las unidades de distancia, altitud y coordenadas de Propiedades.
 
 ![La pestaña «Estilos» de una cobertura con «Solo contorno»: el relleno, en gris](img/cobertura-radar-estilo.png)
-*Figura 78. La pestaña «Estilos» de una cobertura con «Solo contorno»: el color y la opacidad del relleno quedan en gris.*
+*Figura 80. La pestaña «Estilos» de una cobertura con «Solo contorno»: el color y la opacidad del relleno quedan en gris.*
 
 ![La pestaña «Atributos» de una cobertura: los datos del radar en una tabla](img/cobertura-radar-atributos.png)
-*Figura 79. La pestaña «Atributos» de una cobertura de radar, con los datos del sensor.*
+*Figura 81. La pestaña «Atributos» de una cobertura de radar, con los datos del sensor.*
 - **Cómo se calcula.** Cada azimut se trata con la Tierra de radio efectivo `k·R` que trae el archivo y las posiciones sobre el elipsoide WGS84; el alcance es oblicuo (el que mide el radar). Las altitudes son sobre el nivel del mar (EGM96). Los nodos del archivo son el perfil de visibilidad, no el terreno.
 - **Un archivo que no se puede leer** se rechaza entero, con el **número de línea** y su contenido: nunca se salta un azimut, porque la cobertura saldría con huecos que parecerían ciertos.
 - **Se guardan** con el nodo el archivo, los niveles y el modo, el cono, el alcance, el azimut y la distancia de los paneles y el estilo.
@@ -878,7 +890,7 @@ Un archivo **`.scr` (PREDICT, «screening» versión 2)** describe, para cada az
 Un track de GPX, o un recorrido con hora de un KML (`gx:Track`), guarda la hora de cada punto. A cualquier otra línea se le pueden poner (más abajo, «Poner horas a una línea»). Si las tiene, su fila lleva un botón **⏱** que abre, arriba en el mapa, los controles para recorrerlo. De entrada **se ve el track completo**, como siempre; al pulsar ▶ se dibuja solo lo ya recorrido, con un punto en la posición de ese momento.
 
 ![Dos tracks recorridos a la vez, cada uno con su estela](img/track-tiempo.png)
-*Figura 80. Dos tracks a la vez, con una estela de 30 minutos: los puntos más antiguos, más tenues.*
+*Figura 82. Dos tracks a la vez, con una estela de 30 minutos: los puntos más antiguos, más tenues.*
 
 - **Los botones.** Ir al inicio (si estaba en marcha, sigue desde ahí), reproducir o pausa, parar (se detiene y vuelve al inicio) e ir al final, que muestra el track completo. Al llegar al final se detiene y queda completo; si se pulsa ▶ entonces, vuelve a empezar.
 - **El deslizador** salta a cualquier momento. La fecha y la hora que se ven son las de este equipo; al pasar el ratón sale la hora UTC.
@@ -889,7 +901,7 @@ Un track de GPX, o un recorrido con hora de un KML (`gx:Track`), guarda la hora 
 - **Revisar las horas.** La lista de puntos de la línea («Ver y editar…», apartado 6.2) tiene en un track una cuarta columna, **Hora**, con la de cada punto tal como viene en el archivo (con una Z al final es UTC). Se puede corregir ahí, escrita como `2026-09-12T07:20:00Z`, o dejar en blanco; sin la Z es la hora de este equipo, y se guarda en UTC; una hora que no se entiende se señala con su línea y no se acepta la lista. Si se pega una lista sin esa columna, los puntos que siguen estando conservan su hora.
 
 ![La lista de puntos de un track, con la hora de cada uno en la última columna](img/track-puntos-hora.png)
-*Figura 81. La lista de puntos de un track, con la columna de la hora.*
+*Figura 83. La lista de puntos de un track, con la columna de la hora.*
 
 - **Al editar los puntos** sobre el mapa, los que se mueven conservan su hora y los nuevos quedan sin ella. Mientras se edita se ve el track completo.
 - **Al exportar a KML**, un track con horas sale como `gx:Track`, el formato que Google Earth recorre en el tiempo.
@@ -899,7 +911,7 @@ Un track de GPX, o un recorrido con hora de un KML (`gx:Track`), guarda la hora 
 **Poner horas a una línea.** Cualquier línea, dibujada o importada, se convierte en un track con **«Poner horas…»**, en su menú contextual o en su diálogo de propiedades:
 
 ![La ventana «Poner horas a» una línea, con la salida, la velocidad y el resultado en hora local y en UTC](img/poner-horas.png)
-*Figura 82. «Poner horas…»: la salida y la velocidad se escriben; la duración y la llegada salen solas.*
+*Figura 84. «Poner horas…»: la salida y la velocidad se escriben; la duración y la llegada salen solas.*
 
 1. Escribe la **salida**: la fecha y la hora de este equipo. La ventana dice cuál es su zona horaria, y enseña al lado cómo se guardan, en UTC.
 2. Elige con qué se calcula: una **velocidad constante** (en kt, km/h, mph o m/s) o la **hora de llegada**.
@@ -917,7 +929,7 @@ La misma información está disponible en cualquier momento con la tecla `?` o e
 Esa × es la norma de **todas** las ventanas de la aplicación: arriba a la derecha de la barra del título, siempre en el mismo sitio y con el mismo aspecto, y **equivale al botón «Cancelar»** de la ventana o, si no tiene, a «Cerrar» (con «Escape» pasa lo mismo). En las ventanas cuyo único botón sería «Cerrar» (la chuleta, los cálculos geodésicos y el perfil de una ruta) es además lo único: en vez de un pie con un solo botón, la × en la barra del título, que se ve siempre, y ese espacio para el contenido. Las demás conservan su pie con «Cancelar», «Aceptar», etc.
 
 ![Chuleta de atajos de teclado completa](img/atajos.png)
-*Figura 83. Chuleta de atajos de teclado (tecla `?`), pestaña «Navegación». Las otras tres son «Actuar», «Visor» y «Dibujar y editar».*
+*Figura 85. Chuleta de atajos de teclado (tecla `?`), pestaña «Navegación». Las otras tres son «Actuar», «Visor» y «Dibujar y editar».*
 
 **Moverse por el árbol**
 
@@ -1016,7 +1028,7 @@ Esa × es la norma de **todas** las ventanas de la aplicación: arriba a la dere
 
 KITE Local guarda automáticamente, en el propio navegador y en el propio dispositivo (nunca en un servidor), el árbol completo de capas y la posición y el zoom del mapa (y, si se abre un enlace a una vista, lo que ese enlace trae), con un pequeño retardo tras cada cambio para no repetir el guardado en cada pulsación. Al volver a abrir la aplicación, el árbol y la vista se restauran tal como se dejaron. La geometría y la ficha de cada capa se guardan una sola vez, al cargarla o al cambiar su forma; desplegar, activar, mover o borrar solo vuelve a guardar la estructura del árbol, así que no frena la aplicación aunque lo guardado ocupe cientos de megas. Si al abrir faltara en el almacenamiento la información de alguna capa (por ejemplo, tras borrar a mano los datos del sitio), esa capa se quita del árbol y un aviso lo dice. Este guardado es local a cada navegador: para llevar el mismo contenido a otro dispositivo hace falta exportarlo (apartado 7.6) o copiarlo por el portapapeles del sistema (apartado 7.5).
 
-Las **unidades de distancia y de altitud**, el **formato de latitud/longitud** y la **longitud máxima de un perfil**, elegidos en el panel 🏷️ Propiedades (apartado 2.1), sí se guardan y se restauran al volver a abrir la aplicación. También se guardan las **fuentes de elevación** y la de los **edificios** elegidas en «Fuentes de datos», los **valores cambiados en las preferencias avanzadas** (solo los que difieren de los de partida) y si la casilla «Preferencias avanzadas» está marcada, la **clave de openrouteservice** (nunca en un archivo exportado), las **capas base propias** (apartado 4.1, solo su tipo, nombre y dirección), la **última versión para la que salió la ventana «Novedades»** (y si se marcó no volver a mostrarla) y la **posición y el tamaño de la ficha de información** si se ha movido o redimensionado (apartado 6.5). La cuadrícula de elevación no tiene unidad propia: usa la de altitud. Las capas de elevación y de perfil se guardan con el árbol, y la de un perfil guarda también sus curvas: «Mostrar perfil» las enseña sin volver a descargar.
+Las **unidades de distancia y de altitud**, el **formato de latitud/longitud** y la **longitud máxima de un perfil**, elegidos en el panel 🏷️ Propiedades (apartado 2.1), sí se guardan y se restauran al volver a abrir la aplicación. También se guardan las **fuentes de elevación** y la de los **edificios**, con su color, elegidas en «Fuentes de datos», los **valores cambiados en las preferencias avanzadas** (solo los que difieren de los de partida) y si la casilla «Preferencias avanzadas» está marcada, la **clave de openrouteservice** (nunca en un archivo exportado), las **capas base propias** (apartado 4.1, solo su tipo, nombre y dirección), la **última versión para la que salió la ventana «Novedades»** (y si se marcó no volver a mostrarla) y la **posición y el tamaño de la ficha de información** si se ha movido o redimensionado (apartado 6.5). La cuadrícula de elevación no tiene unidad propia: usa la de altitud. Las capas de elevación y de perfil se guardan con el árbol, y la de un perfil guarda también sus curvas: «Mostrar perfil» las enseña sin volver a descargar.
 
 La **copia de la aplicación para el uso sin conexión** (apartado 7.11) se guarda también en el navegador, aparte de los datos: solo contiene la propia aplicación y las librerías con versión fija que ya usa; nunca mapas, resultados de búsquedas ni nada de lo que descarga de servidores ajenos.
 

@@ -104,7 +104,8 @@
   try {
     buildingSource = await dbLoadBuildingSource();
     buildingInfo = await dbLoadBuildingInfo();
-  } catch { /* the default source, without its data */ }
+    buildingColour = await dbLoadBuildingColour();
+  } catch { /* the default source, without its data or its colours */ }
 
   /* La credencial de Copernicus antes que los mapas base: sin ella la
      capa no puede ni construir su URL (ver shWmsUrl).                */

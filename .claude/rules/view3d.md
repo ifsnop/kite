@@ -267,6 +267,22 @@ OpenMapTiles schema, layer `building`), which MapLibre asks for and draws by its
   service gives it to every block it touches.
 - **«No records» comes as an OGC exception with HTTP 200**: an empty block, cached.
 
+- **Colour by use or by age** (`buildingColour`, an id of `BUILDING_COLOURS` or null = neutral,
+  the default; phase 1 of `docs/plan-real-roofs/PLAN.md`, 2027-01-01). Use and year are in
+  `bu:Building`, not in the parts, and the service refuses both types in one request: a second
+  one per block, a job with the prefix `BUILDING_FACTS` in the same queue, asked only with a
+  colour chosen and after all the shapes. They join by the cadastral reference.
+  - **The year is that of `end`, the last work** (the user's decision; the original year had
+    been proposed), so every text says «construcción o última reforma».
+  - A part WITHOUT the property `use` is still waiting and is drawn neutral; `use: ""` and
+    `year: 0` are «no data», grey. Do not mix the two up: what fails would look like no data.
+  - Repainting is `updateData({ add })` of the same features: one whose `id` is there replaces
+    the old one. Changing the colour asks for nothing that has already come.
+  - Colours: measured for colour-blind people against each other and the grey (`dataviz`
+    validator, all pairs). Change one and measure again. The walls are shaded by MapLibre, so
+    lightness alone cannot tell two classes apart: that is why the ages also change hue.
+  - Off with OpenStreetMap: its tiles bring neither.
+
 **Both**:
 - **MapLibre draws them** (`fill-extrusion`, inserted before deck.gl's layers, which
   write no depth): it stands each part on the terrain by itself.
@@ -313,6 +329,7 @@ OpenMapTiles schema, layer `building`), which MapLibre asks for and draws by its
 `tests/view3dbuildings.js` and `tests/browser/view3d-buildings.mjs`; clouds:
 `tests/view3d.js` (5b) and `tests/browser/view3d-clouds.mjs`. The
 manual figures are `vista-3d.png`, `vista-3d-nubes.png`, `vista-3d-estrellas.png`,
-`vista-3d-edificios.png` and `vista-3d-edificios-catastro.png` (`tools/capturas.mjs`, real terrain and
+`vista-3d-edificios.png`, `vista-3d-edificios-catastro.png`, `vista-3d-edificios-uso.png`
+and `vista-3d-edificios-antiguedad.png` (`tools/capturas.mjs`, real terrain and
 the real services). Every OTHER 3D test pins `buildingSource = null`, or it would go out to the network. What is
 left out is in `docs/pendientes-y-propuestas-kite-local.md`, 1.17.

@@ -526,7 +526,8 @@ function view3dBuildUi() {
     back: box.querySelector("#map3d-back"),
     exaggeration: box.querySelector("#map3d-exaggeration"),
     sky: box.querySelector("#map3d-sky"),
-    buildings: box.querySelector("#map3d-buildings")
+    buildings: box.querySelector("#map3d-buildings"),
+    legend: box.querySelector("#map3d-legend")
   };
   for (const x of VIEW3D_EXAGGERATIONS) ui.exaggeration.add(new Option(`×${x}`, x));
   const skyNames = { real: tr("Tiempo real"), day: tr("Día"), night: tr("Noche") };
@@ -775,7 +776,7 @@ function view3dHover(e) {
     /* A building hides the ground behind it: it is asked before what is draped */
     const building = picked?.object ? null : view3dBuildingAt(x, y);
     const layer = picked?.object?.name ?? (building ? undefined : view3dDrapedAt(x, y)[0]?.properties.name);
-    const name = layer ?? (building && buildingInfo ? buildingName(building.properties, CFG.BUILDING_FLOOR_M) : undefined);
+    const name = layer ?? (building && buildingInfo ? buildingName(building.properties, CFG.BUILDING_FLOOR_M, !!view3dBuildingsColour()) : undefined);
     gl.getCanvas().style.cursor = layer === undefined ? "" : "pointer"; /* a click selects it */
     const tip = view3dUi.tip;
     /* Nothing of the data under the pointer: maybe a star of the sky (two lines). Not
@@ -784,6 +785,7 @@ function view3dHover(e) {
     const text = name ?? star;
     tip.hidden = !text;
     tip.classList.toggle("star", !!star);
+    tip.classList.toggle("building", layer === undefined && !!name);
     if (!text) return;
     tip.textContent = text;
     const { box } = view3dUi;
