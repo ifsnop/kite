@@ -43,6 +43,14 @@ start(l, 2, "tile", 5000);
 st = v.loadState(l, 5400);
 same([st.done, st.total, st.ratio], [0, 2, 0], "the next load starts from zero");
 
+/* All in before the line was due: it must not come up, full, while it waits to be sure */
+l = v.loadsNew();
+start(l, 3);
+for (const k of ["tile0", "tile1", "tile2"]) v.loadEnd(l, k, v.LOAD_SHOW_MS - 50);
+same(v.loadState(l, v.LOAD_SHOW_MS + 50), { shown: false }, "a quick load does not flash at the end");
+v.loadStart(l, "tile3", "tile", v.LOAD_SHOW_MS + 60);
+ok(v.loadState(l, v.LOAD_SHOW_MS + 70).shown, "and if it goes on, it is shown");
+
 /* Tiles that ask for more tiles: a gap shorter than the wait is the same load */
 l = v.loadsNew();
 start(l, 1);

@@ -21,12 +21,12 @@ const LOAD_RECENT = 10;       /* the pace is that of the last answers: the first
 /* `pending`: what has been asked for (any key) and its kind. `kinds`: how many of each
    kind have been answered and, in `times`, when it began to be asked for and when the
    last ones came. `floor`: how far the
-   line has got, so that it does not go backwards.                            */
-const loadsNew = () => ({ pending: new Map(), kinds: new Map(), open: false, start: 0, last: 0, floor: 0 });
+   line has got, so that it does not go backwards. `seen`: it has been shown.  */
+const loadsNew = () => ({ pending: new Map(), kinds: new Map(), open: false, seen: false, start: 0, last: 0, floor: 0 });
 
 function loadStart(l, key, kind, now) {
   if (l.pending.has(key)) return;
-  if (!l.open) Object.assign(l, { open: true, start: now, floor: 0, kinds: new Map() });
+  if (!l.open) Object.assign(l, { open: true, seen: false, start: now, floor: 0, kinds: new Map() });
   if (!l.kinds.has(kind)) l.kinds.set(kind, { done: 0, times: [now] });
   l.pending.set(key, kind);
   l.last = now;
@@ -71,7 +71,9 @@ function loadState(l, now) {
   if (!l.open) return null;
   const done = [...l.kinds.values()].reduce((n, k) => n + k.done, 0), total = done + l.pending.size;
   if (!l.pending.size && now - l.last >= LOAD_SETTLE_MS) { l.open = false; return null; }
-  if (now - l.start < LOAD_SHOW_MS) return { shown: false };
+  /* All in before its time to be shown: it would come up full, for the wait of LOAD_SETTLE_MS */
+  if (!l.seen && (now - l.start < LOAD_SHOW_MS || !l.pending.size)) return { shown: false };
+  l.seen = true;
   l.floor = Math.max(l.floor, total ? done / total : 0);
   return { shown: true, done, total, ratio: l.floor, left: loadLeft(l, now), long: now - l.start >= LOAD_LABEL_MS };
 }

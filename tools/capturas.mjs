@@ -148,6 +148,8 @@ async function settle(page, { ms = 250, tiles = true } = {}) {
       return t.length > 0 && t.every(i => i.complete && i.naturalWidth > 0) && !document.querySelector("#map .leaflet-tile-loading");
     }, null, { timeout: 40000 });
   }
+  /* The loading line stays a moment at 100 % before it goes */
+  if (tiles) await page.waitForFunction(() => document.getElementById("load-bar").hidden, null, { timeout: 40000 });
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   await page.waitForTimeout(ms);
 }
