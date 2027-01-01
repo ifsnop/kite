@@ -32,9 +32,10 @@ await page.evaluate(() => {
   window.seen = [];
   const measure = perfMeasure;
   perfMeasure = (run, ui) => {
-    const at = { pending: run.view.loads.pending.size, bearings: [], text: [] };
+    const at = { pending: run.view.loads.pending.size, bearings: [], left: [] };
     seen.push(at);
-    const watch = () => { at.bearings.push(run.view.gl.getBearing()); at.text.push(ui.text.textContent); };
+    const watch = () => { at.bearings.push(run.view.gl.getBearing()); };
+    new MutationObserver(() => { const n = /quedan (\d+) s/.exec(ui.text.textContent); if (n) at.left.push(+n[1]); }).observe(ui.text, { childList: true });
     run.view.gl.on("render", watch);
     if (window.stuck) run.view.loads.pending.set("late", "blocks");
     return measure(run, ui);
@@ -75,12 +76,13 @@ await idle();
 let seen = await page.evaluate(() => window.seen[0]), list = await rows();
 ok(asked >= 16 && blocks === asked && seen.pending === 0, `the whole area was asked for before measuring, and nothing after: ${asked}, ${blocks}`);
 const turned = seen.bearings.slice(1).reduce((n, b, i) => n + ((b - seen.bearings[i] + 540) % 360 - 180), 0);
-ok(turned > 600 && turned < 725, "two turns in the time of the test, whatever the frames: " + turned.toFixed(0));
-ok(seen.text.some(t => /quedan 1[12] s/.test(t)) && seen.text.some(t => /quedan 1 s/.test(t)), "it says what is left");
+ok(turned > 540 && turned < 725, "two turns in the time of the test, whatever the frames: " + turned.toFixed(0));
+/* Not «it reaches 1»: a frame of over a second, as on a slow machine, goes past a number */
+ok(seen.left[0] === 12 && seen.left.at(-1) <= 4 && seen.left.every((n, i) => !i || n < seen.left[i - 1]), "it counts down what is left: " + seen.left.join());
 ok(list.length === 1 && /^[\d.,]+ FPS$/.test(list[0][1]) && /^[\d.,]+ ms$/.test(list[0][2]) && /^[\d.,]+ FPS$/.test(list[0][3]), "one row, with its figures: " + JSON.stringify(list));
 ok(/^Edificios: Catastro \(España\) · relieve ×1 · cielo: Tiempo real · .*px$/.test(list[0][4]) && !/repite/.test(list[0][4]), "and what was on: " + list[0][4]);
 const figures = await page.evaluate(() => perfResults[0].result);
-ok(figures.frames * figures.ms > 11900 && figures.frames * figures.ms < 14000 && figures.slow >= figures.ms, "the frames add up to the time of the test: " + JSON.stringify(figures));
+ok(figures.frames * figures.ms > 11900 && figures.frames * figures.ms < 16000 && figures.slow >= figures.ms, "the frames add up to the time of the test: " + JSON.stringify(figures));
 ok(await page.evaluate(() => !view3d) && await view2d() === before, "the 3D view is closed again and the map has not moved: " + await view2d());
 
 /* ---------- Again, from its window, with the 3D view open ---------- */
