@@ -232,3 +232,18 @@ paths:
   `DOMParser` ni Leaflet en worker).
 - Iconos de marcador sin coste de red: empotrados, `applyMarkerStyle`
   síncrona (ver `marker-icons.md`).
+
+## The frame meter (`84-frame-meter.js`)
+
+Asked for by the user (2027-01-01) to measure the performance on a real machine: a graph with the
+latency of each frame and two smoothed values, in the advanced preferences (`FRAME_METER`, off).
+
+- **Latency is the time between two `requestAnimationFrame`**, in 2D and in 3D alike: it includes
+  whatever makes a frame late, the graphics card too. It never goes below that of the screen.
+- **The means are of 1 s and 5 s, over time and not over frames** (the user gave 5 and 10 as an
+  example and asked for the usual ones). Over 5 or 10 frames the line is almost the instant one.
+  FPS is 1000 / mean latency; never average the FPS of each frame, it hides the slow ones.
+- **It is measured while moving**: still, nothing is drawn and everything says 60 FPS. To compare
+  two options, the same movement with each, longer than the long mean.
+- It is outside `#map` (not in the exported PNG) and off it asks for no frame.
+- The gap of a hidden tab is skipped (`visibilitychange`); a real freeze is not.

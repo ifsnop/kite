@@ -19,7 +19,8 @@
 const WHATS_NEW = [
   { version: "next", items: [
     N_("En la vista 3D, los edificios del Catastro se pueden colorear por su uso o por su antigüedad: elige «Color de los edificios» en Propiedades → Fuentes de datos."),
-    N_("En la vista 3D, los edificios del Catastro pueden llevar la foto aérea de su tejado: marca «Tejados con la foto aérea (PNOA)» en Propiedades → Fuentes de datos.")
+    N_("En la vista 3D, los edificios del Catastro pueden llevar la foto aérea de su tejado: marca «Tejados con la foto aérea (PNOA)» en Propiedades → Fuentes de datos."),
+    N_("Un medidor con gráfica enseña cuánto tarda en dibujarse cada imagen del mapa, en 2D y en 3D: se activa en las preferencias avanzadas, pestaña «Interfaz».")
   ] },
   { version: "3.5.0", items: [
     N_("Un track con horas, de un GPX o de un KML, se puede recorrer en el tiempo con el botón ⏱ de su fila: a la velocidad real o hasta 300 veces más rápido, saltando al momento que quieras."),

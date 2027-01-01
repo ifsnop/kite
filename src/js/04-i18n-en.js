@@ -19,6 +19,7 @@ registerLang("en", "English", {
   "Pasos que se pueden deshacer": "Steps that can be undone",
   "Filas que salta Re Pág / Av Pág en el árbol": "Rows Page Up / Page Down skip in the tree",
   "Distancia para empezar a arrastrar una fila": "Distance to start dragging a row",
+  "Mostrar el medidor de fotogramas (FPS) sobre el visor": "Show the frame meter (FPS) over the viewer",
   "Zoom al centrar un punto (🔍)": "Zoom when centring a point (🔍)",
   "Zoom al buscar unas coordenadas": "Zoom when searching for coordinates",
   "Zoom mínimo al elegir un lugar sin extensión": "Minimum zoom when choosing a place with no extent",
@@ -410,6 +411,8 @@ registerLang("en", "English", {
   "Elige qué propiedades de «{fileName}» forman el nombre de cada elemento. El orden en que las marques es el orden en que se unen con « / ».": "Choose which properties of “{fileName}” make up the name of each item. The order in which you tick them is the order in which they are joined with “ / ”.",
   "Esta elección se recuerda para futuros archivos con esta misma estructura y se puede cambiar en 🏷️ Propiedades → Índices de GeoJSON.": "This choice is remembered for future files with the same structure and can be changed in 🏷️ Properties → GeoJSON indexes.",
   "Automático": "Automatic",
+  "activado": "on",
+  "desactivado": "off",
   "Valor de partida: {value}": "Default value: {value}",
   "Esa clave de openrouteservice no es válida: solo letras, cifras y los signos _ = . -, de 20 a 512 caracteres.": "That openrouteservice key is not valid: only letters, digits and the signs _ = . -, from 20 to 512 characters.",
   "Ocultar la clave": "Hide the key",
@@ -863,6 +866,7 @@ registerLang("en", "English", {
   /* 68-whats-new.js */
   "En la vista 3D, los edificios del Catastro se pueden colorear por su uso o por su antigüedad: elige «Color de los edificios» en Propiedades → Fuentes de datos.": "In the 3D view, the buildings of the Cadastre can be coloured by their use or their age: choose «Colour of the buildings» in Properties → Data sources.",
   "En la vista 3D, los edificios del Catastro pueden llevar la foto aérea de su tejado: marca «Tejados con la foto aérea (PNOA)» en Propiedades → Fuentes de datos.": "In the 3D view, the buildings of the Cadastre can have the aerial photograph of their roof: tick «Roofs with the aerial photograph (PNOA)» in Properties → Data sources.",
+  "Un medidor con gráfica enseña cuánto tarda en dibujarse cada imagen del mapa, en 2D y en 3D: se activa en las preferencias avanzadas, pestaña «Interfaz».": "A meter with a graph shows how long each frame of the map takes, in 2D and in 3D: turn it on in the advanced preferences, “Interface” tab.",
   "Un track con horas, de un GPX o de un KML, se puede recorrer en el tiempo con el botón ⏱ de su fila: a la velocidad real o hasta 300 veces más rápido, saltando al momento que quieras.": "A track with times, from a GPX or a KML, can be played back with the ⏱ button of its row: at real speed or up to 300 times faster, jumping to any moment you like.",
   "Al recorrer un track se puede ver solo una estela con lo último que ha hecho, de 30 segundos a 1 hora, con los puntos más antiguos más tenues.": "While playing a track you can see just a trail of its last part, from 30 seconds to 1 hour, with the oldest points fainter.",
   "Se pueden recorrer varios tracks a la vez, cada uno en su sitio a la misma hora: selecciónalos y pulsa ⏱ en uno de ellos.": "Several tracks can be played at once, each one where it was at the same time: select them and press ⏱ on one of them.",
@@ -1152,6 +1156,9 @@ registerLang("en", "English", {
   "Edificios: falta la foto de los tejados de {n} zonas…": { one: "Buildings: the photograph of the roofs of {n} block to go…", other: "Buildings: the photograph of the roofs of {n} blocks to go…" },
   "Edificios: falta el color de {n} zonas…": { one: "Buildings: the colour of {n} block to go…", other: "Buildings: the colour of {n} blocks to go…" },
   "Edificios: el Catastro no tiene datos aquí": "Buildings: the Cadastre has no data here",
+  /* 84-frame-meter.js */
+  "Inmediata": "Instant",
+  "Media de {n} s": "{n} s average",
   /* index.html */
   "KITE Local — KML Interactive Tree Explorer": "KITE Local — KML Interactive Tree Explorer",
   "KITE Local": "KITE Local",

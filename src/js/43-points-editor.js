@@ -1800,7 +1800,7 @@ for (const id of Object.keys(PROPS_TABS)) {
    (readClampedNumber), an unreadable one goes back to the current value. The
    label of a changed setting is in bold; the row's title gives the default. */
 const tunableRows = new Map(); /* id → { t, row, input } */
-const tunableText = (t, v) => `${tunableShown(t, v).toLocaleString(uiLang)}${t.unit ? " " + tr(t.unit) : ""}`;
+const tunableText = (t, v) => t.bool ? (v ? tr("activado") : tr("desactivado")) : `${tunableShown(t, v).toLocaleString(uiLang)}${t.unit ? " " + tr(t.unit) : ""}`;
 function buildTunableRows() {
   for (const t of TUNABLES) {
     const list = propsDialog.querySelector(`.tunables-list[data-tunables="${t.tab}"]`);
@@ -1808,11 +1808,13 @@ function buildTunableRows() {
     row.className = "dlg-row";
     row.title = tr("Valor de partida: {value}", { value: tunableText(t, t.def) });
     const input = document.createElement("input");
-    input.type = "number";
+    input.type = t.bool ? "checkbox" : "number";
     input.id = `tunable-${t.id}`;
-    input.min = tunableShown(t, t.min);
-    input.max = tunableShown(t, t.max);
-    input.step = t.step || 1;
+    if (!t.bool) {
+      input.min = tunableShown(t, t.min);
+      input.max = tunableShown(t, t.max);
+      input.step = t.step || 1;
+    }
     const label = document.createElement("label");
     label.htmlFor = input.id;
     label.textContent = tr(t.label);
@@ -1828,7 +1830,7 @@ function buildTunableRows() {
     list.append(row);
     tunableRows.set(t.id, { t, row, input });
     input.addEventListener("change", () => {
-      const v = readClampedNumber(input, tunableShown(t, t.min), tunableShown(t, t.max), tr(t.label), t.unit ? tr(t.unit) : "");
+      const v = t.bool ? Number(input.checked) : readClampedNumber(input, tunableShown(t, t.min), tunableShown(t, t.max), tr(t.label), t.unit ? tr(t.unit) : "");
       if (v !== null) setTunable(t.id, Math.min(t.max, Math.max(t.min, tunableStored(t, v))));
       renderTunable(t.id);
     });
@@ -1836,7 +1838,8 @@ function buildTunableRows() {
 }
 function renderTunable(id) {
   const { t, row, input } = tunableRows.get(id);
-  input.value = tunableShown(t, CFG[id]);
+  if (t.bool) input.checked = CFG[id] === 1;
+  else input.value = tunableShown(t, CFG[id]);
   row.classList.toggle("changed", CFG[id] !== t.def);
 }
 function renderTunables() {
@@ -1851,7 +1854,8 @@ const TUNABLE_EFFECTS = {
   PF_FRESNEL_ZONE: () => refreshProfileChart(),
   ELEV_ALERT_DIFF: () => { refreshElevCells(); refreshProfileChart(); },
   BUILDING_FLOOR_M: () => view3dBuildingsSync(),
-  BUILDING_ROOF_FLOORS: () => view3dBuildingsSync()
+  BUILDING_ROOF_FLOORS: () => view3dBuildingsSync(),
+  FRAME_METER: () => frameMeterSync()
 };
 function setTunable(id, v) {
   if (CFG[id] === v) return;

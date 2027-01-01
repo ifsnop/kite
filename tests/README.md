@@ -864,6 +864,16 @@ LOAD PROGRESS TESTS OK
 
 The pure part of the line that says how much of the view is loaded (`09-load-progress.js`). **Covers:** requests answered out of all, one key counted once; what is no longer wanted leaving the total; the line never going back when more requests appear, until the view moves; when it shows, when the label does and when it ends; and the time left, by kind of request, from the pace of the last answers, with no figure until the slowest kind has given one. The network and the drawing are in `browser/load-progress.mjs`.
 
+### `framemeter.js`
+
+**Salida de `npm test`:**
+```
+── Frame meter, pure part: the latency of each frame, the means over one and five seconds, the scale of the graph and the figures
+FRAME METER TESTS OK
+```
+
+The pure part of the frame meter (`84-frame-meter.js`). **Covers:** the means over one and five seconds against their definition worked out the slow way, frame by frame, with slow ones in between; that they are over time (ten frames at 10 FPS fill the short one) and that FPS comes from the mean latency; a freeze longer than both; what is kept in memory; the scale of the graph, up and back; and the figures in ms and FPS. The setting and the drawing are in `browser/frame-meter.mjs`.
+
 ### `view3dbuildings.js`
 
 **Salida de `npm test`:**
@@ -1710,6 +1720,16 @@ BROWSER VIEW 3D CLOUDS TESTS OK
 ```
 
 The volumetric clouds of the 3D view, read back from the picture they are painted in. **Covers:** nothing made or painted at the tilt the view opens with; by day, clouds with blue between them, lit and shaded sides and soft edges, none under the horizon and no bright fringe; a small picture without a graphics card; none by night, forced or by the clock; the same ones after leaving the view and coming back, others in the next session; sliding when the camera moves; a third of the pixels while it moves and all of them again on their own once it stops; and a program that does not compile leaving the sky without clouds.
+
+### `browser/frame-meter.mjs`
+
+**Salida de `npm test`:**
+```
+── Browser: the frame meter — off to begin with and then costing nothing, switched on in the advanced preferences, a slow frame seen in it, in 2D and in 3D, cancelled, kept
+BROWSER FRAME METER TESTS OK
+```
+
+The frame meter in the page. **Covers:** off to begin with, and then no frame is asked for; the checkbox among the advanced preferences, seen at once, Cancel and Accept; the three rows; a frame held back for 400 ms seen in the figures, in the graph (its pixel) and softened by the mean; the time of a hidden tab left out; what drawing it costs; its place in 2D, under the bar of the 3D view and with the panel folded; out of what is exported, and the mouse through it; and kept after a reload.
 
 ### `browser/load-progress.mjs`
 
