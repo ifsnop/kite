@@ -6943,14 +6943,14 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202701012137";
+const BUILD = "202701020019";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
    al preparar un release, y debe coincidir con el tag de GitHub que se
    crea justo después del commit que la sube. Lo comprueba
    .github/workflows/release.yml antes de publicar el Release.        */
-const VERSION = "3.5.0";
+const VERSION = "3.6.0";
 /* The link to the repository goes next to the version, which is what makes
    knowing which build is running actionable: from there one reaches that
    version's code. `target="_blank"` on purpose —leaving the page in the same
@@ -32271,7 +32271,7 @@ async function queryWikipediaAt(latlng) {
      the new version (tests/whatsnew.js fails if package.json's version
      has no entry).                                                     */
 const WHATS_NEW = [
-  { version: "next", items: [
+  { version: "3.6.0", items: [
     N_("En la vista 3D, los edificios del Catastro se pueden colorear por su uso o por su antigüedad: elige «Color de los edificios» en Propiedades → Fuentes de datos."),
     N_("En la vista 3D, los edificios del Catastro pueden llevar la foto aérea de su tejado: marca «Tejados con la foto aérea (PNOA)» en Propiedades → Fuentes de datos."),
     N_("Un medidor con gráfica enseña cuánto tarda en dibujarse cada imagen del mapa, en 2D y en 3D: se activa en las preferencias avanzadas, pestaña «Interfaz»."),
