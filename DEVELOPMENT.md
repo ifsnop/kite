@@ -11,10 +11,10 @@ This page is for people who work on the code: what is done and what is still ope
 ### Done
 
 - **The sources are split.** The application is edited as `src/index.html`,
-  `src/styles.css`, `src/sw.js` and 60 JavaScript files, concatenated into the
+  `src/styles.css`, `src/sw.js` and 61 JavaScript files, concatenated into the
   shipped file by `build.js`. The single-file product is the output, not the
   source.
-- **There are automated tests.** 164 suites run against the shipped
+- **There are automated tests.** 166 suites run against the shipped
   file — most under Node, plus a set that drives a real headless browser —
   covering coordinate parsing and formatting, UTM, KML namespaces and
   styles, geometry conversion, serialization, tree navigation and
@@ -42,7 +42,9 @@ This page is for people who work on the code: what is done and what is still ope
   with libgeotiff's parameter fallbacks and anything else rejected by name.
 - **Obstacles in a route profile**: polygons with altitude (the KML altitude mode is now kept, shown and editable) cross the route as blocks and show whether they block the start–end line; they are saved with the profile, together with its towers.
 - **3D view** (Shift+3; it selects layers and changes base maps, but edits no geometry): the switched-on layers at their altitude over the terrain, drawn by MapLibre GL and deck.gl, both loaded on demand; the KML altitude mode of lines and points and `<extrude>` are now read and exported; a sky that follows the sun (volumetric clouds by day, new ones each session, the real stars with names and constellations by night, and looking up past the end of the tilt); and a relief built from the IGN MDT chosen in Propiedades (MDT200, MDT25 or MDT05 by zoom, AWS Terrain Tiles as the fallback). Buildings from OpenStreetMap (OpenFreeMap tiles) or, in Spain, from the Cadastre, with an estimated height; those of the Cadastre can be coloured by main use or by the year of their last work, and carry the PNOA photograph of their roofs. Coverage volumes and the profile's line of sight in 3D are the next phases.
-- **A frame meter** (advanced preferences): the latency of each frame and its means over 1 and 5 seconds, in a graph over the viewer, 2D or 3D.
+- **A frame meter** (advanced preferences): the latency of each frame and its means over 5 and 15 seconds, in a graph over the viewer, 2D or 3D.
+- **A performance test** (same place): one minute of 3D view over Madrid, always the same
+  journey, with the average FPS of each run and the options it was made with.
 - **Tracks in time** (GPX, and `gx:Track` of a KML, read and exported): the hours of the points, shown and editable in the list of points, played with a shared
   clock (×0.5 to ×300, ×1 is real time), a slider and an optional fading trail, several tracks at once,
   on a canvas of its own; points edited afterwards keep their hours.

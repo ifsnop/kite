@@ -240,10 +240,30 @@ latency of each frame and two smoothed values, in the advanced preferences (`FRA
 
 - **Latency is the time between two `requestAnimationFrame`**, in 2D and in 3D alike: it includes
   whatever makes a frame late, the graphics card too. It never goes below that of the screen.
-- **The means are of 1 s and 5 s, over time and not over frames** (the user gave 5 and 10 as an
-  example and asked for the usual ones). Over 5 or 10 frames the line is almost the instant one.
+- **The means are of 5 s and 15 s, over time and not over frames** (chosen by the user; they were
+  1 and 5, too short to compare). Over 5 or 10 frames the line is almost the instant one.
   FPS is 1000 / mean latency; never average the FPS of each frame, it hides the slow ones.
 - **It is measured while moving**: still, nothing is drawn and everything says 60 FPS. To compare
-  two options, the same movement with each, longer than the long mean.
+  two options, the performance test below: nobody makes the same movement twice by hand.
 - It is outside `#map` (not in the exported PNG) and off it asks for no frame.
 - The gap of a hidden tab is skipped (`visibilitychange`); a real freeze is not.
+
+## The performance test (`85-perf-test.js`)
+
+Asked for by the user (2027-01-01): one minute of 3D view over Madrid, turning, always the same, and
+the average FPS, to be repeated switching options on and off.
+
+- **It is an order, not a setting**: the box in Propiedades (`#props-perf-test`, «Interfaz») is never saved
+  and comes unticked; it acts on Accept, so the options are changed and measured in one go.
+- **First a turn that downloads, then the one that measures**, along the same way (stopping only at the
+  corners left tiles of the way for the measure). If something was still coming, the row says so; each
+  request is timed on its own (`perfLate`), because on the move MapLibre reads again tiles that it
+  has, some in every frame, and «something is pending» was always true.
+- **The camera goes by the clock**, in `easeTo` legs: the same journey whatever the FPS. Not a `jumpTo`
+  per frame: each ends a movement and the buildings are worked out again.
+- **The route fits what is kept**: 80 m, zoom 17, 50 degrees need 31 blocks at most, whatever the shape
+  of the window. That is why `ROOFS_KEEP` is 32 (it was 20, less than one turn on the spot needs).
+  Changing the route or those limits: count the blocks again, with a narrow window too.
+- FPS = frames / time. The results live until the page is closed; nothing is sent or saved.
+- It leaves the view as it was (camera and `look`, or 2D), also when it is cut short.
+- **Close everything else while measuring**: two runs at once gave less than half the FPS.

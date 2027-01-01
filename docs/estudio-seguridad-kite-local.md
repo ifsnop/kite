@@ -19,7 +19,7 @@ KITE Local es una aplicación de visualización y consulta de información geoes
 
 1. **El origen de cada capa de información es conocido, declarado y verificable.** Tanto la cartografía de fondo como los servicios auxiliares (elevación del terreno, búsqueda de topónimos) proceden de organismos oficiales o de proveedores identificados, y la propia aplicación restringe por configuración los orígenes de red a los que puede conectarse — con dos excepciones deliberadas y acotadas en las que el propio usuario elige el origen (una dirección que escribe para descargar un archivo o para consultar un servicio de mapas ArcGIS, y un mapa base de teselas de un servidor propio), descritas en el apartado 6.2.
 2. **La aplicación no modifica los datos geoespaciales que muestra.** La geometría, las coordenadas y la altitud de cada elemento cargado se conservan tal como están definidas en el archivo de origen a lo largo de todo el ciclo de vida (carga, visualización, guardado y exportación). Las únicas excepciones son un número reducido de correcciones controladas, de alcance mínimo, siempre notificadas al usuario y nunca aplicadas en silencio, que se describen en detalle en el apartado 4.
-3. **El comportamiento descrito está verificado mediante una batería de pruebas automatizadas** que se ejecuta contra el propio archivo que se distribuye —no contra una copia aparte del código— y que en la fecha de este documento supera sus 164 conjuntos de comprobaciones sin ninguna incidencia.
+3. **El comportamiento descrito está verificado mediante una batería de pruebas automatizadas** que se ejecuta contra el propio archivo que se distribuye —no contra una copia aparte del código— y que en la fecha de este documento supera sus 166 conjuntos de comprobaciones sin ninguna incidencia.
 
 El documento está dirigido a personal auditor y experto en seguridad, no a personal programador: describe el comportamiento de la aplicación, su alcance y sus garantías, sin entrar en detalles de implementación.
 
@@ -229,7 +229,7 @@ Esta forma de proceder asegura que lo que las pruebas certifican es, literalment
 
 ### 7.2 Alcance actual de la batería de pruebas
 
-En la fecha de este documento, la batería está compuesta por 164 conjuntos de pruebas independientes, agrupados por área, y todos ellos superados sin ninguna incidencia en la última ejecución realizada para este estudio. Las áreas cubiertas incluyen, entre otras:
+En la fecha de este documento, la batería está compuesta por 166 conjuntos de pruebas independientes, agrupados por área, y todos ellos superados sin ninguna incidencia en la última ejecución realizada para este estudio. Las áreas cubiertas incluyen, entre otras:
 
 **Interpretación de archivos y formatos de origen**
 - Lectura de archivos KML, con independencia del prefijo de espacio de nombres que use cada archivo.
@@ -364,6 +364,7 @@ En la fecha de este documento, la batería está compuesta por 164 conjuntos de 
 - Con varios elementos seleccionados, la casilla de visibilidad de uno de ellos aplica el estado elegido a todos sin deshacer la selección, y su lupa encuadra el conjunto.
 - La vista 3D, que no modifica geometrías: cómo se lee la altitud de cada geometría según su modo, que solo se dibuja lo activado, el tope de vértices y la lectura y exportación de `<extrude>`; y en un navegador real, que sus bibliotecas y el relieve no se piden antes de abrirla, que cada modo queda a su altura, que entrar y salir sin tocar la cámara no mueve el mapa, que al mirar hacia el cielo los volúmenes siguen casando con el terreno, que la brújula y el indicador de inclinación dicen hacia dónde mira la cámara, que una estrella solo enciende la constelación a la que pertenece, que un clic selecciona la capa que se ve en ese punto (y pregunta cuál si hay varias, también con el mismo nombre), que los mapas base elegidos en ella son los mismos del 2D, que las nubes solo salen de día y nunca sobre el terreno, y que la única infracción de la política de contenido es la descrita en el apartado 6.2. De los edificios, con una tesela real de OpenStreetMap y una respuesta real del Catastro: que solo se consulta la fuente elegida (con «Ninguna», ninguna), que un fallo del servidor se cuenta una vez, y del Catastro que se pide primero lo más cercano y con tope, que ninguno se pierde ni se repite, que los datos incorrectos se descartan uno a uno, que sus datos (altura, plantas y referencia catastral) solo se muestran si el usuario lo activa, que el uso y el año no se piden si no se ha elegido colorear por ellos, que el color pintado es el de la leyenda y que lo desconocido sale como «sin datos», que las fotos de los tejados no se piden si no se han activado y que cada tejado lleva la parte de la foto que le corresponde, a la altura de su edificio y solo hasta el límite de plantas, que el rótulo corresponde al edificio que se ve y que al salir se cancela lo pendiente.
 - El medidor de fotogramas del visor (apagado de partida): que sus medias son las de los tiempos medidos, que un fotograma retenido a propósito sale en la gráfica, que apagado no consume nada y que queda fuera de la imagen exportada.
+- La prueba de rendimiento (un minuto de vista 3D sobre Madrid, solo cuando el usuario la pide): que pide a los servidores de la vista 3D lo de la zona una sola vez, antes de medir; que se puede anular; que deja la vista como estaba, y que su resultado no se guarda ni se envía.
 - La línea que dice cuánto falta para completar la vista, en el mapa y en la vista 3D: que solo cuenta las peticiones que la vista ya hace (no añade ninguna), que un error o una tesela que no existe no la dejan parada, y que lo que deja de hacer falta sale de la cuenta.
 
 ### 7.3 Integración continua
@@ -372,7 +373,7 @@ Esta batería de pruebas se ejecuta de forma obligatoria en cada cambio propuest
 
 ### 7.4 Resultado verificado para este documento
 
-Como parte de la elaboración de este estudio se ha vuelto a ejecutar la batería completa de pruebas contra la versión de la aplicación identificada en la cabecera de este documento. Resultado: **164 de 164 conjuntos de pruebas superados, sin ninguna incidencia.**
+Como parte de la elaboración de este estudio se ha vuelto a ejecutar la batería completa de pruebas contra la versión de la aplicación identificada en la cabecera de este documento. Resultado: **166 de 166 conjuntos de pruebas superados, sin ninguna incidencia.**
 
 ---
 
@@ -394,7 +395,7 @@ Sobre la base de la revisión del código fuente, de la configuración de red y 
 
 1. El origen de cada fuente de cartografía y de cada servicio auxiliar que KITE Local puede consultar está identificado, documentado y restringido por configuración a una lista cerrada de proveedores oficiales o reconocidos, salvo dos excepciones deliberadas y acotadas en las que el propio usuario elige el origen (una dirección que escribe para descargar un archivo o para añadir un servicio de mapas ArcGIS, y las capas base propias contra un servidor propio), ambas descritas en el apartado 6.2.
 2. KITE Local no modifica la geometría, las coordenadas ni la altitud de los datos que carga y representa; las únicas intervenciones automáticas están acotadas a corregir errores menores y evitables del propio archivo de origen, tienen un alcance mínimo y verificable, y se comunican siempre a la persona usuaria.
-3. Este comportamiento está verificado por una batería de 164 conjuntos de pruebas automatizadas, ejecutadas contra el artefacto realmente distribuido, con resultado íntegramente satisfactorio en la fecha de este documento.
+3. Este comportamiento está verificado por una batería de 166 conjuntos de pruebas automatizadas, ejecutadas contra el artefacto realmente distribuido, con resultado íntegramente satisfactorio en la fecha de este documento.
 
 Estas tres garantías, tomadas en conjunto, sustentan el uso de KITE Local como herramienta de consulta y visualización fiel de información geoespacial dentro del alcance descrito en el apartado 8.
 

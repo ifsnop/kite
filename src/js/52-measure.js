@@ -250,6 +250,7 @@ function refreshDoubleClickZoom() {
 }
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
+  if (perfRun) { stopPerfTest(); return; } /* it covers everything */
   /* Escape closes open dialogs first; otherwise cancels tool/selection */
   if (!ctxMenuEl.hidden) { closeCtxMenu(); return; }
   /* La confirmación de borrar varias capas está encima de todo lo demás */
@@ -267,6 +268,7 @@ document.addEventListener("keydown", e => {
   if (!descDialog.hidden) { hideLayerInfo({ dismiss: true }); return; }
   if (!geocalcDialog.hidden) { toggleGeocalcDialog(); return; }
   if (!profileDialog.hidden) { closeProfileDialog(); return; }
+  if (isPerfResultsOpen()) { closePerfResults(); return; }
   if (isScreeningPanelOpen()) { closeScreeningPanels(); return; }
   if (!colorPicker.hidden) { cancelColorPicker(); return; }
   if (!iconPicker.hidden) { cancelIconPicker(); return; }

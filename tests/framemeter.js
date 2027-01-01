@@ -11,7 +11,7 @@ const ok = (c, m) => { if (!c) { console.error("FAIL: " + m); failed++; } };
 const near = (a, b, m) => ok(Math.abs(a - b) < 1e-6, `${m}: ${a} and ${b}`);
 const run = (f, n, ms) => { for (let i = 0; i < n; i++) v.framesAdd(f, ms); return f.graph.at(-1); };
 
-ok(v.FRAME_MEANS.join() === "1000,5000", "one second and five");
+ok(v.FRAME_MEANS.join() === "5000,15000", "five seconds and fifteen");
 let f = v.framesNew();
 ok(run(f, 1, 20).join() === "20,20,20", "with one frame, the three say the same");
 
@@ -19,7 +19,7 @@ ok(run(f, 1, 20).join() === "20,20,20", "with one frame, the three say the same"
 f = v.framesNew();
 const all = [];
 let seed = 7;
-for (let i = 0; i < 2000; i++) {
+for (let i = 0; i < 4000; i++) {
   seed = seed * 16807 % 2147483647;
   const ms = i % 97 === 0 ? 400 : 5 + seed % 40;
   all.push(ms);
@@ -33,19 +33,19 @@ for (let i = 0; i < 2000; i++) {
   });
 }
 ok(f.graph.length === v.FRAME_GRAPH, "the graph keeps its width: " + f.graph.length);
-ok(f.ms.length < 600, "and only the frames of the longest mean are kept: " + f.ms.length);
+ok(f.ms.length < 1500, "and only the frames of the longest mean are kept: " + f.ms.length);
 
 /* ---------- Over time: a slow spell shows at once in the short one ---------- */
 f = v.framesNew();
-run(f, 600, 10);
-const slow = run(f, 10, 100); /* one second at 10 FPS */
-near(slow[1], 100, "after one second at 10 FPS, the mean of one second says 10 FPS");
-near(slow[2], 5000 / 410, "and that of five, 410 frames in five seconds: 82 FPS, not the 88 of averaging the FPS of each");
-const back = run(f, 100, 10);
-near(back[1], 10, "one second later the short one has forgotten it");
+run(f, 2000, 10);
+const slow = run(f, 50, 100); /* five seconds at 10 FPS */
+near(slow[1], 100, "after five seconds at 10 FPS, the mean of five seconds says 10 FPS");
+near(slow[2], 15000 / 1050, "and that of fifteen, 1,050 frames in fifteen seconds: 70 FPS, not the 96 of averaging the FPS of each");
+const back = run(f, 500, 10);
+near(back[1], 10, "five seconds later the short one has forgotten it");
 ok(back[2] > 12, "and the long one has not: " + back[2]);
-const frozen = run(f, 1, 8000);
-ok(frozen[1] === 8000 && frozen[2] === 8000, "a freeze longer than both means is all that they see");
+const frozen = run(f, 1, 18000);
+ok(frozen[1] === 18000 && frozen[2] === 18000, "a freeze longer than both means is all that they see");
 
 /* ---------- The graph and the figures ---------- */
 f = v.framesNew();

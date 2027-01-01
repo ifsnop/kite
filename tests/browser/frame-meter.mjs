@@ -60,7 +60,7 @@ await page.check("#tunable-FRAME_METER");
 await page.click("#props-accept");
 await told();
 s = await state();
-ok(s.rows.map(r => r[0]).join() === "Inmediata,Media de 1 s,Media de 5 s" && s.rows.every(r => /^[\d.,]+ ms$/.test(r[1]) && /^[\d.,]+ FPS$/.test(r[2])), "the three, in ms and in FPS: " + JSON.stringify(s.rows));
+ok(s.rows.map(r => r[0]).join() === "Inmediata,Media de 5 s,Media de 15 s" && s.rows.every(r => /^[\d.,]+ ms$/.test(r[1]) && /^[\d.,]+ FPS$/.test(r[2])), "the three, in ms and in FPS: " + JSON.stringify(s.rows));
 ok(!s.inMap && s.mouse === "none" && s.left === 54 && s.top === 10, "in the corner of the viewer, out of what is exported, and the mouse goes through: " + JSON.stringify(s));
 ok(await page.evaluate(() => {
   const r = document.getElementById("frame-meter").getBoundingClientRect();

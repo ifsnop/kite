@@ -868,11 +868,21 @@ The pure part of the line that says how much of the view is loaded (`09-load-pro
 
 **Salida de `npm test`:**
 ```
-── Frame meter, pure part: the latency of each frame, the means over one and five seconds, the scale of the graph and the figures
+── Frame meter, pure part: the latency of each frame, the means over five and fifteen seconds, the scale of the graph and the figures
 FRAME METER TESTS OK
 ```
 
-The pure part of the frame meter (`84-frame-meter.js`). **Covers:** the means over one and five seconds against their definition worked out the slow way, frame by frame, with slow ones in between; that they are over time (ten frames at 10 FPS fill the short one) and that FPS comes from the mean latency; a freeze longer than both; what is kept in memory; the scale of the graph, up and back; and the figures in ms and FPS. The setting and the drawing are in `browser/frame-meter.mjs`.
+The pure part of the frame meter (`84-frame-meter.js`). **Covers:** the means over five and fifteen seconds against their definition worked out the slow way, frame by frame, with slow ones in between; that they are over time (fifty frames at 10 FPS fill the short one) and that FPS comes from the mean latency; a freeze longer than both; what is kept in memory; the scale of the graph, up and back; and the figures in ms and FPS. The setting and the drawing are in `browser/frame-meter.mjs`.
+
+### `perftest.js`
+
+**Salida de `npm test`:**
+```
+── Performance test, pure part: the route over Madrid, closed and always the same, the blocks of buildings it needs, and the mean and the slowest frames of a run
+PERF TEST TESTS OK
+```
+
+The pure part of the performance test (`85-perf-test.js`). **Covers:** the route, closed, around the Puerta del Sol, always as high and as tilted, with the second turn over the first; that the 3D view keeps as many blocks of buildings and roofs as a turn needs; and the mean and the slowest 1 % of a run. The run itself is in `browser/perf-test.mjs`.
 
 ### `view3dbuildings.js`
 
@@ -1730,6 +1740,16 @@ BROWSER FRAME METER TESTS OK
 ```
 
 The frame meter in the page. **Covers:** off to begin with, and then no frame is asked for; the checkbox among the advanced preferences, seen at once, Cancel and Accept; the three rows; a frame held back for 400 ms seen in the figures, in the graph (its pixel) and softened by the mean; the time of a hidden tab left out; what drawing it costs; its place in 2D, under the bar of the 3D view and with the panel folded; out of what is exported, and the mouse through it; and kept after a reload.
+
+### `browser/perf-test.mjs`
+
+**Salida de `npm test`:**
+```
+── Browser: the performance test — started from Propiedades, the area downloaded before measuring, the same journey, the rows of the session, cancelled, and the view of the user as it was
+BROWSER PERF TEST TESTS OK
+```
+
+The performance test in the page, shortened to a few seconds (`PERF`). **Covers:** the box unticked each time and Cancel starting nothing; started by Accept with the options changed in the same go; nothing to be touched meanwhile, with the keyboard on Cancelar; all the blocks of the Cadastre asked for before measuring and none after; two whole turns in the time of the test, whatever the frames; a row per run with its figures and its options, and the notice when something was still on its way; the map in 2D and the camera in 3D as they were; and Cancel, Escape, a hidden tab and the view closed half way. Without a graphics card a frame takes a third of a second, so no figure of speed is checked.
 
 ### `browser/load-progress.mjs`
 

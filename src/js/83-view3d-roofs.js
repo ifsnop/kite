@@ -76,7 +76,7 @@ const ROOFS_PARALLEL = 2;       /* photographs at once… */
 const ROOF_TILES_PARALLEL = 6;  /* …and tiles of each */
 const ROOF_TIMEOUT = 15000;
 const ROOF_TILE_MAX_BYTES = 1024 * 1024;
-const ROOFS_KEEP = 20;          /* some 7 MB of graphics memory each */
+const ROOFS_KEEP = 32;          /* some 7 MB of graphics memory each. Turning on the spot needs up to 31 blocks: with 20 they were asked for again at every turn */
 /* MapLibre reads the terrain one level UNDER the one it is asked for. Asked for the last
    level itself, the roofs took the height of a coarser terrain, up to 0.8 m off in
    Madrid: some floated and others sank under the plain top               */
