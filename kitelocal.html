@@ -639,6 +639,21 @@
   #frame-meter i { height: 10px; border-radius: 2px; }
   #frame-meter b { font-weight: 600; text-align: right; }
 
+  /* Performance test (85-perf-test.js): nothing can be touched while it runs */
+  #perf-run { position: fixed; inset: 0; z-index: 2300; }
+  #perf-run[hidden] { display: none; }
+  #perf-run div {
+    position: absolute; left: 50%; bottom: 48px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
+    padding: 8px 8px 8px 14px; background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  #perf-dialog .dlg-box { width: min(92vw, 40rem); }
+  #perf-scroll { max-height: 45vh; overflow: auto; }
+  #perf-dialog table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+  #perf-dialog th, #perf-dialog td { padding: 5px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  #perf-dialog td:not(:last-child) { white-space: nowrap; }
+  #perf-dialog td:nth-child(2) { font-weight: 600; }
+
   /* 3D view (72-view3d.js): placed over #map by script. Above Leaflet's
      controls (1000), below the panel toggle (1100) and the windows.    */
   /* `overflow: hidden`: nothing in the box (the name under the pointer) may
@@ -2841,6 +2856,8 @@
     <div id="props-tab-ui" class="dlg-tabpanel" hidden role="tabpanel">
       <p class="dlg-hint">Avisos del panel, buscador del árbol, deshacer y teclado del árbol. Un valor fuera de rango se ajusta al límite más cercano; «Restaurar» devuelve todos los de estas pestañas a los de partida.</p>
       <div class="tunables-list" data-tunables="ui"></div>
+      <div class="dlg-row"><label for="props-perf-test">Hacer la prueba de rendimiento al aceptar</label><input type="checkbox" id="props-perf-test"></div>
+      <p class="dlg-hint">Al pulsar &#171;Aceptar&#187;, la vista 3D recorre el centro de Madrid durante 60 segundos, siempre igual, y da la media de fotogramas por segundo. Cambia opciones y rep&#237;tela para compararlas.</p>
     </div>
     <div id="props-tab-cards" class="dlg-tabpanel" hidden role="tabpanel">
       <p class="dlg-hint">Cuándo se abre y se cierra la ficha de una capa al pasar el ratón, y cuántas fichas recientes y fijadas guarda.</p>
@@ -3310,6 +3327,25 @@
       <button class="btn" id="attr-close">Cerrar</button>
       <button class="btn" id="attr-csv">Exportar CSV</button>
       <button class="btn" id="attr-style">Estilo por atributo&#8230;</button>
+    </div>
+  </div>
+</div>
+
+<!-- Performance test (85-perf-test.js): what covers the page while it runs, and its results -->
+<div id="perf-run" hidden><div><span id="perf-text" role="status"></span> <button type="button" class="btn" id="perf-stop">Cancelar</button></div></div>
+<div id="perf-dialog" class="dlg-float" hidden>
+  <div class="dlg-box">
+    <h2 class="dlg-head"><span class="dlg-title">Prueba de rendimiento</span><button type="button" class="dlg-close" data-cancel="perf-close" title="Cerrar" aria-label="Cerrar">&#215;</button></h2>
+    <div id="perf-scroll">
+      <table>
+        <thead><tr><th scope="col">N.&#186;</th><th scope="col">Media</th><th scope="col">Latencia</th><th scope="col" title="La media del 1 % de fotogramas m&#225;s lentos: los tirones">1 % m&#225;s lento</th><th scope="col">Opciones</th></tr></thead>
+        <tbody id="perf-body"></tbody>
+      </table>
+    </div>
+    <p class="dlg-hint">Cada fila es una prueba de esta sesi&#243;n. Cambia opciones en Propiedades y rep&#237;tela: el recorrido es siempre el mismo.</p>
+    <div class="dlg-actions">
+      <button class="btn" id="perf-close">Cerrar</button>
+      <button class="btn" id="perf-again">Repetir la prueba</button>
     </div>
   </div>
 </div>
@@ -4519,6 +4555,7 @@ registerLang("en", "English", {
   "En la vista 3D, los edificios del Catastro se pueden colorear por su uso o por su antigüedad: elige «Color de los edificios» en Propiedades → Fuentes de datos.": "In the 3D view, the buildings of the Cadastre can be coloured by their use or their age: choose «Colour of the buildings» in Properties → Data sources.",
   "En la vista 3D, los edificios del Catastro pueden llevar la foto aérea de su tejado: marca «Tejados con la foto aérea (PNOA)» en Propiedades → Fuentes de datos.": "In the 3D view, the buildings of the Cadastre can have the aerial photograph of their roof: tick «Roofs with the aerial photograph (PNOA)» in Properties → Data sources.",
   "Un medidor con gráfica enseña cuánto tarda en dibujarse cada imagen del mapa, en 2D y en 3D: se activa en las preferencias avanzadas, pestaña «Interfaz».": "A meter with a graph shows how long each frame of the map takes, in 2D and in 3D: turn it on in the advanced preferences, “Interface” tab.",
+  "Una prueba de rendimiento recorre Madrid en 3D durante un minuto, siempre igual, y da la media de fotogramas por segundo: así se ve cuánto cuesta cada opción. Está en la misma pestaña.": "A performance test flies over Madrid in 3D for one minute, always the same way, and gives the average frames per second, so you can see what each option costs. It is in the same tab.",
   "Un track con horas, de un GPX o de un KML, se puede recorrer en el tiempo con el botón ⏱ de su fila: a la velocidad real o hasta 300 veces más rápido, saltando al momento que quieras.": "A track with times, from a GPX or a KML, can be played back with the ⏱ button of its row: at real speed or up to 300 times faster, jumping to any moment you like.",
   "Al recorrer un track se puede ver solo una estela con lo último que ha hecho, de 30 segundos a 1 hora, con los puntos más antiguos más tenues.": "While playing a track you can see just a trail of its last part, from 30 seconds to 1 hour, with the oldest points fainter.",
   "Se pueden recorrer varios tracks a la vez, cada uno en su sitio a la misma hora: selecciónalos y pulsa ⏱ en uno de ellos.": "Several tracks can be played at once, each one where it was at the same time: select them and press ⏱ on one of them.",
@@ -4811,6 +4848,18 @@ registerLang("en", "English", {
   /* 84-frame-meter.js */
   "Inmediata": "Instant",
   "Media de {n} s": "{n} s average",
+  /* 85-perf-test.js */
+  "Prueba de rendimiento anulada: la pestaña ha dejado de verse y el navegador deja entonces de dibujar.": "Performance test cancelled: the tab was hidden, and then the browser stops drawing.",
+  "Prueba de rendimiento: abriendo la vista 3D…": "Performance test: opening the 3D view…",
+  "No se pudo completar la prueba de rendimiento: {message}": "The performance test could not be completed: {message}",
+  "Prueba de rendimiento: descargando la zona ({n} de {total})…": "Performance test: downloading the area ({n} of {total})…",
+  "Prueba de rendimiento: quedan {n} s": "Performance test: {n} s left",
+  "Edificios: {name}": "Buildings: {name}",
+  "Sin edificios": "No buildings",
+  "tejados con foto": "photographed roofs",
+  "relieve ×{n}": "relief ×{n}",
+  "cielo: {name}": "sky: {name}",
+  "parte de la zona no estaba descargada: repite la prueba": "part of the area had not been downloaded: repeat the test",
   /* index.html */
   "KITE Local — KML Interactive Tree Explorer": "KITE Local — KML Interactive Tree Explorer",
   "KITE Local": "KITE Local",
@@ -5032,6 +5081,8 @@ registerLang("en", "English", {
   "Muestra las pestañas de preferencias avanzadas, marcadas en rojo: tiempos, topes y tolerancias que casi nunca hace falta tocar. Los valores cambiados siguen valiendo aunque se oculten.": "Shows the tabs of advanced preferences, marked in red: times, limits and tolerances that seldom need touching. Changed values still apply while hidden.",
   "Preferencias avanzadas": "Advanced preferences",
   "Avisos del panel, buscador del árbol, deshacer y teclado del árbol. Un valor fuera de rango se ajusta al límite más cercano; «Restaurar» devuelve todos los de estas pestañas a los de partida.": "Panel notices, tree search, undo and tree keyboard. A value out of range is adjusted to the nearest limit; “Reset” brings every value of these tabs back to its default.",
+  "Hacer la prueba de rendimiento al aceptar": "Run the performance test on OK",
+  "Al pulsar «Aceptar», la vista 3D recorre el centro de Madrid durante 60 segundos, siempre igual, y da la media de fotogramas por segundo. Cambia opciones y repítela para compararlas.": "When you press “OK”, the 3D view flies over the centre of Madrid for 60 seconds, always the same way, and gives the average frames per second. Change options and repeat it to compare them.",
   "Cuándo se abre y se cierra la ficha de una capa al pasar el ratón, y cuántas fichas recientes y fijadas guarda.": "When a layer's card opens and closes on hover, and how many recent and pinned cards it keeps.",
   "Zoom al centrar o buscar, desplazamiento con las flechas, zoom con Re Pág / Av Pág y la rueda, giro con el botón central y tolerancia al pulsar una capa.": "Zoom when centring or searching, panning with the arrow keys, zooming with Page Up / Page Down and the wheel, rotating with the middle button and tolerance when clicking a layer.",
   "Límites al abrir archivos ajenos: frenan los desproporcionados o hostiles antes de que agoten la memoria. Súbelos si tienes un archivo legítimo más grande y memoria de sobra; solo afectan a los archivos que abras después.": "Limits when opening foreign files: they stop disproportionate or hostile ones before they exhaust the memory. Raise them if you have a larger legitimate file and memory to spare; they only affect the files you open afterwards.",
@@ -5145,6 +5196,13 @@ registerLang("en", "English", {
   "Tabla de atributos": "Attribute table",
   "Exportar CSV": "Export CSV",
   "Estilo por atributo…": "Style by attribute…",
+  "Prueba de rendimiento": "Performance test",
+  "Media": "Average",
+  "Latencia": "Latency",
+  "1 % más lento": "Slowest 1%",
+  "Opciones": "Options",
+  "Cada fila es una prueba de esta sesión. Cambia opciones en Propiedades y repítela: el recorrido es siempre el mismo.": "Each row is a test of this session. Change options in Properties and repeat it: the route is always the same.",
+  "Repetir la prueba": "Repeat the test",
   "Estilo por atributo": "Style by attribute",
   "Atributo": "Attribute",
   "Categorías": "Categories",
@@ -5207,6 +5265,7 @@ registerLang("en", "English", {
   "Guardar los datos de la ruta entera como CSV: distancia, latitud, longitud y la altura de cada serie": "Save the data of the whole route as CSV: distance, latitude, longitude and the height of each series",
   "En la vista 3D, el polígono se dibuja con paredes desde su altitud hasta el suelo (o el nivel del mar), como un cubo": "In the 3D view, the polygon is drawn with walls from its altitude down to the ground (or sea level), like a cube",
   "Escribe esta altitud (en metros, como la columna Alt) en todos los puntos de la lista; no se guarda hasta pulsar Aceptar": "Writes this altitude (in metres, like the Alt column) into every point of the list; nothing is saved until you press Accept",
+  "La media del 1 % de fotogramas más lentos: los tirones": "The average of the slowest 1% of the frames: the stutters",
   "Árbol de capas": "Layer tree",
   "Buscar capas y carpetas…": "Search layers and folders…",
   "Recorrido en el tiempo": "Playback over time",
@@ -6884,7 +6943,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202701011905";
+const BUILD = "202701012137";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -19655,6 +19714,7 @@ async function togglePropsDialog() {
   renderGnpEditor();
   renderPropsPrefsTab();
   renderTunables();
+  $id("props-perf-test").checked = false; /* an order, not a setting: it is given each time */
   renderPropsFreqTab();
   renderPropsSourcesTab();
   renderPropsBuildings();
@@ -19739,6 +19799,7 @@ document.getElementById("props-accept").addEventListener("click", () => {
   releaseFocus();
   propsDraftGnp = null;
   propsOriginal = null;
+  if ($id("props-perf-test").checked) startPerfTest();
 });
 
 /* ---------- Diálogo de la lista de puntos ----------
@@ -23344,6 +23405,7 @@ function refreshDoubleClickZoom() {
 }
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
+  if (perfRun) { stopPerfTest(); return; } /* it covers everything */
   /* Escape closes open dialogs first; otherwise cancels tool/selection */
   if (!ctxMenuEl.hidden) { closeCtxMenu(); return; }
   /* La confirmación de borrar varias capas está encima de todo lo demás */
@@ -23361,6 +23423,7 @@ document.addEventListener("keydown", e => {
   if (!descDialog.hidden) { hideLayerInfo({ dismiss: true }); return; }
   if (!geocalcDialog.hidden) { toggleGeocalcDialog(); return; }
   if (!profileDialog.hidden) { closeProfileDialog(); return; }
+  if (isPerfResultsOpen()) { closePerfResults(); return; }
   if (isScreeningPanelOpen()) { closeScreeningPanels(); return; }
   if (!colorPicker.hidden) { cancelColorPicker(); return; }
   if (!iconPicker.hidden) { cancelIconPicker(); return; }
@@ -32211,7 +32274,8 @@ const WHATS_NEW = [
   { version: "next", items: [
     N_("En la vista 3D, los edificios del Catastro se pueden colorear por su uso o por su antigüedad: elige «Color de los edificios» en Propiedades → Fuentes de datos."),
     N_("En la vista 3D, los edificios del Catastro pueden llevar la foto aérea de su tejado: marca «Tejados con la foto aérea (PNOA)» en Propiedades → Fuentes de datos."),
-    N_("Un medidor con gráfica enseña cuánto tarda en dibujarse cada imagen del mapa, en 2D y en 3D: se activa en las preferencias avanzadas, pestaña «Interfaz».")
+    N_("Un medidor con gráfica enseña cuánto tarda en dibujarse cada imagen del mapa, en 2D y en 3D: se activa en las preferencias avanzadas, pestaña «Interfaz»."),
+    N_("Una prueba de rendimiento recorre Madrid en 3D durante un minuto, siempre igual, y da la media de fotogramas por segundo: así se ve cuánto cuesta cada opción. Está en la misma pestaña.")
   ] },
   { version: "3.5.0", items: [
     N_("Un track con horas, de un GPX o de un KML, se puede recorrer en el tiempo con el botón ⏱ de su fila: a la velocidad real o hasta 300 veces más rápido, saltando al momento que quieras."),
@@ -39404,7 +39468,7 @@ const ROOFS_PARALLEL = 2;       /* photographs at once… */
 const ROOF_TILES_PARALLEL = 6;  /* …and tiles of each */
 const ROOF_TIMEOUT = 15000;
 const ROOF_TILE_MAX_BYTES = 1024 * 1024;
-const ROOFS_KEEP = 20;          /* some 7 MB of graphics memory each */
+const ROOFS_KEEP = 32;          /* some 7 MB of graphics memory each. Turning on the spot needs up to 31 blocks: with 20 they were asked for again at every turn */
 /* MapLibre reads the terrain one level UNDER the one it is asked for. Asked for the last
    level itself, the roofs took the height of a coarser terrain, up to 0.8 m off in
    Madrid: some floated and others sank under the plain top               */
@@ -39522,15 +39586,15 @@ function view3dRoofsSync() {
    screen (16.7 ms at 60 Hz), so two things that both reach 60 FPS cannot be told apart.
    And with the map still there is nothing to draw: it has to be measured while moving.
 
-   The means are over TIME and not over a number of frames: 60 frames are one second in a
-   map that goes well and twelve in one that does not. Frames over time is also the only
+   The means are over TIME and not over a number of frames: 300 frames are five
+   seconds in a map that goes well and a whole minute in one that does not. Frames over time is also the only
    right mean of FPS: the average of the FPS of each frame hides the slow ones.
 
    It costs nothing while off (no frame is asked for). The pure part is tested in
    tests/framemeter.js. No DOM is touched when this file loads.             */
 
 /* frames:pure begin */
-const FRAME_MEANS = [1000, 5000]; /* ms: the usual ones of a frame counter */
+const FRAME_MEANS = [5000, 15000]; /* ms, chosen by the user: they were 1 and 5 s, too short to compare */
 const FRAME_GRAPH = 240;          /* frames in the graph, one pixel each */
 const FRAME_TOPS = [50, 100, 250, 500, 1000, 2500, 5000];
 
@@ -39653,6 +39717,234 @@ function frameMeterDraw({ c2, frames }) {
   c2.textBaseline = "top";
   c2.fillStyle = "#fff";
   c2.fillText(`${top} ms`, 3, 2);
+}
+/* ================= Performance test (85-perf-test.js) =================
+   The same minute of 3D view every time, to compare options: asked for by the user,
+   because nobody can move the camera twice in the same way. It is started from the
+   advanced preferences of Propiedades (a box that acts on «Aceptar», so that the options are
+   changed and measured in one go) or repeated from its own results.
+
+   1. The 3D view is opened, if it was not, over the Puerta del Sol in Madrid.
+   2. A first turn, waiting at each stop until nothing is left to download: what is measured
+      is drawing, not the network. It goes the same way and not from stop to stop, or the map
+      tiles that are only seen half way would come while measuring.
+   3. Sixty seconds turning, two whole turns while the centre goes round a circle. The camera
+      goes by the clock and not by frames: on a slow machine it makes the same journey.
+   4. The view goes back to how it was, and a row is added to the results of the session.
+
+   The legs are `easeTo`, one every few seconds, and not a `jumpTo` per frame: each of those
+   ends a movement, which makes the buildings be worked out again, and nobody who drags
+   the map does that sixty times per second.
+
+   The pure part is tested in tests/perftest.js. No DOM is touched when this file loads. */
+
+/* perf:pure begin */
+const PERF_CENTRE = [-3.7038, 40.4168];
+/* Chosen so that a turn needs 31 blocks of buildings at most, whatever the shape of the window
+   (measured with five): BUILDINGS_KEEP_TILES and ROOFS_KEEP hold them. With 150 m, 16.8 and 60
+   degrees a narrow window needed 53, and the second turn asked for them again       */
+const PERF_RADIUS_M = 80;
+const PERF_ZOOM = 17;
+const PERF_PITCH = 50;
+const PERF_LAP = 6;        /* stops of a turn */
+
+/* The camera at a stop. After a whole turn they are the same again, so six are enough to
+   have everything downloaded                                               */
+function perfStop(k) {
+  const a = k * 2 * Math.PI / PERF_LAP, deg = PERF_RADIUS_M / 111320;
+  return { center: [PERF_CENTRE[0] + deg * Math.sin(a) / Math.cos(PERF_CENTRE[1] * Math.PI / 180), PERF_CENTRE[1] + deg * Math.cos(a)],
+    zoom: PERF_ZOOM, pitch: PERF_PITCH, bearing: (k * 360 / PERF_LAP) % 360 };
+}
+
+/* What a run gives, from the time of each frame. The mean of FPS is frames over time. The
+   slowest 1 %, the usual companion of it: two runs with the same mean are not the same
+   if one of them stutters                                                  */
+function perfResult(frames) {
+  const total = frames.reduce((n, ms) => n + ms, 0);
+  const slow = [...frames].sort((a, b) => b - a).slice(0, Math.max(1, Math.round(frames.length / 100)));
+  return { frames: frames.length, ms: total / frames.length, slow: slow.reduce((n, ms) => n + ms, 0) / slow.length };
+}
+/* perf:pure end */
+
+/* What the suites shorten */
+const PERF = { seconds: 60, legs: PERF_LAP * 2, settle: 800 /* ms from a stop to the next, downloading */, load: 300000 /* ms, for all of it */,
+  lateMs: 2000, lateFrames: 5 /* one request taking as long as both, and the result says so: see perfLate */ };
+
+const perfResults = []; /* of the session: { text, result, note } */
+let perfRun = null;     /* { view, stopped } while it goes */
+let perfUiCache = null;
+
+function perfUi() {
+  if (perfUiCache) return perfUiCache;
+  const dialog = $id("perf-dialog"), box = dialog.querySelector(".dlg-box");
+  setupDialog(box, { modal: false });
+  makeDialogMovable(box);
+  $id("perf-close").addEventListener("click", closePerfResults);
+  $id("perf-again").addEventListener("click", startPerfTest);
+  $id("perf-stop").addEventListener("click", stopPerfTest);
+  /* The test wants the page for itself: the keyboard stays on its button */
+  $id("perf-run").addEventListener("keydown", e => { if (e.key === "Tab") e.preventDefault(); });
+  perfUiCache = { dialog, box, body: $id("perf-body"), run: $id("perf-run"), text: $id("perf-text") };
+  return perfUiCache;
+}
+const isPerfResultsOpen = () => !!perfUiCache && !perfUiCache.dialog.hidden;
+
+function closePerfResults() {
+  if (!isPerfResultsOpen()) return;
+  perfUiCache.dialog.hidden = true;
+  releaseFocus();
+}
+
+/* «Cancelar» and Escape */
+function stopPerfTest() {
+  if (perfRun) perfRun.stopped = "user";
+}
+function perfHidden() {
+  if (document.hidden && perfRun) perfRun.stopped = tr("Prueba de rendimiento anulada: la pestaña ha dejado de verse y el navegador deja entonces de dibujar.");
+}
+
+/* Waits, and throws if the test has to end: cancelled, the tab hidden or the view closed */
+async function perfUntil(run, ready, ms) {
+  const end = performance.now() + ms;
+  for (;;) {
+    perfCheck(run);
+    if (ready()) return true;
+    if (performance.now() >= end) return false;
+    await new Promise(r => setTimeout(r, 50));
+  }
+}
+function perfCheck(run) {
+  if (run.stopped || (run.view && view3d !== run.view)) throw run;
+}
+
+async function startPerfTest() {
+  if (perfRun) return;
+  const ui = perfUi(), opened = !view3d;
+  closePerfResults();
+  const run = perfRun = { view: null, stopped: "" };
+  ui.text.textContent = tr("Prueba de rendimiento: abriendo la vista 3D…");
+  ui.run.hidden = false;
+  focusDialog(ui.run);
+  document.addEventListener("visibilitychange", perfHidden);
+  const was = view3d && { look: view3d.look, camera: { center: view3d.gl.getCenter(), zoom: view3d.gl.getZoom(), pitch: view3d.gl.getPitch(), bearing: view3d.gl.getBearing() } };
+  let done = false;
+  try {
+    if (opened && !view3dLoading) await toggleView3d(); /* if it cannot, it says why */
+    if (!view3d && !view3dLoading) throw run;
+    if (!await perfUntil(run, () => view3d, 60000)) throw run;
+    run.view = view3d;
+    $id("perf-stop").focus(); /* the view took it when it opened */
+    if (!await perfUntil(run, () => run.view.overlay, 60000)) throw run;
+    const complete = await perfLoad(run, ui);
+    const { frames, late } = await perfMeasure(run, ui);
+    perfResults.push({ text: perfOptions(), result: perfResult(frames), partial: !complete || late });
+    done = true;
+  } catch (err) {
+    if (err !== run) navMessage(tr("No se pudo completar la prueba de rendimiento: {message}", { message: err.message }));
+    else if (run.stopped && run.stopped !== "user") navMessage(run.stopped);
+  } finally {
+    document.removeEventListener("visibilitychange", perfHidden);
+    perfRun = null;
+    ui.run.hidden = true;
+    releaseFocus();
+    /* As it was: the test moves nothing of the user's */
+    if (view3d && view3d === run.view) {
+      view3d.gl.stop();
+      if (opened) leaveView3d();
+      else view3dAim(was.look, was.camera);
+    } else if (opened && view3dLoading) leaveView3d();
+  }
+  if (done) openPerfResults();
+}
+
+/* One turn, waiting at each stop for all of it. False if something never came */
+async function perfLoad(run, ui) {
+  const { gl, loads, buildings } = run.view, end = performance.now() + PERF.load;
+  let complete = true;
+  view3dAim(0, perfStop(0));
+  for (let k = 0; k <= PERF_LAP; k++) {
+    ui.text.textContent = tr("Prueba de rendimiento: descargando la zona ({n} de {total})…", { n: k + 1, total: PERF_LAP + 1 });
+    if (k) gl.easeTo({ ...perfStop(k), duration: PERF.settle, easing: v => v, essential: true });
+    const from = performance.now();
+    complete = await perfUntil(run, () => performance.now() - from >= PERF.settle && !gl.isMoving() && !loads.open && !loads.pending.size && gl.loaded(), Math.max(0, end - from)) && complete;
+  }
+  return complete && !buildings.failed.size;
+}
+
+/* Whether a request has been on its way for too long, asked once per frame. One by one and not
+   «something is pending»: on the move MapLibre reads again tiles that it has, some in every
+   frame, and there is always something. Each takes a few frames, seconds on a slow machine */
+function perfLate(since, pending, now) {
+  for (const key of since.keys()) if (!pending.has(key)) since.delete(key);
+  let late = false;
+  for (const key of pending.keys()) {
+    const s = since.get(key) || { at: now, frames: 0 };
+    since.set(key, s);
+    late ||= ++s.frames > PERF.lateFrames && now - s.at > PERF.lateMs;
+  }
+  return late;
+}
+
+/* The journey: the time of each frame, and whether something was being downloaded */
+function perfMeasure(run, ui) {
+  const { gl, loads } = run.view, leg = PERF.seconds * 1000 / PERF.legs;
+  return new Promise((resolve, reject) => {
+    const frames = [], since = new Map();
+    let late = false, start = 0, last = 0, k = 0, told = -1;
+    const tick = now => {
+      try {
+        perfCheck(run);
+      } catch (err) {
+        reject(err);
+        return;
+      }
+      if (!start) start = now;
+      else frames.push(now - last);
+      if (perfLate(since, loads.pending, now)) late = true;
+      last = now;
+      const t = now - start, left = Math.ceil(PERF.seconds - t / 1000);
+      if (left <= 0) { resolve({ frames, late }); return; }
+      if (t >= k * leg) {
+        k = Math.floor(t / leg) + 1; /* on a very slow machine a leg may be skipped: the clock rules */
+        gl.easeTo({ ...perfStop(k), duration: Math.max(1, k * leg - t), easing: v => v, essential: true });
+      }
+      if (left !== told) ui.text.textContent = tr("Prueba de rendimiento: quedan {n} s", { n: told = left });
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+/* What was on, to tell one run from another */
+function perfOptions() {
+  const source = buildingSourceById(buildingSource), colour = view3dBuildingsColour(source), ui = view3dUi;
+  const size = view3d.gl.getCanvas();
+  return [
+    source ? tr("Edificios: {name}", { name: source.label }) : tr("Sin edificios"),
+    colour && colour.label,
+    view3dRoofsOn(source) && tr("tejados con foto"),
+    tr("relieve ×{n}", { n: view3dExaggeration }),
+    tr("cielo: {name}", { name: ui.sky.selectedOptions[0].textContent }),
+    ...view3dBases().map(b => b.name),
+    `${size.width} × ${size.height} px`
+  ].filter(Boolean).join(" · ");
+}
+
+function openPerfResults() {
+  const ui = perfUi(), cell = (row, text, tag = "td") => row.appendChild(document.createElement(tag)).textContent = text;
+  ui.body.replaceChildren(...perfResults.map(({ text, result, partial }, i) => {
+    const row = document.createElement("tr"), mean = framesText(result.ms), slow = framesText(result.slow);
+    cell(row, i + 1, "th");
+    cell(row, mean.fps);
+    cell(row, mean.ms);
+    cell(row, slow.fps);
+    cell(row, text + (partial ? " · " + tr("parte de la zona no estaba descargada: repite la prueba") : ""));
+    return row;
+  }));
+  ui.dialog.hidden = false;
+  fitInViewport(ui.box);
+  focusDialog(ui.box);
+  ui.body.lastElementChild.scrollIntoView({ block: "nearest" });
 }
 /* ================= Arranque: restaurar el árbol guardado ================= */
 (async () => {

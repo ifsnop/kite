@@ -2209,6 +2209,7 @@ async function togglePropsDialog() {
   renderGnpEditor();
   renderPropsPrefsTab();
   renderTunables();
+  $id("props-perf-test").checked = false; /* an order, not a setting: it is given each time */
   renderPropsFreqTab();
   renderPropsSourcesTab();
   renderPropsBuildings();
@@ -2293,6 +2294,7 @@ document.getElementById("props-accept").addEventListener("click", () => {
   releaseFocus();
   propsDraftGnp = null;
   propsOriginal = null;
+  if ($id("props-perf-test").checked) startPerfTest();
 });
 
 /* ---------- Diálogo de la lista de puntos ----------

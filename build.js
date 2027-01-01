@@ -132,6 +132,8 @@ const JS = [
   "83-view3d-roofs.js",       /* the PNOA orthophoto on the roofs of the Cadastre's buildings (deck.gl);
                              uses 10, 52, 65, 72, 80 at run time */
   "84-frame-meter.js",        /* graph of the latency of each frame, an advanced preference; uses 10, 72 at run time */
+  "85-perf-test.js",          /* a minute of 3D view over Madrid, always the same, to compare options; uses 43, 72, 80, 83, 84
+                             at run time */
   "99-boot.js"            /* arranque: restaurar el árbol guardado */
 ];
 

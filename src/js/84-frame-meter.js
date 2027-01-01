@@ -9,15 +9,15 @@
    screen (16.7 ms at 60 Hz), so two things that both reach 60 FPS cannot be told apart.
    And with the map still there is nothing to draw: it has to be measured while moving.
 
-   The means are over TIME and not over a number of frames: 60 frames are one second in a
-   map that goes well and twelve in one that does not. Frames over time is also the only
+   The means are over TIME and not over a number of frames: 300 frames are five
+   seconds in a map that goes well and a whole minute in one that does not. Frames over time is also the only
    right mean of FPS: the average of the FPS of each frame hides the slow ones.
 
    It costs nothing while off (no frame is asked for). The pure part is tested in
    tests/framemeter.js. No DOM is touched when this file loads.             */
 
 /* frames:pure begin */
-const FRAME_MEANS = [1000, 5000]; /* ms: the usual ones of a frame counter */
+const FRAME_MEANS = [5000, 15000]; /* ms, chosen by the user: they were 1 and 5 s, too short to compare */
 const FRAME_GRAPH = 240;          /* frames in the graph, one pixel each */
 const FRAME_TOPS = [50, 100, 250, 500, 1000, 2500, 5000];
 

@@ -249,10 +249,10 @@
       "build": "202701011549"
     },
     "medidor-fotogramas.png": {
-      "sha256": "c1c85b34ded12de38d68a688a8bb1bd83ba4f00f0fdac8f835280b4ef87f4208",
+      "sha256": "b304da3a22cb38421f81c33ad071e4665bed749ed475b13e713d41219803a3cd",
       "section": "4.7",
       "version": "3.5.0",
-      "build": "202701011756"
+      "build": "202701011905"
     },
     "menu-consultas.png": {
       "sha256": "64f29455182e95e8519a42e209cfceb2d8c5041da7044e96bf18dd6eb5b317cc",
@@ -368,6 +368,12 @@
       "section": "2.1",
       "version": "3.5.0",
       "build": "202701011549"
+    },
+    "prueba-rendimiento.png": {
+      "sha256": "57d5f2d6d51de39b75224564e6b2ef2a4f4e0b6ff817b2f1cea770dc679f51aa",
+      "section": "4.7",
+      "version": "3.5.0",
+      "build": "202701011905"
     },
     "registro-avisos.png": {
       "sha256": "09a658cfaf141eb99a8ca8f4149c4ef8455d06dbce84ac81151f08c6c7058320",

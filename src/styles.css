@@ -556,6 +556,21 @@
   #frame-meter i { height: 10px; border-radius: 2px; }
   #frame-meter b { font-weight: 600; text-align: right; }
 
+  /* Performance test (85-perf-test.js): nothing can be touched while it runs */
+  #perf-run { position: fixed; inset: 0; z-index: 2300; }
+  #perf-run[hidden] { display: none; }
+  #perf-run div {
+    position: absolute; left: 50%; bottom: 48px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
+    padding: 8px 8px 8px 14px; background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  #perf-dialog .dlg-box { width: min(92vw, 40rem); }
+  #perf-scroll { max-height: 45vh; overflow: auto; }
+  #perf-dialog table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+  #perf-dialog th, #perf-dialog td { padding: 5px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  #perf-dialog td:not(:last-child) { white-space: nowrap; }
+  #perf-dialog td:nth-child(2) { font-weight: 600; }
+
   /* 3D view (72-view3d.js): placed over #map by script. Above Leaflet's
      controls (1000), below the panel toggle (1100) and the windows.    */
   /* `overflow: hidden`: nothing in the box (the name under the pointer) may

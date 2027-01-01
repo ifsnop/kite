@@ -1364,6 +1364,22 @@ scenario("medidor-fotogramas.png", "4.7", async out => {
   await ctx.close();
 });
 
+/* Real runs, shortened: here a frame takes a third of a second. OpenStreetMap's buildings */
+scenario("prueba-rendimiento.png", "4.7", async out => {
+  const { ctx, page } = await openApp({ viewport: { width: 1000, height: 560 }, route: page => page.route(/elevation-tiles-prod/, tileRoute) });
+  page.setDefaultTimeout(150000);
+  await page.evaluate(async () => {
+    elevSources.mdt = null;
+    PERF.seconds = 15;
+    buildingSource = null;
+    await startPerfTest();
+    buildingSource = "osm";
+    await startPerfTest();
+  });
+  await dialog(page, out, "perf-dialog");
+  await ctx.close();
+});
+
 /* ===== 7.19 3D view ===== */
 /* Real terrain and OpenStreetMap; headless Chromium draws WebGL 2 in software */
 async function airspace3d(pitch) {

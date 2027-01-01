@@ -251,6 +251,11 @@ paths:
     viewer. Pure core between the `frames:pure` markers, tested in Node; nothing at load time.
     `frameMeterSync` is called by `99` once `CFG` is loaded and by `TUNABLE_EFFECTS` (`43`); it
     reads `map` (`10`) and `view3d` (`72`) at run time. See `performance.md`.
+12b9. **Performance test** (`85-perf-test.js`, after `84`): a minute of 3D view over Madrid, always the
+    same, and its results window. Pure core between the `perf:pure` markers (route, statistics),
+    tested in Node; nothing at load time. Called by the Accept of Propiedades (`43`) and by Escape
+    (`52`); at run time it uses `43` (dialogs), `72` (`toggleView3d`, `leaveView3d`, `view3dAim`),
+    `80`, `83`, the loads of `09` and `framesText` (`84`). See `performance.md`.
 12c. **PREDICT screening** (`73-screening.js`, after `72`): the pure core of a
     single-radar coverage from a `.scr` v2 file (parser, per-azimuth model,
     crossings of a flight level, intervals, cone, rings, Vincenty); no DOM, no
