@@ -19,7 +19,8 @@ map are as slow in 2D.
 - **3D**: MapLibre's `dataloading`/`data`/`error`/`dataabort` with a `tile`, except of
   GeoJSON sources (cut in a worker, no request). Terrain and hillshade ask for the same tile:
   one key. The blocks of the Cadastre come from `view3dBuildingsStatus` (`loadSync`), with
-  the ones still in the queue: only three are asked for at a time.
+  the ones still in the queue: only three are asked for at a time. The photographs of the
+  roofs come the same way, as a kind of their own (`LOAD_ROOFS`): another server, another pace.
 - **A tile that is not there (404) fires no event in MapLibre**: `loadTick` asks
   `areTilesLoaded()`, or the line would stay for ever.
 - **What is no longer wanted leaves the total**, it is not counted as answered.

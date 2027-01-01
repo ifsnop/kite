@@ -129,6 +129,8 @@ const JS = [
   "81-view3d-select.js",      /* 3D view: click and right click on a layer, and the selection highlighted;
                                  the style of 72 uses its constants, only once it opens */
   "82-view3d-clouds.js",      /* volumetric clouds of the 3D sky, by day; other ones each session */
+  "83-view3d-roofs.js",       /* the PNOA orthophoto on the roofs of the Cadastre's buildings (deck.gl);
+                             uses 10, 52, 65, 72, 80 at run time */
   "99-boot.js"            /* arranque: restaurar el árbol guardado */
 ];
 

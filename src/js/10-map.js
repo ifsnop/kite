@@ -137,7 +137,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202701011714";
+const BUILD = "202701011756";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -223,6 +223,9 @@ const IGN_WMTS = (service, layer, format = "image/jpeg") =>
   + "&TileMatrixSet=GoogleMapsCompatible&TileMatrix={z}&TileCol={x}&TileRow={y}";
 
 const IGN_CREDIT = "Cedido por &copy; Instituto Geogr\u00E1fico Nacional de Espa\u00F1a";
+/* Also the photograph on the roofs of the 3D view (83-view3d-roofs.js) */
+const PNOA_TILES = "https://tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/{z}/{x}/{y}.jpeg";
+const PNOA_CREDIT = `PNOA M\u00E1xima Actualidad. ${IGN_CREDIT}`;
 /* terrestris exige atribuci\u00F3n en sus AccessConstraints; el dato de
    elevaci\u00F3n bajo esas teselas es el SRTM de la NASA.                 */
 const SRTM_CREDIT = "SRTM 30m &copy; NASA LP DAAC \u2014 teselas de terrestris";
@@ -274,9 +277,9 @@ const BASE_LAYERS = [
       { maxNativeZoom: 19, maxZoom: MAX_ZOOM, attribution: "Hillshade &copy; Esri" }) },
 
   { id: "pnoa", name: tr("Ortofoto PNOA (IGN)"), on: false, opacity: 1,
-    layer: () => L.tileLayer("https://tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/{z}/{x}/{y}.jpeg",
+    layer: () => L.tileLayer(PNOA_TILES,
       { tms: true, maxNativeZoom: 19, maxZoom: MAX_ZOOM,
-        attribution: `PNOA M\u00E1xima Actualidad. ${IGN_CREDIT}` }) },
+        attribution: PNOA_CREDIT }) },
 
   { id: "mdt", name: tr("MDT de Espa\u00F1a (IGN, WMS)"), on: false, opacity: 1,
     layer: () => L.tileLayer.wms("https://servicios.idee.es/wms-inspire/mdt", {

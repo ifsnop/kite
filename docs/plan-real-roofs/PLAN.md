@@ -3,7 +3,7 @@
 Asked for by the user on 2027-01-01: real roofs from the PNOA orthophotos on top of the
 extruded buildings, and colour by what the Cadastre knows (main use, year) with style
 expressions instead of heavy textures; seamless facade textures to be considered.
-**Phase 1 is implemented** (2027-01-01; how it ended up is in `.claude/rules/view3d.md`); the rest is a plan. Everything marked «measured» was tried
+**Phases 1 and 3 are implemented** (2027-01-01; how they ended up is in `.claude/rules/view3d.md`); the rest is a plan. The user asked for phase 3 before phase 2. Everything marked «measured» was tried
 against the live services that day, with throwaway scripts that are not in the repository.
 
 Read first: `.claude/rules/view3d.md` (buildings, traps), `cadastre.md`, `external-network.md`,
@@ -135,6 +135,12 @@ The Cadastre's parts of five floors or more drawn over the same PNOA tiles KITE 
 - The terrain exaggeration (×2…×5) does not reach the mesh: with one on, the extrusions are drawn.
 
 ### Phase 3. The PNOA on the roofs
+**Done**, with way 1 and only for the Cadastre. The trial of 4.2, in the Puerta del Sol (16 blocks,
+8,913 parts, no graphics card): **+18 % per frame** with the roofs on, switched on and off six times in
+a row (the limit was +30 %); 109 MB of graphics memory. Ways 2 and 3 were not needed. Two things below
+turned out otherwise: the roof goes at the SAME height as the building, not some centimetres
+over it, and a photograph takes up what its buildings take up, up to 1536 pixels a side.
+
 - Only the **top face**: the extrusion stays as it is, and a flat polygon with the photograph goes
   some centimetres over it, at the same height and on the same ground as the building.
 - Three ways, to be tried in this order on a real block, and then only one stays:
@@ -171,7 +177,7 @@ Documents: manual 7.19 and Properties, with one figure per phase; security study
 
 ## 5. Decided with the user (2027-01-01)
 
-1. **Order**: phases 1, 2, 3 and 4, one pull request each; it can stop after any of them.
+1. **Order**: phases 1, 3, 2 and 4 (3 before 2 at the user's request, for Madrid), one pull request each; it can stop after any of them.
 2. **Outside the cities** of the IGN, with that source chosen: the Cadastre's blocks.
 3. **A rebuilt building** (1920-2016) takes the colour of the **last work**, not of the original year.
    (The original year was proposed; the user chose the other.)

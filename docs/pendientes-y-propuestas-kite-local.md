@@ -229,7 +229,7 @@ The panel search matches the NAME of a node, along the path (several words, a fo
 
 ### 3.13 Real roofs in the 3D view
 
-Planned and decided with the user: [the plan](plan-real-roofs/PLAN.md). Its phase 1, the colour by use or age, is done. Left: the cities the IGN already publishes in 3D with their roofs and facades (31 today, Madrid not among them); the PNOA on the top face of each building elsewhere, where it is not a true orthophoto and a tall roof appears displaced (42 m in a tower of 58 floors); and, perhaps, windows drawn without images.
+Planned and decided with the user: [the plan](plan-real-roofs/PLAN.md). Its phases 1 (the colour by use or age) and 3 (the PNOA on the roofs of the Cadastre's buildings) are done. Left: the cities the IGN already publishes in 3D with their roofs and facades (31 today, Madrid not among them), and with them no limit of floors for the photograph where the PNOA is a true orthophoto; and, perhaps, windows drawn without images. Roofs for the buildings of OpenStreetMap are left out too: their tiles join all those of one height, and the Cadastre covers the same ground better in Spain.
 
 ---
 
