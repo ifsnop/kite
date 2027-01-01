@@ -1190,6 +1190,27 @@ async function dbLoadBuildingInfo() {
   });
 }
 
+/* Whether the buildings of the 3D view take their roofs from the PNOA: nothing saved = no */
+const BUILDING_ROOFS_KEY = "buildingRoofs";
+const BUILDING_ROOFS_SCHEMA = 1;
+async function dbSaveBuildingRoofs(on) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_TREE, "readwrite");
+    tx.objectStore(DB_TREE).put({ v: BUILDING_ROOFS_SCHEMA, on }, BUILDING_ROOFS_KEY);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function dbLoadBuildingRoofs() {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const rq = db.transaction(DB_TREE, "readonly").objectStore(DB_TREE).get(BUILDING_ROOFS_KEY);
+    rq.onsuccess = () => resolve(!!rq.result && rq.result.v === BUILDING_ROOFS_SCHEMA && rq.result.on === true);
+    rq.onerror = () => reject(rq.error);
+  });
+}
+
 /* What the buildings of the 3D view are coloured by: an id of BUILDING_COLOURS. Nothing
    saved, or one that is not in the list = null, the neutral colour      */
 const BUILDING_COLOUR_KEY = "buildingColour";

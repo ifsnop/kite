@@ -2868,6 +2868,8 @@
       <div class="dlg-row" title="Al pasar el rat&#243;n por un edificio de la vista 3D, un r&#243;tulo dice su altura y, si es del Catastro, sus plantas y su referencia catastral; coloreados por uso o por antig&#252;edad, tambi&#233;n esos datos"><label for="props-building-info">Mostrar datos de la capa de edificios</label><input type="checkbox" id="props-building-info"></div>
       <div class="dlg-row" title="Solo con los edificios del Catastro: OpenStreetMap no dice ni el uso ni el a&#241;o"><label for="props-building-colour">Color de los edificios</label><select id="props-building-colour"></select></div>
       <p class="dlg-hint">Con el Catastro, los edificios se pueden colorear por su uso principal o por el a&#241;o de construcci&#243;n o de la &#250;ltima reforma. Cada zona necesita entonces una consulta m&#225;s y tarda m&#225;s en completarse.</p>
+      <div class="dlg-row" title="Solo con los edificios del Catastro"><label for="props-building-roofs">Tejados con la foto a&#233;rea (PNOA)</label><input type="checkbox" id="props-building-roofs"></div>
+      <p class="dlg-hint">Pone sobre cada edificio del Catastro la foto de su tejado, de la ortofoto del IGN. En los edificios altos la foto sale desplazada: por encima de 10 plantas se deja el color liso (se cambia en las preferencias avanzadas, &#171;Mapa y teclado&#187;).</p>
       <!-- Itineraries (69-routing.js): the user's own openrouteservice key,
            stored only in this browser, and the address it is sent to (filled
            from ORS_HOST when the dialog opens). -->
@@ -3671,6 +3673,7 @@ registerLang("en", "English", {
   "Tolerancia al pulsar un marcador": "Tolerance when clicking a marker",
   "Tolerancia al pulsar una línea": "Tolerance when clicking a line",
   "Altura de una planta en los edificios del Catastro (vista 3D)": "Height of a floor in the buildings of the Cadastre (3D view)",
+  "Plantas hasta las que un edificio lleva la foto de su tejado (vista 3D)": "Floors up to which a building has the photograph of its roof (3D view)",
   "Archivos dentro de un KMZ o zip": "Files inside a KMZ or zip",
   "Compresión máxima de un KMZ (descomprimido / comprimido)": "Maximum compression of a KMZ (uncompressed / compressed)",
   "Tamaño máximo de un shapefile": "Maximum size of a shapefile",
@@ -4498,6 +4501,7 @@ registerLang("en", "English", {
   "No se pudo obtener el resumen de {n} artículo(s) ({reason}): solo llevan el enlace.": "Could not get the summary of {n} article(s) ({reason}): they only carry the link.",
   /* 68-whats-new.js */
   "En la vista 3D, los edificios del Catastro se pueden colorear por su uso o por su antigüedad: elige «Color de los edificios» en Propiedades → Fuentes de datos.": "In the 3D view, the buildings of the Cadastre can be coloured by their use or their age: choose «Colour of the buildings» in Properties → Data sources.",
+  "En la vista 3D, los edificios del Catastro pueden llevar la foto aérea de su tejado: marca «Tejados con la foto aérea (PNOA)» en Propiedades → Fuentes de datos.": "In the 3D view, the buildings of the Cadastre can have the aerial photograph of their roof: tick «Roofs with the aerial photograph (PNOA)» in Properties → Data sources.",
   "Un track con horas, de un GPX o de un KML, se puede recorrer en el tiempo con el botón ⏱ de su fila: a la velocidad real o hasta 300 veces más rápido, saltando al momento que quieras.": "A track with times, from a GPX or a KML, can be played back with the ⏱ button of its row: at real speed or up to 300 times faster, jumping to any moment you like.",
   "Al recorrer un track se puede ver solo una estela con lo último que ha hecho, de 30 segundos a 1 hora, con los puntos más antiguos más tenues.": "While playing a track you can see just a trail of its last part, from 30 seconds to 1 hour, with the oldest points fainter.",
   "Se pueden recorrer varios tracks a la vez, cada uno en su sitio a la misma hora: selecciónalos y pulsa ⏱ en uno de ellos.": "Several tracks can be played at once, each one where it was at the same time: select them and press ⏱ on one of them.",
@@ -4775,14 +4779,16 @@ registerLang("en", "English", {
   "Desde {year}": "Since {year}",
   "Edificio sin altura en OpenStreetMap (se dibuja a {m} m)": "Building with no height in OpenStreetMap (drawn at {m} m)",
   "Edificio (≈ {m} m)": "Building (≈ {m} m)",
-  "Edificio de {n} plantas (≈ {m} m) · {rc}": { one: "Building with {n} floor (≈ {m} m) · {rc}", other: "Building with {n} floors (≈ {m} m) · {rc}" },
   "construido o reformado en {year}": "built or rebuilt in {year}",
+  "Edificio de {n} plantas (≈ {m} m) · {rc}": { one: "Building with {n} floor (≈ {m} m) · {rc}", other: "Building with {n} floors (≈ {m} m) · {rc}" },
   "Sin datos": "No data",
+  "Edificios de la vista 3D: no ha llegado la foto de los tejados (PNOA) de alguna zona ({reason}). Se volverá a pedir al mover la cámara.": "Buildings of the 3D view: the photograph of the roofs (PNOA) of some block did not arrive ({reason}). It will be asked again when the camera moves.",
   "Edificios de la vista 3D: el Catastro no ha dado el uso y el año de alguna zona ({reason}). Se volverán a pedir al mover la cámara.": "Buildings of the 3D view: the Cadastre did not give the use and the year of some block ({reason}). They will be asked again when the camera moves.",
   "Edificios de la vista 3D: el Catastro no ha dado alguna zona ({reason}). Se volverá a pedir al mover la cámara.": "Buildings of the 3D view: the Cadastre did not give some block ({reason}). It will be asked again when the camera moves.",
   "Edificios de la vista 3D: no han llegado los de OpenStreetMap (el servidor de OpenFreeMap no responde). Se piden de nuevo al volver a abrir la vista.": "Buildings of the 3D view: those of OpenStreetMap did not arrive (the OpenFreeMap server does not answer). They are asked for again when the view is reopened.",
   "Edificios: hay que acercarse más": "Buildings: get closer to see them",
   "Edificios: faltan {n} zonas…": { one: "Buildings: {n} block to go…", other: "Buildings: {n} blocks to go…" },
+  "Edificios: falta la foto de los tejados de {n} zonas…": { one: "Buildings: the photograph of the roofs of {n} block to go…", other: "Buildings: the photograph of the roofs of {n} blocks to go…" },
   "Edificios: falta el color de {n} zonas…": { one: "Buildings: the colour of {n} block to go…", other: "Buildings: the colour of {n} blocks to go…" },
   "Edificios: el Catastro no tiene datos aquí": "Buildings: the Cadastre has no data here",
   /* index.html */
@@ -5018,6 +5024,8 @@ registerLang("en", "English", {
   "Mostrar datos de la capa de edificios": "Show the data of the buildings layer",
   "Color de los edificios": "Colour of the buildings",
   "Con el Catastro, los edificios se pueden colorear por su uso principal o por el año de construcción o de la última reforma. Cada zona necesita entonces una consulta más y tarda más en completarse.": "With the Cadastre, the buildings can be coloured by their main use or by the year they were built or last rebuilt. Each block then needs one more request and takes longer to complete.",
+  "Tejados con la foto aérea (PNOA)": "Roofs with the aerial photograph (PNOA)",
+  "Pone sobre cada edificio del Catastro la foto de su tejado, de la ortofoto del IGN. En los edificios altos la foto sale desplazada: por encima de 10 plantas se deja el color liso (se cambia en las preferencias avanzadas, «Mapa y teclado»).": "Puts on each building of the Cadastre the photograph of its roof, from the IGN orthophoto. In tall buildings the photograph appears displaced: over 10 floors the plain colour is kept (changed in the advanced preferences, «Map and keyboard»).",
   "Itinerarios (openrouteservice, HeiGIT)": "Itineraries (openrouteservice, HeiGIT)",
   "Clave de la API de openrouteservice (HeiGIT) para calcular itinerarios entre dos puntos desde el menú del botón derecho. Se guarda solo en este navegador y únicamente se envía a la dirección de abajo. Sin clave, el cálculo de itinerarios está deshabilitado; vacíe el campo para borrarla.": "openrouteservice (HeiGIT) API key to calculate itineraries between two points from the right-click menu. It is kept only in this browser and only sent to the address below. Without a key, itineraries are disabled; empty the field to delete it.",
   "Clave de openrouteservice": "openrouteservice key",
@@ -5161,6 +5169,7 @@ registerLang("en", "English", {
   "Notación siguiente": "Next notation",
   "Al pasar el ratón por un edificio de la vista 3D, un rótulo dice su altura y, si es del Catastro, sus plantas y su referencia catastral; coloreados por uso o por antigüedad, también esos datos": "With the pointer over a building of the 3D view, a label tells its height and, if it is from the Cadastre, its floors and its cadastral reference; coloured by use or by age, those data too",
   "Solo con los edificios del Catastro: OpenStreetMap no dice ni el uso ni el año": "Only with the buildings of the Cadastre: OpenStreetMap tells neither the use nor the year",
+  "Solo con los edificios del Catastro": "Only with the buildings of the Cadastre",
   "Intercambiar origen y destino": "Swap origin and destination",
   "Recta negra entre las dos torres (MDS; si no está elegido, MDT), con sus alturas de torre. Antes de la torre de inicio y después de la final sigue, discontinua, hasta los extremos de la ruta": "Black line between the two towers (MDS; MDT if it is not chosen), with their tower heights. Before the start tower and after the end one it continues, dashed, to the ends of the route",
   "Primera zona de Fresnel alrededor de la línea inicio–fin, entre las dos torres (contorno discontinuo) y, rellena, su zona del 60 %, que debe quedar libre de obstáculos. La frecuencia se elige en Propiedades → Elevación y perfil": "First Fresnel zone around the start–end line, between the two towers (dashed outline) and, filled, its 60 % zone, which must be free of obstacles. The frequency is chosen in Properties → Elevation and profile",
@@ -5300,6 +5309,8 @@ const TUNABLES = [
 
   /* 3 m is what the Cadastre itself counts for a floor under the ground */
   { id: "BUILDING_FLOOR_M", tab: "map", label: N_("Altura de una planta en los edificios del Catastro (vista 3D)"), unit: "m", int: false, def: 3, min: 2, max: 6, step: 0.1 },
+  /* The roofs of the taller ones are displaced in the photograph: see 83-view3d-roofs.js */
+  { id: "BUILDING_ROOF_FLOORS", tab: "map", label: N_("Plantas hasta las que un edificio lleva la foto de su tejado (vista 3D)"), def: 10, min: 1, max: 200 },
 
   /* ---- Files ---- */
   { id: "KMZ_MAX_ENTRIES", tab: "files", label: N_("Archivos dentro de un KMZ o zip"), def: 2000, min: 10, max: 100000 },
@@ -6683,7 +6694,7 @@ function loadTick() {
     /* A tile that is not there (404) says nothing: the map itself knows when all are in */
     const { loads } = view3d, now = performance.now();
     if (loads.pending.size && view3d.gl.areTilesLoaded()) {
-      for (const [k, kind] of [...loads.pending]) if (kind !== LOAD_BLOCKS) loadEnd(loads, k, now);
+      for (const [k, kind] of [...loads.pending]) if (kind !== LOAD_BLOCKS && kind !== LOAD_ROOFS) loadEnd(loads, k, now);
     }
   }
   const state = loadState(view3d ? view3d.loads : loads2d, performance.now());
@@ -6691,6 +6702,7 @@ function loadTick() {
   if (state) loadTimer = setTimeout(loadTick, LOAD_TICK_MS);
 }
 const LOAD_BLOCKS = "blocks"; /* the Cadastre's (80-view3d-buildings.js): they are not MapLibre's */
+const LOAD_ROOFS = "roofs";   /* nor are the photographs of the roofs (83-view3d-roofs.js) */
 
 function loadPaint(state) {
   if (!loadUi) {
@@ -6850,7 +6862,7 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202701011714";
+const BUILD = "202701011756";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
@@ -6936,6 +6948,9 @@ const IGN_WMTS = (service, layer, format = "image/jpeg") =>
   + "&TileMatrixSet=GoogleMapsCompatible&TileMatrix={z}&TileCol={x}&TileRow={y}";
 
 const IGN_CREDIT = "Cedido por &copy; Instituto Geogr\u00E1fico Nacional de Espa\u00F1a";
+/* Also the photograph on the roofs of the 3D view (83-view3d-roofs.js) */
+const PNOA_TILES = "https://tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/{z}/{x}/{y}.jpeg";
+const PNOA_CREDIT = `PNOA M\u00E1xima Actualidad. ${IGN_CREDIT}`;
 /* terrestris exige atribuci\u00F3n en sus AccessConstraints; el dato de
    elevaci\u00F3n bajo esas teselas es el SRTM de la NASA.                 */
 const SRTM_CREDIT = "SRTM 30m &copy; NASA LP DAAC \u2014 teselas de terrestris";
@@ -6987,9 +7002,9 @@ const BASE_LAYERS = [
       { maxNativeZoom: 19, maxZoom: MAX_ZOOM, attribution: "Hillshade &copy; Esri" }) },
 
   { id: "pnoa", name: tr("Ortofoto PNOA (IGN)"), on: false, opacity: 1,
-    layer: () => L.tileLayer("https://tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/{z}/{x}/{y}.jpeg",
+    layer: () => L.tileLayer(PNOA_TILES,
       { tms: true, maxNativeZoom: 19, maxZoom: MAX_ZOOM,
-        attribution: `PNOA M\u00E1xima Actualidad. ${IGN_CREDIT}` }) },
+        attribution: PNOA_CREDIT }) },
 
   { id: "mdt", name: tr("MDT de Espa\u00F1a (IGN, WMS)"), on: false, opacity: 1,
     layer: () => L.tileLayer.wms("https://servicios.idee.es/wms-inspire/mdt", {
@@ -12182,6 +12197,27 @@ async function dbLoadBuildingInfo() {
   return new Promise((resolve, reject) => {
     const rq = db.transaction(DB_TREE, "readonly").objectStore(DB_TREE).get(BUILDING_INFO_KEY);
     rq.onsuccess = () => resolve(!!rq.result && rq.result.v === BUILDING_INFO_SCHEMA && rq.result.on === true);
+    rq.onerror = () => reject(rq.error);
+  });
+}
+
+/* Whether the buildings of the 3D view take their roofs from the PNOA: nothing saved = no */
+const BUILDING_ROOFS_KEY = "buildingRoofs";
+const BUILDING_ROOFS_SCHEMA = 1;
+async function dbSaveBuildingRoofs(on) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_TREE, "readwrite");
+    tx.objectStore(DB_TREE).put({ v: BUILDING_ROOFS_SCHEMA, on }, BUILDING_ROOFS_KEY);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function dbLoadBuildingRoofs() {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const rq = db.transaction(DB_TREE, "readonly").objectStore(DB_TREE).get(BUILDING_ROOFS_KEY);
+    rq.onsuccess = () => resolve(!!rq.result && rq.result.v === BUILDING_ROOFS_SCHEMA && rq.result.on === true);
     rq.onerror = () => reject(rq.error);
   });
 }
@@ -19238,7 +19274,8 @@ const TUNABLE_EFFECTS = {
   INFO_STACK_WARN_MS: () => refreshInfoStack(),
   PF_FRESNEL_ZONE: () => refreshProfileChart(),
   ELEV_ALERT_DIFF: () => { refreshElevCells(); refreshProfileChart(); },
-  BUILDING_FLOOR_M: () => view3dBuildingsSync()
+  BUILDING_FLOOR_M: () => view3dBuildingsSync(),
+  BUILDING_ROOF_FLOORS: () => view3dBuildingsSync()
 };
 function setTunable(id, v) {
   if (CFG[id] === v) return;
@@ -19343,12 +19380,14 @@ function renderPropsBuildings() {
   propsBuildingInfo.checked = buildingInfo;
   propsBuildingColour.replaceChildren(new Option(tr("Neutro"), ""), ...BUILDING_COLOURS.map(c => new Option(c.label, c.id)));
   propsBuildingColour.value = buildingColour || "";
+  propsBuildingRoofs.checked = buildingRoofs;
   renderPropsBuildingsUrl();
 }
 function renderPropsBuildingsUrl() {
   const s = buildingSourceById(buildingSource);
   propsBuildingInfo.disabled = !s; /* no buildings, no data */
-  propsBuildingColour.disabled = !s || !!s.tiles; /* OpenStreetMap's tiles bring neither use nor year */
+  /* OpenStreetMap's tiles bring neither use nor year; its roofs, not yet */
+  propsBuildingColour.disabled = propsBuildingRoofs.disabled = !s || !!s.tiles;
   document.getElementById("props-src-buildings-url").textContent = s ? s.base : tr("No se consulta.");
 }
 const propsSrcBuildings = document.getElementById("props-src-buildings");
@@ -19363,6 +19402,11 @@ const propsBuildingColour = document.getElementById("props-building-colour");
 propsBuildingColour.addEventListener("change", () => {
   buildingColour = propsBuildingColour.value || null;
   view3dBuildingsSync(); /* as with the source */
+});
+const propsBuildingRoofs = document.getElementById("props-building-roofs");
+propsBuildingRoofs.addEventListener("change", () => {
+  buildingRoofs = propsBuildingRoofs.checked;
+  view3dBuildingsSync();
 });
 /* The address the openrouteservice key is sent to (69-routing.js, loaded
    later: read when the tab is drawn, not at load) */
@@ -19577,7 +19621,7 @@ async function togglePropsDialog() {
   if (!gnpStore) gnpStore = await dbLoadGnp();
   propsDraftGnp = { ...gnpStore };
   propsOriginal = { uiTheme, unit: measureUnit, altitudeUnit, profileMaxM, fresnelFreqMHz, coordFormat, vertexEditMax,
-                    arcSegments, kmzMaxUncompressedMB, elevSources, buildingSource, buildingInfo, buildingColour, tunables: { ...CFG }, advancedPrefs, orsKey };
+                    arcSegments, kmzMaxUncompressedMB, elevSources, buildingSource, buildingInfo, buildingColour, buildingRoofs, tunables: { ...CFG }, advancedPrefs, orsKey };
   applyAdvancedPrefs(advancedPrefs);
   propsOrsKeyInput.value = orsKey || "";
   showOrsKey(false);
@@ -19622,9 +19666,10 @@ function cancelPropsDialog() {
   arcSegments = propsOriginal.arcSegments;
   kmzMaxUncompressedMB = propsOriginal.kmzMaxUncompressedMB;
   elevSources = propsOriginal.elevSources;
-  if (propsOriginal.buildingSource !== buildingSource || propsOriginal.buildingColour !== buildingColour) {
+  if (propsOriginal.buildingSource !== buildingSource || propsOriginal.buildingColour !== buildingColour || propsOriginal.buildingRoofs !== buildingRoofs) {
     buildingSource = propsOriginal.buildingSource;
     buildingColour = propsOriginal.buildingColour;
+    buildingRoofs = propsOriginal.buildingRoofs;
     view3dBuildingsSync();
   }
   buildingInfo = propsOriginal.buildingInfo;
@@ -19653,6 +19698,7 @@ document.getElementById("props-accept").addEventListener("click", () => {
   dbSaveBuildingSource(buildingSource).catch(() => { /* chosen until the page is closed */ });
   dbSaveBuildingInfo(buildingInfo).catch(() => { /* the same */ });
   dbSaveBuildingColour(buildingColour).catch(() => { /* the same */ });
+  dbSaveBuildingRoofs(buildingRoofs).catch(() => { /* the same */ });
   if (propsOriginal && orsKey !== propsOriginal.orsKey) {
     (orsKey ? dbSaveOrsKey(orsKey) : dbDeleteOrsKey())
       .catch(() => navMessage(tr("No se pudo guardar la clave de openrouteservice: valdrá hasta cerrar la página.")));
@@ -32137,7 +32183,8 @@ async function queryWikipediaAt(latlng) {
      has no entry).                                                     */
 const WHATS_NEW = [
   { version: "next", items: [
-    N_("En la vista 3D, los edificios del Catastro se pueden colorear por su uso o por su antigüedad: elige «Color de los edificios» en Propiedades → Fuentes de datos.")
+    N_("En la vista 3D, los edificios del Catastro se pueden colorear por su uso o por su antigüedad: elige «Color de los edificios» en Propiedades → Fuentes de datos."),
+    N_("En la vista 3D, los edificios del Catastro pueden llevar la foto aérea de su tejado: marca «Tejados con la foto aérea (PNOA)» en Propiedades → Fuentes de datos.")
   ] },
   { version: "3.5.0", items: [
     N_("Un track con horas, de un GPX o de un KML, se puede recorrer en el tiempo con el botón ⏱ de su fila: a la velocidad real o hasta 300 veces más rápido, saltando al momento que quieras."),
@@ -34683,7 +34730,7 @@ function enterView3d(maplibre, deckgl) {
       "NavigationControl.ResetBearing": tr("Poner el norte arriba")
     }
   });
-  view3d = { gl, deckgl, look: 0, lookFrame: 0, fov: gl.transform.fov, overlay: null, scene: null, bases, moved: false, timer: 0, frame: 0,
+  view3d = { gl, maplibre, deckgl, look: 0, lookFrame: 0, fov: gl.transform.fov, overlay: null, scene: null, sceneLayers: [], roofLayers: [], bases, moved: false, timer: 0, frame: 0,
              buildings: view3dBuildingsNew(), loads: loadsNew(), clicks: 0, ids: new Map(), origins: [], marked: new Set(), heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
   view3dLoading = 0;
   loadWatch3d(gl, view3d.loads);
@@ -34700,7 +34747,7 @@ function enterView3d(maplibre, deckgl) {
     closeCtxMenu();
   });
   gl.on("error", e => view3dTileError(e));
-  gl.on("idle", () => { view3dBuildingsDrawn(); view3dDrawOverlay(); });
+  gl.on("idle", () => { view3dBuildingsDrawn(); view3dRoofsSync(); view3dDrawOverlay(); });
   gl.on("moveend", view3dBuildingsLoad);
   gl.on("mousemove", e => view3dHover(e));
   gl.on("mouseout", view3dHideTip);
@@ -34785,7 +34832,7 @@ function refreshView3d() {
    ground it read or the selection has changed (a redraw ends in another "idle"). */
 function view3dDrawOverlay() {
   if (!view3d || !view3d.overlay || !view3d.scene) return;
-  const { gl, scene, deckgl, overlay, marked } = view3d;
+  const { gl, scene, deckgl, marked } = view3d;
   const x = view3dExaggeration, read = [];
   const lift = (p, rel) => {
     if (!rel) return [p[0], p[1], p[2] * x];
@@ -34800,7 +34847,7 @@ function view3dDrawOverlay() {
   if (view3d.heights === key) return;
   view3d.heights = key;
   const picked = d => marked.has(d.node);
-  overlay.setProps({ layers: [
+  view3d.sceneLayers = [
     /* SolidPolygonLayer and not PolygonLayer: the latter does not hand
        `_full3d` to the layer that triangulates, and vertical faces (the
        walls) came out with no triangles at all. No face culling: a wall is
@@ -34813,8 +34860,13 @@ function view3dDrawOverlay() {
       getRadius: d => picked(d) ? VIEW3D_MARK_RADIUS : 6, radiusUnits: "pixels", billboard: true, stroked: true,
       getLineColor: d => picked(d) ? view3dRgba(VIEW3D_MARK_COLOR, 1) : [255, 255, 255],
       lineWidthUnits: "pixels", getLineWidth: d => picked(d) ? VIEW3D_MARK_EXTRA_PX : 1.5, pickable: true })
-  ] });
+  ];
+  view3dSetLayers();
 }
+
+/* All that deck.gl draws: the roofs of the buildings (83-view3d-roofs.js) first, because the
+   volumes of the user are translucent and are blended with what is painted already */
+const view3dSetLayers = () => view3d.overlay.setProps({ layers: [...view3d.roofLayers, ...view3d.sceneLayers] });
 
 function view3dApplyExaggeration() {
   if (!view3d || !view3d.overlay) return;
@@ -38575,13 +38627,17 @@ let buildingInfo = false; /* the pointer says the data of a building (Propiedade
 let buildingColour = null; /* an id of BUILDING_COLOURS, or null: the neutral one */
 const buildingTiles = new Map(); /* block → its features, for the session; the last used, at the end */
 const buildingTold = new Set();  /* the blocks of those whose features have their use and year */
-const BUILDING_FACTS = "facts:"; /* before the block, in a job that asks for those */
+/* A job asks for the shapes of a block; with one of these before its key, for something else of it */
+const BUILDING_FACTS = "facts:"; /* the use and year of its buildings */
+const BUILDING_ROOF = "roof:";   /* the photograph of its roofs (83-view3d-roofs.js) */
+const buildingJobBlock = job => job.replace(/^\w+:/, "");
 
 /* `view3d.buildings`: what lives as long as the view is open. `ground` is the
    terrain under the parts pointed at, forgotten when the map is drawn again
    (another camera brings terrain of another detail). `source` is the one that is
-   drawn, and `read` the buildings of each vector tile in sight.            */
-const view3dBuildingsNew = (source = null) => ({ source, read: new Map(), reading: 0, want: [], jobs: new Map(), drawn: new Set(), ground: new Map(), failed: new Map(), warned: false });
+   drawn, `photo` whether with photographed roofs, and `read` the buildings of each
+   vector tile in sight.                                                    */
+const view3dBuildingsNew = (source = null, photo = false) => ({ source, photo, roofs: new Map(), read: new Map(), reading: 0, want: [], jobs: new Map(), drawn: new Set(), ground: new Map(), failed: new Map(), warned: false });
 
 /* What the buildings on screen are coloured by, or null. Only the Cadastre knows */
 const view3dBuildingsColour = (source = view3d.buildings.source) => (source && !source.tiles ? buildingColourById(buildingColour) : null);
@@ -38628,13 +38684,15 @@ function view3dBuildingsDrawn() {
    the source, the colour, the metres per floor or the exaggeration change.        */
 function view3dBuildingsSync() {
   if (!view3d || !view3d.overlay) return;
-  const { gl } = view3d, source = buildingSourceById(buildingSource);
-  if (view3d.buildings.source !== source) {
+  const { gl } = view3d, source = buildingSourceById(buildingSource), photo = view3dRoofsOn(source);
+  /* With photographs it is another source: the credit of a source cannot be changed */
+  if (view3d.buildings.source !== source || view3d.buildings.photo !== photo) {
     view3dBuildingsStop();
     if (gl.getLayer("buildings")) { gl.removeLayer("buildings"); gl.removeSource("buildings"); }
-    view3d.buildings = view3dBuildingsNew(source);
+    view3d.buildings = view3dBuildingsNew(source, photo);
   }
   view3dBuildingsLegend();
+  view3dRoofsSync();
   if (!source) { view3dBuildingsStatus(); return; }
   const paint = view3dBuildingsPaint(source);
   if (gl.getLayer("buildings")) {
@@ -38644,7 +38702,7 @@ function view3dBuildingsSync() {
        have no buildings and weigh the same. Our own `attribution`, and not the HTML
        that the server sends                                                  */
     gl.addSource("buildings", source.tiles ? { type: "vector", url: source.base, minzoom: 13, attribution: source.attrib }
-      : { type: "geojson", tolerance: 0, attribution: source.attrib, data: { type: "FeatureCollection", features: [] } });
+      : { type: "geojson", tolerance: 0, attribution: photo ? `${source.attrib} | ${PNOA_CREDIT}` : source.attrib, data: { type: "FeatureCollection", features: [] } });
     /* Before deck.gl's layers: they write no depth, so what is drawn after a
        translucent volume would cover it even from behind                    */
     const order = gl.getLayersOrder();
@@ -38695,44 +38753,62 @@ function view3dBuildingsStop() {
   for (const [key, job] of view3d.buildings.jobs) view3dBuildingsDrop(key, job);
 }
 
-/* What is left to ask, in order: the shapes of the blocks wanted and then, with a
-   colour chosen, the use and year of those that have any building          */
-const view3dBuildingsPending = b => [
-  ...b.want.filter(key => !buildingTiles.has(key) && !b.failed.has(key)),
-  ...(view3dBuildingsColour(b.source) ? b.want : []).filter(key => !buildingTold.has(key) && !b.failed.has(key)
-    && buildingTiles.get(key)?.length !== 0).map(key => BUILDING_FACTS + key).filter(job => !b.failed.has(job))
-];
+/* What a job brings has come */
+const view3dBuildingsCame = (b, job) => (job.startsWith(BUILDING_FACTS) ? buildingTold : job.startsWith(BUILDING_ROOF) ? b.roofs : buildingTiles)
+  .has(buildingJobBlock(job));
+
+/* What is left to ask, in order: the shapes of the blocks wanted and then, of those that
+   have any building, the photographs and the use and year, if the settings say so */
+function view3dBuildingsPending(b) {
+  const built = b.want.filter(key => !b.failed.has(key) && buildingTiles.get(key)?.length !== 0);
+  return [...b.want, ...(b.photo ? built : []).map(key => BUILDING_ROOF + key),
+    ...(view3dBuildingsColour(b.source) ? built : []).map(key => BUILDING_FACTS + key)]
+    .filter(job => !view3dBuildingsCame(b, job) && !b.failed.has(job));
+}
 
 function view3dBuildingsPump() {
   const b = view3d.buildings;
-  for (const key of view3dBuildingsPending(b)) {
-    if (b.jobs.size >= BUILDINGS_PARALLEL) break;
-    if (b.jobs.has(key)) continue;
-    if (!key.startsWith(BUILDING_FACTS)) view3dBuildingsFetch(key);
-    else if (buildingTiles.has(key.slice(BUILDING_FACTS.length))) view3dBuildingsFetch(key); /* its shapes are in */
+  const going = photo => [...b.jobs.keys()].filter(job => job.startsWith(BUILDING_ROOF) === photo).length;
+  for (const job of view3dBuildingsPending(b)) {
+    /* The photographs are of another server: they do not wait for the Cadastre */
+    const photo = job.startsWith(BUILDING_ROOF);
+    if (b.jobs.has(job) || going(photo) >= (photo ? ROOFS_PARALLEL : BUILDINGS_PARALLEL)) continue;
+    if (job === buildingJobBlock(job) || buildingTiles.has(buildingJobBlock(job))) view3dBuildingsFetch(job); /* the rest, with its shapes in */
   }
   view3dBuildingsStatus();
 }
 
-/* One request: the shapes of a block or, with the prefix, the use and year of its buildings */
+/* What a job asks for, and puts in its place once it has come */
+async function view3dBuildingsAsk(key, signal) {
+  const b = view3d.buildings, block = buildingJobBlock(key), ask = type =>
+    cadastreGet(buildingsUrl(b.source.base, block, type), { signal, timeout: BUILDINGS_TIMEOUT });
+  if (key.startsWith(BUILDING_ROOF)) {
+    const frame = roofFrame(block, buildingTiles.get(block)), photo = await roofPhoto(frame, signal);
+    return () => view3dRoofsAdd(block, frame, photo);
+  }
+  if (key.startsWith(BUILDING_FACTS)) {
+    const facts = parseBuildingFacts(await ask("Building"));
+    return () => { view3dBuildingsTell(block, facts); view3dBuildingsDraw(block); };
+  }
+  const parts = parseBuildings(await ask("BuildingPart"), block);
+  return () => { buildingTiles.set(block, parts); view3dBuildingsDraw(block); };
+}
+
 async function view3dBuildingsFetch(key) {
   const b = view3d.buildings, job = { ctl: new AbortController(), gone: false };
-  const facts = key.startsWith(BUILDING_FACTS), block = facts ? key.slice(BUILDING_FACTS.length) : key;
   b.jobs.set(key, job);
   try {
-    const doc = await cadastreGet(buildingsUrl(b.source.base, block, facts ? "Building" : "BuildingPart"),
-      { signal: job.ctl.signal, timeout: BUILDINGS_TIMEOUT });
+    const put = await view3dBuildingsAsk(key, job.ctl.signal);
     if (job.gone) return;
-    if (facts) view3dBuildingsTell(block, parseBuildingFacts(doc));
-    else buildingTiles.set(block, parseBuildings(doc, block));
-    view3dBuildingsDraw(block);
+    put();
   } catch (err) {
     if (job.gone) return;
     b.failed.set(key, performance.now());
     if (!b.warned) {
       b.warned = true;
-      const reason = cadastreWhy(err, BUILDINGS_TIMEOUT);
-      navMessage(facts ? tr("Edificios de la vista 3D: el Catastro no ha dado el uso y el año de alguna zona ({reason}). Se volverán a pedir al mover la cámara.", { reason })
+      const roof = key.startsWith(BUILDING_ROOF), reason = cadastreWhy(err, roof ? ROOF_TIMEOUT : BUILDINGS_TIMEOUT);
+      navMessage(roof ? tr("Edificios de la vista 3D: no ha llegado la foto de los tejados (PNOA) de alguna zona ({reason}). Se volverá a pedir al mover la cámara.", { reason })
+        : key.startsWith(BUILDING_FACTS) ? tr("Edificios de la vista 3D: el Catastro no ha dado el uso y el año de alguna zona ({reason}). Se volverán a pedir al mover la cámara.", { reason })
         : tr("Edificios de la vista 3D: el Catastro no ha dado alguna zona ({reason}). Se volverá a pedir al mover la cámara.", { reason }));
     }
   }
@@ -38766,6 +38842,7 @@ function view3dBuildingsDraw(key) {
     if (b.want.includes(old)) continue;
     buildingTiles.delete(old);
     buildingTold.delete(old);
+    b.roofs.delete(old);
     if (b.drawn.delete(old) && gone.length) source.updateData({ remove: gone.map(f => f.id) });
   }
 }
@@ -38811,13 +38888,15 @@ function view3dBuildingAt(x, y) {
    the Cadastre, which was chosen: the tiles come with nobody asking, and «get closer»
    would always be there for who looks at an airspace from far away         */
 function view3dBuildingsStatus() {
-  const b = view3d.buildings, pending = view3dBuildingsPending(b), left = pending.filter(key => !key.startsWith(BUILDING_FACTS)).length;
-  const came = key => b.failed.has(key) || (key.startsWith(BUILDING_FACTS) ? buildingTold.has(key.slice(BUILDING_FACTS.length)) : buildingTiles.has(key));
-  loadNote(now => loadSync(view3d.loads, LOAD_BLOCKS, pending, came, now));
+  const b = view3d.buildings, pending = view3dBuildingsPending(b);
+  const roofs = pending.filter(job => job.startsWith(BUILDING_ROOF)), blocks = pending.filter(job => !job.startsWith(BUILDING_ROOF));
+  const left = blocks.filter(job => job === buildingJobBlock(job)).length, came = job => b.failed.has(job) || view3dBuildingsCame(b, job);
+  loadNote(now => { loadSync(view3d.loads, LOAD_BLOCKS, blocks, came, now); loadSync(view3d.loads, LOAD_ROOFS, roofs, came, now); });
   view3dUi.buildings.textContent = !b.source || b.source.tiles ? ""
     : view3d.gl.getZoom() < b.source.minZoom ? tr("Edificios: hay que acercarse más")
     : left ? trn(left, "Edificios: falta {n} zona…", "Edificios: faltan {n} zonas…")
-    : pending.length ? trn(pending.length, "Edificios: falta el color de {n} zona…", "Edificios: falta el color de {n} zonas…")
+    : roofs.length ? trn(roofs.length, "Edificios: falta la foto de los tejados de {n} zona…", "Edificios: falta la foto de los tejados de {n} zonas…")
+    : blocks.length ? trn(blocks.length, "Edificios: falta el color de {n} zona…", "Edificios: falta el color de {n} zonas…")
     : b.want.every(key => buildingTiles.has(key) && !buildingTiles.get(key).length) ? tr("Edificios: el Catastro no tiene datos aquí")
     : "";
 }
@@ -39220,6 +39299,191 @@ function view3dCloudsPaint(s, view, w, h, seconds) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   return true;
 }
+/* ================= Real roofs of the 3D view =================
+   The PNOA orthophoto on the top face of the buildings of the Cadastre (asked for by
+   the user; off to begin with). MapLibre has no property for it, so a flat polygon with
+   the photograph is laid on each part by deck.gl, in the same WebGL context: the walls
+   of other buildings hide it as they should.
+
+   One photograph per block of 80-view3d-buildings.js, put together from the same tiles
+   as the base map, and a small shader that turns the position into its pixel. The
+   positions go as an offset from the corner of the photograph: in plain degrees, 32 bits
+   are 40 cm of latitude, two pixels.
+
+   A roof has to be at the very height where MapLibre ends its building, or it floats or
+   sinks: that is the floors over the ground of the CENTRE of the part, taken as it does
+   (the average of its vertices).
+
+   In most of Spain the PNOA is not a true orthophoto: a roof appears displaced, the more
+   the taller the building (some 4 m with 8 floors, 42 m in a tower of 58). Hence
+   CFG.BUILDING_ROOF_FLOORS: over it, the plain colour.
+
+   No DOM is touched when this file loads. The pure part is tested in tests/view3droofs.js. */
+
+/* roofs:pure begin */
+const ROOF_ZOOM = 19;       /* the last one of the PNOA: some 23 cm per pixel in Spain */
+const ROOF_TILE_PX = 256;
+const ROOF_BLOCK_PX = ROOF_TILE_PX * 2 ** (ROOF_ZOOM - BUILDINGS_TILE_ZOOM);
+const ROOF_MARGIN_PX = 256; /* how far a photograph goes past its block, for the parts over the edge */
+
+/* What to ask for the photograph of a block: only what its parts take up. `x`, `y`: its corner
+   in pixels of the whole world; `origin` and `span`, the same in degrees   */
+function roofFrame(key, parts) {
+  const [bx, by] = key.split("/").map(n => n * ROOF_BLOCK_PX), far = ROOF_BLOCK_PX + ROOF_MARGIN_PX;
+  const xs = parts.flatMap(f => [f.bbox[0], f.bbox[2]]).map(lon => buildingTileX(lon) * ROOF_BLOCK_PX);
+  const ys = parts.flatMap(f => [f.bbox[1], f.bbox[3]]).map(lat => buildingTileY(lat) * ROOF_BLOCK_PX);
+  const x = Math.max(bx - ROOF_MARGIN_PX, Math.floor(Math.min(...xs))), x2 = Math.min(bx + far, Math.ceil(Math.max(...xs)));
+  const y = Math.max(by - ROOF_MARGIN_PX, Math.floor(Math.min(...ys))), y2 = Math.min(by + far, Math.ceil(Math.max(...ys)));
+  const world = 2 ** ROOF_ZOOM * ROOF_TILE_PX, tiles = [];
+  const lon = px => px / world * 360 - 180, lat = py => Math.atan(Math.sinh(Math.PI * (1 - 2 * py / world))) * 180 / Math.PI;
+  for (let ty = Math.floor(y / ROOF_TILE_PX); ty * ROOF_TILE_PX < y2; ty++) {
+    for (let tx = Math.floor(x / ROOF_TILE_PX); tx * ROOF_TILE_PX < x2; tx++) tiles.push({ x: tx, y: ty, left: tx * ROOF_TILE_PX - x, top: ty * ROOF_TILE_PX - y });
+  }
+  return { x, y, width: x2 - x, height: y2 - y, origin: [lon(x), lat(y)], span: [lon(x2) - lon(x), lat(y) - lat(y2)], tiles };
+}
+
+/* The rows of this service are counted from the bottom (TMS) */
+const roofTileUrl = (template, { x, y }) =>
+  template.replace("{z}", ROOF_ZOOM).replace("{x}", x).replace("{y}", 2 ** ROOF_ZOOM - 1 - y);
+
+/* Where MapLibre asks for the ground of a polygon: the average of the vertices of all its
+   rings, without the one that closes each of them                          */
+function roofCentre(polygon) {
+  let lon = 0, lat = 0, n = 0;
+  for (const ring of polygon) for (const p of ring.slice(0, -1)) { lon += p[0]; lat += p[1]; n++; }
+  return [lon / n, lat / n];
+}
+
+/* The top faces of a block: each polygon with the point of its ground */
+const roofFaces = parts => parts.flatMap(f => buildingPolygons(f.geometry).map(polygon =>
+  ({ polygon, floors: f.properties.floors, centre: roofCentre(polygon) })));
+
+/* The faces with a photograph, in degrees from `origin` and metres above sea level */
+const roofPolygons = (faces, [lon, lat], maxFloors, height) => faces.filter(f => f.floors <= maxFloors).map(f => {
+  const top = height(f);
+  return { polygon: f.polygon.map(ring => ring.map(p => [p[0] - lon, p[1] - lat, top])) };
+});
+/* deck.gl turns metres of height into its units with the latitude of each point, and MapLibre
+   with that of the centre of the view for all of them. At 2,000 m (Madrid with the relief
+   ×3) that is some centimetres, enough to sink a roof under the top it lies on. The factor
+   that undoes it, for a point `y` degrees from `origin`: [0] + [1] * y        */
+function roofRise(originLat, centreLat) {
+  const rad = Math.PI / 180, cos = Math.cos(centreLat * rad);
+  return [Math.cos(originLat * rad) / cos, -Math.sin(originLat * rad) * rad / cos];
+}
+/* roofs:pure end */
+
+const ROOFS_PARALLEL = 2;       /* photographs at once… */
+const ROOF_TILES_PARALLEL = 6;  /* …and tiles of each */
+const ROOF_TIMEOUT = 15000;
+const ROOF_TILE_MAX_BYTES = 1024 * 1024;
+const ROOFS_KEEP = 20;          /* some 7 MB of graphics memory each */
+/* MapLibre reads the terrain one level UNDER the one it is asked for. Asked for the last
+   level itself, the roofs took the height of a coarser terrain, up to 0.8 m off in
+   Madrid: some floated and others sank under the plain top               */
+const ROOF_GROUND_ZOOM = VIEW3D_DEM_MAXZOOM + 1;
+const ROOF_SAMPLES = 8;         /* faces asked to know if the ground of a block has changed */
+
+let buildingRoofs = false; /* Propiedades */
+
+/* One photograph. A tile that does not come takes it with it: with a hole it would never be asked again */
+async function roofPhoto(frame, signal) {
+  const canvas = document.createElement("canvas"), left = [...frame.tiles];
+  canvas.width = frame.width;
+  canvas.height = frame.height;
+  const c2 = canvas.getContext("2d");
+  const worker = async () => {
+    for (let tile; (tile = left.shift());) {
+      const bytes = await withElevRetries(async () => {
+        const resp = await fetch(roofTileUrl(PNOA_TILES, tile), { credentials: "omit", signal: AbortSignal.any([signal, AbortSignal.timeout(ROOF_TIMEOUT)]) });
+        if (!resp.ok) throw Object.assign(new Error(describeHttp(resp.status)), { status: resp.status });
+        return readCapped(resp, ROOF_TILE_MAX_BYTES);
+      }, { signal });
+      const image = await createImageBitmap(new Blob([bytes]));
+      c2.drawImage(image, tile.left, tile.top, ROOF_TILE_PX, ROOF_TILE_PX);
+      image.close();
+    }
+  };
+  await Promise.all(Array.from({ length: ROOF_TILES_PARALLEL }, worker));
+  return canvas;
+}
+
+/* deck.gl's layer of flat polygons, that takes its colour from the photograph. Out of it
+   nothing is painted, and the plain colour underneath is seen. Made once, when
+   the library is in                                                        */
+let roofLayerClass = null;
+function roofLayer(deckgl) {
+  if (roofLayerClass) return roofLayerClass;
+  /* One uniform per line: luma.gl reads the block line by line, and with two in one it refuses the layer */
+  const roof = { name: "roof", fs: "uniform sampler2D roofPhoto;", vs: "layout(std140) uniform roofUniforms {\n  vec2 span;\n  vec2 rise;\n} roof;",
+    uniformTypes: { span: "vec2<f32>", rise: "vec2<f32>" }, getUniforms: props => props };
+  roofLayerClass = class extends deckgl.SolidPolygonLayer {
+    getShaders(type) {
+      const own = super.getShaders(type);
+      return { ...own, modules: [...own.modules, roof], inject: { ...own.inject,
+        "vs:#decl": "out vec2 roofAt;",
+        "vs:#main-end": "roofAt = vec2(vertexPositions.x, -vertexPositions.y) / roof.span;",
+        "vs:DECKGL_FILTER_GL_POSITION": "float rise = geometry.worldPosition.z * (dot(roof.rise, vec2(1.0, geometry.worldPosition.y)) - 1.0); position += project.viewProjectionMatrix * vec4(0.0, 0.0, rise * project.commonUnitsPerMeter.z, 0.0);",
+        "fs:#decl": "in vec2 roofAt;",
+        "fs:DECKGL_FILTER_COLOR": "vec4 photo = texture(roofPhoto, roofAt); if (photo.a < 0.5 || clamp(roofAt, 0.0, 1.0) != roofAt) discard; color = vec4(photo.rgb, 1.0);" } };
+    }
+    draw(options) {
+      const { photo, span, coordinateOrigin } = this.props;
+      if (!photo) return;
+      const rise = roofRise(coordinateOrigin[1], this.context.viewport.latitude);
+      for (const model of this.getModels()) model.shaderInputs.setProps({ roof: { roofPhoto: photo, span, rise } });
+      super.draw(options);
+    }
+  };
+  roofLayerClass.layerName = "KiteRoofLayer";
+  roofLayerClass.defaultProps = { photo: { type: "image", value: null, async: true }, span: { type: "array", value: [1, 1] } };
+  return roofLayerClass;
+}
+
+/* Whether the buildings on screen take their roofs from the PNOA: only those of the Cadastre */
+const view3dRoofsOn = source => buildingRoofs && !!source && !source.tiles;
+
+/* A photograph has come: its block is drawn with it, and the ones used longest ago go */
+function view3dRoofsAdd(key, frame, photo) {
+  const { roofs, want } = view3d.buildings;
+  roofs.set(key, { frame, photo, faces: roofFaces(buildingTiles.get(key)), stamp: "", data: [] });
+  for (const old of [...roofs.keys()]) {
+    if (roofs.size <= ROOFS_KEEP) break;
+    if (!want.includes(old)) roofs.delete(old);
+  }
+  view3dRoofsSync();
+}
+
+/* The roofs at the height of their buildings: after a photograph, a setting or, in "idle",
+   terrain of another detail. Asking the ground of every part each time would be too
+   much, so a few of each block tell whether it has changed.
+   Not `queryTerrainElevation`: it works out which tiles are in sight at every call
+   (0.6 ms; with 9,000 parts, five seconds). The same value, a hundred times faster */
+function view3dRoofsSync() {
+  const { gl, maplibre, deckgl, buildings: { roofs }, roofLayers } = view3d;
+  if (!roofs.size && !roofLayers.length) return;
+  const Roof = roofLayer(deckgl), x = view3dExaggeration, floorM = CFG.BUILDING_FLOOR_M, max = CFG.BUILDING_ROOF_FLOORS;
+  const ground = ([lon, lat]) => (gl.terrain && gl.terrain.getElevationForLngLatZoom(new maplibre.LngLat(lon, lat), ROOF_GROUND_ZOOM)) || 0;
+  let changed = roofs.size !== roofLayers.length;
+  for (const roof of roofs.values()) {
+    const step = Math.ceil(roof.faces.length / ROOF_SAMPLES);
+    const stamp = [x, floorM, max, ...roof.faces.filter((f, i) => i % step === 0).map(f => ground(f.centre).toFixed(1))].join();
+    if (roof.stamp === stamp) continue;
+    roof.stamp = stamp;
+    roof.data = roofPolygons(roof.faces, roof.frame.origin, max, f => ground(f.centre) + f.floors * floorM * x);
+    changed = true;
+  }
+  if (!changed && [...roofs.keys()].every((key, i) => roofLayers[i].id === "roof-" + key)) return;
+  view3d.roofLayers = [...roofs].map(([key, { frame, photo, data }]) => new Roof({ id: "roof-" + key, data, photo, span: frame.span,
+    getPolygon: d => d.polygon, filled: true, extruded: false, pickable: false,
+    coordinateSystem: "lnglat-offsets", coordinateOrigin: frame.origin,
+    /* At the same height as the top of the building, and painted over it: laid some
+       centimetres higher, the plain colour showed along every edge. The bias is for the
+       rounding of both libraries (some 10 cm seen from close by): with -20, half of the
+       roofs were missing at 2,000 m of altitude                              */
+    parameters: { depthWriteEnabled: true, cullMode: "none", depthCompare: "less-equal", depthBias: -100, depthBiasSlopeScale: -2 } }));
+  view3dSetLayers();
+}
 /* ================= Arranque: restaurar el árbol guardado ================= */
 (async () => {
   /* El tema antes que nada: con «Automático» el CSS ya acertó sin JS,
@@ -39327,7 +39591,8 @@ function view3dCloudsPaint(s, view, w, h, seconds) {
     buildingSource = await dbLoadBuildingSource();
     buildingInfo = await dbLoadBuildingInfo();
     buildingColour = await dbLoadBuildingColour();
-  } catch { /* the default source, without its data or its colours */ }
+    buildingRoofs = await dbLoadBuildingRoofs();
+  } catch { /* the default source, without its data, its colours or its roofs */ }
 
   /* La credencial de Copernicus antes que los mapas base: sin ella la
      capa no puede ni construir su URL (ver shWmsUrl).                */

@@ -5,12 +5,15 @@ paths:
   - "src/js/80-view3d-buildings.js"
   - "src/js/81-view3d-select.js"
   - "src/js/82-view3d-clouds.js"
+  - "src/js/83-view3d-roofs.js"
   - "src/js/07-lazy-libs.js"
   - "tests/view3d.js"
   - "tests/view3dbuildings.js"
+  - "tests/view3droofs.js"
   - "tests/browser/view3d-buildings.mjs"
   - "tests/browser/view3d-select.mjs"
   - "tests/browser/view3d-clouds.mjs"
+  - "tests/browser/view3d-roofs.mjs"
   - "tests/browser/view3d.mjs"
 ---
 
@@ -283,6 +286,26 @@ OpenMapTiles schema, layer `building`), which MapLibre asks for and draws by its
     lightness alone cannot tell two classes apart: that is why the ages also change hue.
   - Off with OpenStreetMap: its tiles bring neither.
 
+- **Photographed roofs** (`83-view3d-roofs.js`; `buildingRoofs`, off by default; phase 3 of the
+  plan, 2027-01-01). MapLibre has no property for it: deck.gl lays a flat polygon with the
+  PNOA on each part, one layer and one photograph per block, a job with the prefix
+  `BUILDING_ROOF` in the same queue but with its own limit, because it is another server.
+  - **Up to `CFG.BUILDING_ROOF_FLOORS` floors** (the user's decision, 10): the PNOA is not a true
+    orthophoto in Madrid and a roof is displaced, 4 m with 8 floors, 42 m in a tower of 58.
+  - **The roof must be exactly where MapLibre ends the building**, or it sinks or floats. Three
+    things had to match, and each one alone lost roofs: the ground of the CENTRE (average of
+    vertices, `roofCentre`); the terrain level (`getElevationForLngLatZoom` reads one level UNDER the
+    one asked for, hence `ROOF_GROUND_ZOOM`; 0.8 m off in Madrid without it); and metres to
+    units with the latitude of the centre of the VIEW, not of each point (`roofRise`, in the shader).
+    What is left is rounding, for the depth bias. Test with the relief at ×3: it shows first there.
+  - Not some centimetres higher instead: the plain colour shows along every edge.
+  - `queryTerrainElevation` is a hundred times slower for the same value: 5 s for 9,000 parts.
+  - luma.gl reads a uniform block line by line: two uniforms in one line and the layer is refused.
+  - The rows of the PNOA are TMS, and a wrong one answers 200 with a blank image.
+  - The credit of a MapLibre source cannot be changed, so switching the roofs makes another source.
+  - Cost, without a graphics card: +18 % per frame. Measure by hiding the layers (`visible`) in
+    alternate runs: taking them out and putting them back does not draw them again at once.
+
 **Both**:
 - **MapLibre draws them** (`fill-extrusion`, inserted before deck.gl's layers, which
   write no depth): it stands each part on the terrain by itself.
@@ -326,10 +349,11 @@ OpenMapTiles schema, layer `building`), which MapLibre asks for and draws by its
 
 ### Tests
 `tests/view3d.js` (pure part), `tests/browser/view3d.mjs` (SwiftShader); buildings:
-`tests/view3dbuildings.js` and `tests/browser/view3d-buildings.mjs`; clouds:
+`tests/view3dbuildings.js` and `tests/browser/view3d-buildings.mjs`; roofs:
+`tests/view3droofs.js` and `tests/browser/view3d-roofs.mjs`; clouds:
 `tests/view3d.js` (5b) and `tests/browser/view3d-clouds.mjs`. The
 manual figures are `vista-3d.png`, `vista-3d-nubes.png`, `vista-3d-estrellas.png`,
-`vista-3d-edificios.png`, `vista-3d-edificios-catastro.png`, `vista-3d-edificios-uso.png`
-and `vista-3d-edificios-antiguedad.png` (`tools/capturas.mjs`, real terrain and
+`vista-3d-edificios.png`, `vista-3d-edificios-catastro.png`, `vista-3d-edificios-uso.png`,
+`vista-3d-edificios-antiguedad.png` and `vista-3d-edificios-tejados.png` (`tools/capturas.mjs`, real terrain and
 the real services). Every OTHER 3D test pins `buildingSource = null`, or it would go out to the network. What is
 left out is in `docs/pendientes-y-propuestas-kite-local.md`, 1.17.

@@ -80,6 +80,12 @@ export function ignFakes() {
 
 /* A 256x256 «terrarium» tile of constant height: h = R*256 + G + B/256 - 32768 */
 export function flatTile(height) {
+  const v = height + 32768;
+  return colourTile(() => [v >> 8, v & 255, 0]);
+}
+
+/* A 256 × 256 PNG, its colour given by `rgb(x, y)` */
+export function colourTile(rgb) {
   const crcTable = Array.from({ length: 256 }, (_, n) => {
     let c = n;
     for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
@@ -97,10 +103,9 @@ export function flatTile(height) {
     sum.writeUInt32BE(crc(body));
     return Buffer.concat([len, body, sum]);
   };
-  const v = height + 32768;
-  const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: 256 }, () => [v >> 8, v & 255, 0]).flat())]);
+  const rows = Array.from({ length: 256 }, (_, y) => Buffer.from([0, ...Array.from({ length: 256 }, (_, x) => rgb(x, y)).flat()]));
   const head = Buffer.alloc(13);
   head.writeUInt32BE(256, 0); head.writeUInt32BE(256, 4); head[8] = 8; head[9] = 2;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head),
-    chunk("IDAT", zlib.deflateSync(Buffer.concat(Array(256).fill(row)))), chunk("IEND", Buffer.alloc(0))]);
+    chunk("IDAT", zlib.deflateSync(Buffer.concat(rows))), chunk("IEND", Buffer.alloc(0))]);
 }

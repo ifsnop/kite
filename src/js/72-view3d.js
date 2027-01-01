@@ -611,7 +611,7 @@ function enterView3d(maplibre, deckgl) {
       "NavigationControl.ResetBearing": tr("Poner el norte arriba")
     }
   });
-  view3d = { gl, deckgl, look: 0, lookFrame: 0, fov: gl.transform.fov, overlay: null, scene: null, bases, moved: false, timer: 0, frame: 0,
+  view3d = { gl, maplibre, deckgl, look: 0, lookFrame: 0, fov: gl.transform.fov, overlay: null, scene: null, sceneLayers: [], roofLayers: [], bases, moved: false, timer: 0, frame: 0,
              buildings: view3dBuildingsNew(), loads: loadsNew(), clicks: 0, ids: new Map(), origins: [], marked: new Set(), heights: "", failed: new Set(), noticed: false, seen: { center: map.getCenter(), zoom: map.getZoom() } };
   view3dLoading = 0;
   loadWatch3d(gl, view3d.loads);
@@ -628,7 +628,7 @@ function enterView3d(maplibre, deckgl) {
     closeCtxMenu();
   });
   gl.on("error", e => view3dTileError(e));
-  gl.on("idle", () => { view3dBuildingsDrawn(); view3dDrawOverlay(); });
+  gl.on("idle", () => { view3dBuildingsDrawn(); view3dRoofsSync(); view3dDrawOverlay(); });
   gl.on("moveend", view3dBuildingsLoad);
   gl.on("mousemove", e => view3dHover(e));
   gl.on("mouseout", view3dHideTip);
@@ -713,7 +713,7 @@ function refreshView3d() {
    ground it read or the selection has changed (a redraw ends in another "idle"). */
 function view3dDrawOverlay() {
   if (!view3d || !view3d.overlay || !view3d.scene) return;
-  const { gl, scene, deckgl, overlay, marked } = view3d;
+  const { gl, scene, deckgl, marked } = view3d;
   const x = view3dExaggeration, read = [];
   const lift = (p, rel) => {
     if (!rel) return [p[0], p[1], p[2] * x];
@@ -728,7 +728,7 @@ function view3dDrawOverlay() {
   if (view3d.heights === key) return;
   view3d.heights = key;
   const picked = d => marked.has(d.node);
-  overlay.setProps({ layers: [
+  view3d.sceneLayers = [
     /* SolidPolygonLayer and not PolygonLayer: the latter does not hand
        `_full3d` to the layer that triangulates, and vertical faces (the
        walls) came out with no triangles at all. No face culling: a wall is
@@ -741,8 +741,13 @@ function view3dDrawOverlay() {
       getRadius: d => picked(d) ? VIEW3D_MARK_RADIUS : 6, radiusUnits: "pixels", billboard: true, stroked: true,
       getLineColor: d => picked(d) ? view3dRgba(VIEW3D_MARK_COLOR, 1) : [255, 255, 255],
       lineWidthUnits: "pixels", getLineWidth: d => picked(d) ? VIEW3D_MARK_EXTRA_PX : 1.5, pickable: true })
-  ] });
+  ];
+  view3dSetLayers();
 }
+
+/* All that deck.gl draws: the roofs of the buildings (83-view3d-roofs.js) first, because the
+   volumes of the user are translucent and are blended with what is painted already */
+const view3dSetLayers = () => view3d.overlay.setProps({ layers: [...view3d.roofLayers, ...view3d.sceneLayers] });
 
 function view3dApplyExaggeration() {
   if (!view3d || !view3d.overlay) return;

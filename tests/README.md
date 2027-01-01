@@ -874,6 +874,16 @@ VIEW 3D BUILDINGS TESTS OK
 
 The pure part of the buildings of the 3D view (`80-view3d-buildings.js`), on `tests/fixtures/catastro-edificios-madrid.xml` (a real block of the Puerta del Sol, 15 of its 504 parts) and `catastro-edificios-none.xml` (the real answer over the sea). **Covers:** the blocks of a camera (the centre first, never more than the cap even if it sees the horizon) and the address (latitude first in the box); floors above ground and not below, courtyards as holes, longitude first, an `id` of its own in each feature; a part that two blocks bring belongs to the one with its centre, and a part with nothing above ground is left out; «No records» is a block without buildings and any other exception an error that is not retried; a part with impossible floors, another reference system, an id with markup or a coordinate out of range is left out on its own; and the pointer: roof, wall, the one behind over a low one, courtyard, behind the camera, a hill in between, up from the street, straight down, and the terrain counted. **OpenStreetMap:** the default source and its credit; the buildings that a tile joins by height, each one apart and on its own ground; base and roof, a bridge with the pointer under it, on its side and on its underside; and the label with a height, without one (5 m) and with nonsense from the network. **Use and year**, on `catastro-usos-madrid.xml` (7 real buildings of the same block) and `catastro-usos-industria.xml` (a real one of San Blas): each part finds its building by its reference; the year of the last work and not of the first; the real year 979, a future one or none, and an unknown use, are «no data»; each year in its class; and the MapLibre expressions give the colour of the legend, with the neutral one for what has not come yet. The network and the drawing are in `browser/view3d-buildings.mjs`.
 
+### `view3droofs.js`
+
+**Salida de `npm test`:**
+```
+── Roofs of the 3D view, pure part, on real buildings of the Cadastre: what is asked for the photograph of a block, where each roof falls in it and where it asks for its ground
+VIEW 3D ROOFS TESTS OK
+```
+
+The pure part of the photographed roofs of the 3D view (`83-view3d-roofs.js`), on the same real block of the Puerta del Sol as `view3dbuildings.js`. **Covers:** the photograph of a block holds all its parts, never goes past its margin (a part far bigger than its block is cut), and its tiles cover it all with none twice; the rows counted from the bottom, as the service does; the metres of a pixel; where each roof asks for its ground (the average of all its vertices, the courtyard's too, as MapLibre does); every vertex in its place and inside the photograph; the limit of floors; and the height as MapLibre counts it, to the millimetre. The network and the drawing are in `browser/view3d-roofs.mjs`.
+
 ### `screening.js`
 
 **Salida de `npm test`:**
@@ -1680,6 +1690,16 @@ BROWSER VIEW 3D BUILDINGS TESTS OK
 ```
 
 The buildings of the 3D view in the page, with both services served by the suite: a real OpenFreeMap tile of Madrid (`tests/fixtures/openfreemap-madrid.pbf`, only its building layer around the Puerta del Sol, and `openfreemap-planet.json`, its index), the real Cadastre fixture for its block and the same buildings moved to the others, and flat terrain at 650 m, like Madrid. **OpenStreetMap:** drawn with nothing touched and without asking the Cadastre; no tiles of the horizon; our credit and not the HTML of the server; the pointer agrees with what is painted; the label with and without height; base and roof exaggerated; tiles that fail told once. **The Cadastre:** chosen in Propiedades it takes the place of the other, credit included; the block in the centre first, three at a time, each once; every building that arrives is in MapLibre's source (joined updates once lost whole blocks in silence); **the pointer agrees with what is painted**, point by point over the canvas (MapLibre's own query ignores the terrain of an extrusion and looked 650 m under), the text of the label, only with the box of Propiedades ticked (nothing by default, and Cancel leaves it); metres per floor and exaggeration at once; **the colour by use and by age**: nothing asked in neutral, one more request per block once chosen and the shapes not asked again, every part repainted in MapLibre's source without repeating any, the legend, the painted pixel, the label, Cancel, off with OpenStreetMap, what fails staying neutral until it is asked again, and what is on its way dropped when going back to neutral; Cancel; from far away nothing is asked and the bar says why; no data here; blocks that fail told once and asked again later; leaving cancels what is on its way; the choice, the box and the colour kept after a reload, «Ninguna» as none (nothing is asked), and a saved source that is not in the catalogue read as the default.
+
+### `browser/view3d-roofs.mjs`
+
+**Salida de `npm test`:**
+```
+── Browser: the aerial photograph on the roofs of the 3D view — off to begin with, each pixel in its place, at the height of its building, the floors limit, a photograph that fails, cancelling, the setting kept
+BROWSER VIEW 3D ROOFS TESTS OK
+```
+
+The aerial photograph on the roofs, in the page: the real block of the Puerta del Sol, terrain at 650 m (and another height in the coarser tiles, as the real one has) and photograph tiles with a colour in each quarter, to know which pixel has landed where. **Covers:** nothing asked of the PNOA with nothing touched; the setting, only with the Cadastre, Cancel, and the credit that appears with it; **each point of each roof has its own pixel of the photograph**, seen from above, also with the relief at ×3 (a roof some centimetres under the top of its building disappears: that is how two faults were found); the limit of floors, at once; the walls without photograph; with the colour by use, and nothing asked again; a photograph that fails told once, not asked again at once and asked again later, with the buildings still there; what the bar says meanwhile; leaving cancels it; and the setting after a reload, with anything but a yes read as off.
 
 ### `browser/view3d-clouds.mjs`
 

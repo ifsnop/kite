@@ -240,6 +240,13 @@ paths:
     tested in Node; nothing at load time. `76` calls `view3dCloudsPaint` before painting the
     sky and it uses `skyProgram` (`76`), `hwAccelerated` (`10`) and `view3d` (`72`). See
     `view3d.md`.
+12b7. **Photographed roofs of the 3D view** (`83-view3d-roofs.js`, after `82`): the PNOA on the top
+    faces of the Cadastre's buildings. Pure core between the `roofs:pure` markers (what to ask
+    for a photograph, where each roof falls in it), tested in Node together with the core of `80`, whose
+    `buildingTileX`/`Y` and `buildingPolygons` it uses. At load time it reads `BUILDINGS_TILE_ZOOM`
+    (`80`) and `VIEW3D_DEM_MAXZOOM` (`72`); at run time `withElevRetries` (`52`), `readCapped` (`65`), `PNOA_TILES`
+    (`10`) and `view3d`. `80` calls `roofFrame`/`roofPhoto`/`view3dRoofsAdd`/`Sync`, and `72` the
+    last one in `idle`. See `view3d.md`.
 12c. **PREDICT screening** (`73-screening.js`, after `72`): the pure core of a
     single-radar coverage from a `.scr` v2 file (parser, per-azimuth model,
     crossings of a flight level, intervals, cone, rings, Vincenty); no DOM, no

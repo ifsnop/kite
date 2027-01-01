@@ -132,7 +132,7 @@ function loadTick() {
     /* A tile that is not there (404) says nothing: the map itself knows when all are in */
     const { loads } = view3d, now = performance.now();
     if (loads.pending.size && view3d.gl.areTilesLoaded()) {
-      for (const [k, kind] of [...loads.pending]) if (kind !== LOAD_BLOCKS) loadEnd(loads, k, now);
+      for (const [k, kind] of [...loads.pending]) if (kind !== LOAD_BLOCKS && kind !== LOAD_ROOFS) loadEnd(loads, k, now);
     }
   }
   const state = loadState(view3d ? view3d.loads : loads2d, performance.now());
@@ -140,6 +140,7 @@ function loadTick() {
   if (state) loadTimer = setTimeout(loadTick, LOAD_TICK_MS);
 }
 const LOAD_BLOCKS = "blocks"; /* the Cadastre's (80-view3d-buildings.js): they are not MapLibre's */
+const LOAD_ROOFS = "roofs";   /* nor are the photographs of the roofs (83-view3d-roofs.js) */
 
 function loadPaint(state) {
   if (!loadUi) {

@@ -282,13 +282,17 @@ let buildingInfo = false; /* the pointer says the data of a building (Propiedade
 let buildingColour = null; /* an id of BUILDING_COLOURS, or null: the neutral one */
 const buildingTiles = new Map(); /* block → its features, for the session; the last used, at the end */
 const buildingTold = new Set();  /* the blocks of those whose features have their use and year */
-const BUILDING_FACTS = "facts:"; /* before the block, in a job that asks for those */
+/* A job asks for the shapes of a block; with one of these before its key, for something else of it */
+const BUILDING_FACTS = "facts:"; /* the use and year of its buildings */
+const BUILDING_ROOF = "roof:";   /* the photograph of its roofs (83-view3d-roofs.js) */
+const buildingJobBlock = job => job.replace(/^\w+:/, "");
 
 /* `view3d.buildings`: what lives as long as the view is open. `ground` is the
    terrain under the parts pointed at, forgotten when the map is drawn again
    (another camera brings terrain of another detail). `source` is the one that is
-   drawn, and `read` the buildings of each vector tile in sight.            */
-const view3dBuildingsNew = (source = null) => ({ source, read: new Map(), reading: 0, want: [], jobs: new Map(), drawn: new Set(), ground: new Map(), failed: new Map(), warned: false });
+   drawn, `photo` whether with photographed roofs, and `read` the buildings of each
+   vector tile in sight.                                                    */
+const view3dBuildingsNew = (source = null, photo = false) => ({ source, photo, roofs: new Map(), read: new Map(), reading: 0, want: [], jobs: new Map(), drawn: new Set(), ground: new Map(), failed: new Map(), warned: false });
 
 /* What the buildings on screen are coloured by, or null. Only the Cadastre knows */
 const view3dBuildingsColour = (source = view3d.buildings.source) => (source && !source.tiles ? buildingColourById(buildingColour) : null);
@@ -335,13 +339,15 @@ function view3dBuildingsDrawn() {
    the source, the colour, the metres per floor or the exaggeration change.        */
 function view3dBuildingsSync() {
   if (!view3d || !view3d.overlay) return;
-  const { gl } = view3d, source = buildingSourceById(buildingSource);
-  if (view3d.buildings.source !== source) {
+  const { gl } = view3d, source = buildingSourceById(buildingSource), photo = view3dRoofsOn(source);
+  /* With photographs it is another source: the credit of a source cannot be changed */
+  if (view3d.buildings.source !== source || view3d.buildings.photo !== photo) {
     view3dBuildingsStop();
     if (gl.getLayer("buildings")) { gl.removeLayer("buildings"); gl.removeSource("buildings"); }
-    view3d.buildings = view3dBuildingsNew(source);
+    view3d.buildings = view3dBuildingsNew(source, photo);
   }
   view3dBuildingsLegend();
+  view3dRoofsSync();
   if (!source) { view3dBuildingsStatus(); return; }
   const paint = view3dBuildingsPaint(source);
   if (gl.getLayer("buildings")) {
@@ -351,7 +357,7 @@ function view3dBuildingsSync() {
        have no buildings and weigh the same. Our own `attribution`, and not the HTML
        that the server sends                                                  */
     gl.addSource("buildings", source.tiles ? { type: "vector", url: source.base, minzoom: 13, attribution: source.attrib }
-      : { type: "geojson", tolerance: 0, attribution: source.attrib, data: { type: "FeatureCollection", features: [] } });
+      : { type: "geojson", tolerance: 0, attribution: photo ? `${source.attrib} | ${PNOA_CREDIT}` : source.attrib, data: { type: "FeatureCollection", features: [] } });
     /* Before deck.gl's layers: they write no depth, so what is drawn after a
        translucent volume would cover it even from behind                    */
     const order = gl.getLayersOrder();
@@ -402,44 +408,62 @@ function view3dBuildingsStop() {
   for (const [key, job] of view3d.buildings.jobs) view3dBuildingsDrop(key, job);
 }
 
-/* What is left to ask, in order: the shapes of the blocks wanted and then, with a
-   colour chosen, the use and year of those that have any building          */
-const view3dBuildingsPending = b => [
-  ...b.want.filter(key => !buildingTiles.has(key) && !b.failed.has(key)),
-  ...(view3dBuildingsColour(b.source) ? b.want : []).filter(key => !buildingTold.has(key) && !b.failed.has(key)
-    && buildingTiles.get(key)?.length !== 0).map(key => BUILDING_FACTS + key).filter(job => !b.failed.has(job))
-];
+/* What a job brings has come */
+const view3dBuildingsCame = (b, job) => (job.startsWith(BUILDING_FACTS) ? buildingTold : job.startsWith(BUILDING_ROOF) ? b.roofs : buildingTiles)
+  .has(buildingJobBlock(job));
+
+/* What is left to ask, in order: the shapes of the blocks wanted and then, of those that
+   have any building, the photographs and the use and year, if the settings say so */
+function view3dBuildingsPending(b) {
+  const built = b.want.filter(key => !b.failed.has(key) && buildingTiles.get(key)?.length !== 0);
+  return [...b.want, ...(b.photo ? built : []).map(key => BUILDING_ROOF + key),
+    ...(view3dBuildingsColour(b.source) ? built : []).map(key => BUILDING_FACTS + key)]
+    .filter(job => !view3dBuildingsCame(b, job) && !b.failed.has(job));
+}
 
 function view3dBuildingsPump() {
   const b = view3d.buildings;
-  for (const key of view3dBuildingsPending(b)) {
-    if (b.jobs.size >= BUILDINGS_PARALLEL) break;
-    if (b.jobs.has(key)) continue;
-    if (!key.startsWith(BUILDING_FACTS)) view3dBuildingsFetch(key);
-    else if (buildingTiles.has(key.slice(BUILDING_FACTS.length))) view3dBuildingsFetch(key); /* its shapes are in */
+  const going = photo => [...b.jobs.keys()].filter(job => job.startsWith(BUILDING_ROOF) === photo).length;
+  for (const job of view3dBuildingsPending(b)) {
+    /* The photographs are of another server: they do not wait for the Cadastre */
+    const photo = job.startsWith(BUILDING_ROOF);
+    if (b.jobs.has(job) || going(photo) >= (photo ? ROOFS_PARALLEL : BUILDINGS_PARALLEL)) continue;
+    if (job === buildingJobBlock(job) || buildingTiles.has(buildingJobBlock(job))) view3dBuildingsFetch(job); /* the rest, with its shapes in */
   }
   view3dBuildingsStatus();
 }
 
-/* One request: the shapes of a block or, with the prefix, the use and year of its buildings */
+/* What a job asks for, and puts in its place once it has come */
+async function view3dBuildingsAsk(key, signal) {
+  const b = view3d.buildings, block = buildingJobBlock(key), ask = type =>
+    cadastreGet(buildingsUrl(b.source.base, block, type), { signal, timeout: BUILDINGS_TIMEOUT });
+  if (key.startsWith(BUILDING_ROOF)) {
+    const frame = roofFrame(block, buildingTiles.get(block)), photo = await roofPhoto(frame, signal);
+    return () => view3dRoofsAdd(block, frame, photo);
+  }
+  if (key.startsWith(BUILDING_FACTS)) {
+    const facts = parseBuildingFacts(await ask("Building"));
+    return () => { view3dBuildingsTell(block, facts); view3dBuildingsDraw(block); };
+  }
+  const parts = parseBuildings(await ask("BuildingPart"), block);
+  return () => { buildingTiles.set(block, parts); view3dBuildingsDraw(block); };
+}
+
 async function view3dBuildingsFetch(key) {
   const b = view3d.buildings, job = { ctl: new AbortController(), gone: false };
-  const facts = key.startsWith(BUILDING_FACTS), block = facts ? key.slice(BUILDING_FACTS.length) : key;
   b.jobs.set(key, job);
   try {
-    const doc = await cadastreGet(buildingsUrl(b.source.base, block, facts ? "Building" : "BuildingPart"),
-      { signal: job.ctl.signal, timeout: BUILDINGS_TIMEOUT });
+    const put = await view3dBuildingsAsk(key, job.ctl.signal);
     if (job.gone) return;
-    if (facts) view3dBuildingsTell(block, parseBuildingFacts(doc));
-    else buildingTiles.set(block, parseBuildings(doc, block));
-    view3dBuildingsDraw(block);
+    put();
   } catch (err) {
     if (job.gone) return;
     b.failed.set(key, performance.now());
     if (!b.warned) {
       b.warned = true;
-      const reason = cadastreWhy(err, BUILDINGS_TIMEOUT);
-      navMessage(facts ? tr("Edificios de la vista 3D: el Catastro no ha dado el uso y el año de alguna zona ({reason}). Se volverán a pedir al mover la cámara.", { reason })
+      const roof = key.startsWith(BUILDING_ROOF), reason = cadastreWhy(err, roof ? ROOF_TIMEOUT : BUILDINGS_TIMEOUT);
+      navMessage(roof ? tr("Edificios de la vista 3D: no ha llegado la foto de los tejados (PNOA) de alguna zona ({reason}). Se volverá a pedir al mover la cámara.", { reason })
+        : key.startsWith(BUILDING_FACTS) ? tr("Edificios de la vista 3D: el Catastro no ha dado el uso y el año de alguna zona ({reason}). Se volverán a pedir al mover la cámara.", { reason })
         : tr("Edificios de la vista 3D: el Catastro no ha dado alguna zona ({reason}). Se volverá a pedir al mover la cámara.", { reason }));
     }
   }
@@ -473,6 +497,7 @@ function view3dBuildingsDraw(key) {
     if (b.want.includes(old)) continue;
     buildingTiles.delete(old);
     buildingTold.delete(old);
+    b.roofs.delete(old);
     if (b.drawn.delete(old) && gone.length) source.updateData({ remove: gone.map(f => f.id) });
   }
 }
@@ -518,13 +543,15 @@ function view3dBuildingAt(x, y) {
    the Cadastre, which was chosen: the tiles come with nobody asking, and «get closer»
    would always be there for who looks at an airspace from far away         */
 function view3dBuildingsStatus() {
-  const b = view3d.buildings, pending = view3dBuildingsPending(b), left = pending.filter(key => !key.startsWith(BUILDING_FACTS)).length;
-  const came = key => b.failed.has(key) || (key.startsWith(BUILDING_FACTS) ? buildingTold.has(key.slice(BUILDING_FACTS.length)) : buildingTiles.has(key));
-  loadNote(now => loadSync(view3d.loads, LOAD_BLOCKS, pending, came, now));
+  const b = view3d.buildings, pending = view3dBuildingsPending(b);
+  const roofs = pending.filter(job => job.startsWith(BUILDING_ROOF)), blocks = pending.filter(job => !job.startsWith(BUILDING_ROOF));
+  const left = blocks.filter(job => job === buildingJobBlock(job)).length, came = job => b.failed.has(job) || view3dBuildingsCame(b, job);
+  loadNote(now => { loadSync(view3d.loads, LOAD_BLOCKS, blocks, came, now); loadSync(view3d.loads, LOAD_ROOFS, roofs, came, now); });
   view3dUi.buildings.textContent = !b.source || b.source.tiles ? ""
     : view3d.gl.getZoom() < b.source.minZoom ? tr("Edificios: hay que acercarse más")
     : left ? trn(left, "Edificios: falta {n} zona…", "Edificios: faltan {n} zonas…")
-    : pending.length ? trn(pending.length, "Edificios: falta el color de {n} zona…", "Edificios: falta el color de {n} zonas…")
+    : roofs.length ? trn(roofs.length, "Edificios: falta la foto de los tejados de {n} zona…", "Edificios: falta la foto de los tejados de {n} zonas…")
+    : blocks.length ? trn(blocks.length, "Edificios: falta el color de {n} zona…", "Edificios: falta el color de {n} zonas…")
     : b.want.every(key => buildingTiles.has(key) && !buildingTiles.get(key).length) ? tr("Edificios: el Catastro no tiene datos aquí")
     : "";
 }
