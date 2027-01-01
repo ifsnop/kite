@@ -190,13 +190,21 @@ const KML_ALT_TAG = {
   ground: "<altitudeMode>clampToGround</altitudeMode>",
   sea: "<gx:altitudeMode>relativeToSeaFloor</gx:altitudeMode>"
 };
-const kmlAltTags = (mode, extrude) => (extrude ? "<extrude>1</extrude>" : "") + (mode ? KML_ALT_TAG[mode] : "");
+/* A Z without a mode is AMSL in KITE (20-kml-geom.js), but KML reads it as
+   clampToGround, its default: Google Earth would lay the geometry on the ground
+   and ignore <extrude>. So it is written as the absolute it is shown as. Not with
+   no Z or all zeros, which is «no altitude»: the same rule, piece by piece, as
+   the 3D view (view3dAltKind).                                            */
+function kmlAltTags(mode, extrude, positions) {
+  const real = mode || (positions.some(p => Number.isFinite(p[2]) && p[2] !== 0) ? "abs" : null);
+  return (extrude ? "<extrude>1</extrude>" : "") + (real ? KML_ALT_TAG[real] : "");
+}
 
 function kmlPolygon(rings, mode = null, extrude = false) {
   if (!Array.isArray(rings) || !rings.length) return "";
   const outer = kmlRing(rings[0], "outerBoundaryIs");
   if (!outer) return "";
-  return `<Polygon>${kmlAltTags(mode, extrude)}${outer}${rings.slice(1).map(r => kmlRing(r, "innerBoundaryIs")).join("")}</Polygon>`;
+  return `<Polygon>${kmlAltTags(mode, extrude, rings.flat())}${outer}${rings.slice(1).map(r => kmlRing(r, "innerBoundaryIs")).join("")}</Polygon>`;
 }
 
 function kmlGeometry(g, mode = null, extrude = false) {
@@ -205,9 +213,9 @@ function kmlGeometry(g, mode = null, extrude = false) {
     const xs = parts.filter(Boolean);
     return xs.length ? `<MultiGeometry>${xs.join("")}</MultiGeometry>` : "";
   };
-  const tags = kmlAltTags(mode, extrude);
-  const point = pos => { const c = kmlPos(pos); return c ? `<Point>${tags}<coordinates>${c}</coordinates></Point>` : ""; };
-  const line = pts => { const c = kmlCoords(pts); return c ? `<LineString>${tags}<coordinates>${c}</coordinates></LineString>` : ""; };
+  const tags = positions => kmlAltTags(mode, extrude, positions);
+  const point = pos => { const c = kmlPos(pos); return c ? `<Point>${tags([pos])}<coordinates>${c}</coordinates></Point>` : ""; };
+  const line = pts => { const c = kmlCoords(pts); return c ? `<LineString>${tags(pts)}<coordinates>${c}</coordinates></LineString>` : ""; };
   const list = x => (Array.isArray(x) ? x : []);
   switch (g.type) {
     case "Point": return point(g.coordinates);
@@ -235,7 +243,7 @@ function kmlTrack(g, props, mode, extrude) {
   const lists = trackTimeLists(props.coordTimes, lines);
   if (!lists || !lists.some(l => l.some(Boolean)) || !lists.every(l => l.every(t => !t || Number.isFinite(trackMs(t))))) return null;
   const when = t => !t ? "<when/>" : `<when>${TRACK_ISO_RE.test(trackIso(t)) ? trackIso(t) : new Date(t).toISOString()}</when>`;
-  const xs = lines.map((l, i) => `<gx:Track>${kmlAltTags(mode, extrude)}${lists[i].map(when).join("")}`
+  const xs = lines.map((l, i) => `<gx:Track>${kmlAltTags(mode, extrude, l)}${lists[i].map(when).join("")}`
     + `${l.map(p => `<gx:coord>${kmlPos(p).replaceAll(",", " ")}</gx:coord>`).join("")}</gx:Track>`);
   return xs.length === 1 ? xs[0] : `<gx:MultiTrack>${xs.join("")}</gx:MultiTrack>`;
 }

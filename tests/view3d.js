@@ -171,6 +171,33 @@ ok(kml.kmlExtrude(el("<Point><extrude> true </extrude></Point>")), "extrude true
 ok(!kml.kmlExtrude(el("<Polygon><extrude>0</extrude></Polygon>")) && !kml.kmlExtrude(el("<Polygon/>")), "0 or absent");
 ok(!kml.kmlExtrude(el("<Polygon><x><extrude>1</extrude></x></Polygon>")), "only a direct child");
 
+/* ---------- 5b. The clouds of the sky (82-view3d-clouds.js, the pure part) ---------- */
+const cl = new Function(between("/* clouds:pure begin */", "/* clouds:pure end */")
+  + "\nreturn { cloudWeather, cloudNoise, cloudShift, cloudSize, CLOUD_COVER, CLOUD_BASE_M };")();
+same(cl.cloudWeather(7), cl.cloudWeather(7), "the same seed, the same weather");
+const skies = Array.from({ length: 200 }, (_, i) => cl.cloudWeather(i * 7919));
+ok(skies.every(s => s.cover >= cl.CLOUD_COVER[0] && s.cover <= cl.CLOUD_COVER[1] && Math.abs(Math.hypot(...s.wind) - 1) < 1e-9), "always some cloud, never an overcast sky, and a wind of one");
+ok(new Set(skies.map(s => s.at.join())).size === 200 && Math.max(...skies.map(s => s.cover)) - Math.min(...skies.map(s => s.cover)) > 0.15, "each session has its own");
+const N = 12, noise = cl.cloudNoise(3, N);
+ok(noise.length === N ** 3 * 2 && Buffer.compare(Buffer.from(noise), Buffer.from(cl.cloudNoise(3, N))) === 0 && Buffer.compare(Buffer.from(noise), Buffer.from(cl.cloudNoise(4, N))) !== 0, "the noise depends on the seed only");
+/* It repeats without a seam: across the edge it changes as much as anywhere else */
+const big = cl.cloudNoise(3, 32), shape = (x, y, z) => big[((z * 32 + y) * 32 + x) * 2];
+const step = x => { let sum = 0; for (let z = 0; z < 32; z++) for (let y = 0; y < 32; y++) sum += Math.abs(shape((x + 1) % 32, y, z) - shape(x, y, z)); return sum / 1024; };
+const inside = Array.from({ length: 31 }, (_, x) => step(x));
+ok(step(31) < Math.max(...inside) * 1.2, `no seam at the edge: ${step(31).toFixed(1)} against ${Math.max(...inside).toFixed(1)}`);
+same(cl.cloudShift(null, { lat: 40, lng: -3, alt: 100 }), [0, 0], "the first camera moves nothing");
+const slide = cl.cloudShift({ lat: 40, lng: -3, alt: 1000 }, { lat: 40 + cl.CLOUD_BASE_M / 111320, lng: -3, alt: 1000 });
+ok(Math.abs(slide[1] - 1) < 1e-9 && slide[0] === 0, "going north as far as the clouds are high, they slide by one: " + slide);
+ok(Math.abs(cl.cloudShift({ lat: 0, lng: 179.99, alt: 0 }, { lat: 0, lng: -179.99, alt: 0 })[0] - 0.02 * 111320 / 1500) < 1e-6, "across the antimeridian, the short way");
+same(cl.cloudShift({ lat: 40, lng: -3, alt: 1000 }, { lat: 51, lng: 0, alt: 1000 }), [0, 0], "another place is not a slide");
+ok(Math.abs(cl.cloudShift({ lat: 40, lng: -3, alt: 150000 }, { lat: 41, lng: -3, alt: 150000 })[1] - 111320 / 150000) < 1e-9, "from far above they slide less");
+same(cl.cloudSize(800, 600, 1e9), [400, 300], "half the screen at most");
+const cs = cl.cloudSize(3840, 2160, 300000);
+ok(cs[0] * cs[1] <= 301000 && Math.abs(cs[0] / cs[1] - 16 / 9) < 0.01, "on a big screen, the pixels allowed and the same shape: " + cs);
+
+const part = cl.cloudSize(800, 600, 1e9, 1 / 3);
+ok(Math.abs(part[0] * part[1] / (400 * 300) - 1 / 3) < 0.01, "a third of the pixels while the camera moves, on a small screen too: " + part);
+
 /* ---------- 6. The sky: sun, moon, stars, camera (76-view3d-sky.js, the pure part) ---------- */
 const skySrc = between("const SKY_STARS", "/* ================= Sky of the 3D view") + "\n" + between("/* sky:pure begin */", "/* sky:pure end */");
 const sky = new Function("atob", skySrc + "\nreturn { SKY_STARS, SKY_CONSTELLATIONS, skyParseInfo, skyConstellationVectors, skyPickStar, skyLightsFigure, skyFigureDistance, skyPalette, skyBodyEnu, skyState, skyGmstDeg, skyDecodeStars, skyStarVectors,"

@@ -34,6 +34,9 @@ paths:
    - `09-canvas-seamless.js`: `L.Canvas._draw` con «tandas» de polígonos
      de solo relleno compuestas con la opacidad una sola vez (sin
      costuras ni contornos entre vecinos). Ver `style-dialogs-ui.md`.
+   - `09-load-progress.js`: the line that says how much of the view is loaded. It hooks
+     `L.TileLayer` at load time (hence before `10-map.js`); `72` and `80` report to it and it
+     reads `view3d` and `map` at run time only. See `load-progress.md`.
 1. **Mapa base**: capas de teselas (OSM, Esri Terrain, PNOA, sin fondo)
    y `rootGroup` (`featureGroup` del que cuelga TODO). Prefijo de
    atribución (versión+repo) y escala aquí: su posición depende del
@@ -232,6 +235,11 @@ paths:
     (`70`), `resolveRecordLi` (`40`) and `serializeTree(origins)` (`32`). In the other
     direction, `applyBaseLayer` (`10`) and `scheduleBaseSave` (`70`) call
     `view3dBasesChanged` (`72`). See `view3d.md`.
+12b6. **Clouds of the 3D sky** (`82-view3d-clouds.js`, after `81`): volumetric clouds by day.
+    Pure core between the `clouds:pure` markers (weather of the session, noise, slide),
+    tested in Node; nothing at load time. `76` calls `view3dCloudsPaint` before painting the
+    sky and it uses `skyProgram` (`76`), `hwAccelerated` (`10`) and `view3d` (`72`). See
+    `view3d.md`.
 12c. **PREDICT screening** (`73-screening.js`, after `72`): the pure core of a
     single-radar coverage from a `.scr` v2 file (parser, per-azimuth model,
     crossings of a flight level, intervals, cone, rings, Vincenty); no DOM, no
