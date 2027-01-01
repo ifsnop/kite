@@ -95,7 +95,7 @@ The Cadastre's parts of five floors or more drawn over the same PNOA tiles KITE 
 - Uses seen: `1_residential`, `3_industrial`, `4_1_office`, `4_2_retail`, `4_3_publicServices`. The INSPIRE list also
   has `2_agriculture`. One use per building: the main one, so the shops under the flats are not told.
 - **The year needs checking**: one building of Sol says 979. `beginning` and `end` differ in some
-  (1920-2016); **to be decided** which one is «the age» (5, question 3).
+  (1920-2016): a rebuilt building takes the colour of its **last work**, `end` (decision 3).
 - OpenStreetMap's tiles bring neither use nor year: phase 1 is only for the Cadastre.
 
 ### 2.6 Free textures
@@ -110,11 +110,13 @@ The Cadastre's parts of five floors or more drawn over the same PNOA tiles KITE 
 
 ### Phase 1. Colour by use or by age
 - Properties › Data sources, under the source of the buildings: **«Color de los edificios»**: Neutro
-  (today's) · Por uso · Por antigüedad. Enabled only with the Cadastre, and it says why.
+  (today's, and the one to begin with) · Por uso · Por antigüedad. Enabled only with the Cadastre, and it says why.
 - The second request is made **only when a colour is chosen**, after the parts, with the same queue,
   limits and retries; the block is drawn in the neutral colour first and repainted when it comes.
-- Pure and tested: `parseBuildingInfo` (reference → use, year; the year is an integer between 1000
+- Pure and tested: `parseBuildingInfo` (reference → use, year; the year is that of `end`, an integer between 1000
   and the current one, anything else is «no data») and the two expressions (`match`, `step`).
+- The age is the year of the last work, so the setting, the legend and the card must say so («año de
+  construcción o de la última reforma»): a building of 1920 rebuilt in 2016 is shown as new.
 - A **legend** in the view, or the colours say nothing. Palettes that colour-blind people can
   tell apart, checked with the sun's shading; «no data» has its own grey.
 - The card under the pointer, when it is switched on, adds use and year.
@@ -122,7 +124,7 @@ The Cadastre's parts of five floors or more drawn over the same PNOA tiles KITE 
 
 ### Phase 2. The cities of the IGN
 - A third source in `BUILDING_SOURCES`: **«IGN, ciudades en 3D»**. Inside a city, its mesh. Outside,
-  **to be decided** (5, question 2): the Cadastre, or nothing.
+  the Cadastre's blocks (decision 2).
 - It reads the index once per session and picks the city by its box; the addresses of the index
   are foreign input: same server, `https:`, and nothing else.
 - The mesh **replaces** the extrusions inside the city: both at once would fight for the same place.
@@ -142,7 +144,7 @@ The Cadastre's parts of five floors or more drawn over the same PNOA tiles KITE 
   3. A MapLibre custom layer: full control, and a triangulator and a shader of ours to maintain.
 - One texture per block of 230 m: 16 tiles of zoom 19 make 1024 × 1024 pixels, 4 MB on the card;
   64 MB with the sixteen blocks. The tiles are those of the base map: the browser has many already.
-- **Displacement**: see question 4. The proposal is photograph up to a number of floors (a
+- **Displacement** (decision 4): photograph up to a number of floors (a
   setting, 10 to begin with) and the plain colour above it, except inside the 31 cities.
 - Trap: MapLibre stands each building on the ground of its centre, and that ground changes when
   terrain of more detail arrives: roofs must be put again then, or they come loose.
@@ -167,15 +169,15 @@ Documents: manual 7.19 and Properties, with one figure per phase; security study
 (`servicios3d.idee.es` is new; the Cadastre gets one more query); README; the what's-new window;
 `view3d.md`. Credits: «PNOA… CC BY 4.0 scne.es» on the roofs, the IGN on the cities.
 
-## 5. Questions for the user
+## 5. Decided with the user (2027-01-01)
 
-1. **Order.** Proposed: 1, 2, 3 and 4, one pull request each, and stop after any of them.
-2. **Outside the 31 cities** with the IGN source chosen: the Cadastre's blocks (proposed) or nothing?
-3. **Age of a building rebuilt** (1920-2016): the original year (proposed: it is what «antigüedad» means)
-   or the last work?
-4. **Roofs in Madrid and wherever the photograph leans**: with a limit of floors (proposed), on all
-   of them accepting the error, or only in the cities with a true orthophoto?
-5. **On or off to begin with?** Proposed: off. Each phase adds traffic to public servers.
+1. **Order**: phases 1, 2, 3 and 4, one pull request each; it can stop after any of them.
+2. **Outside the cities** of the IGN, with that source chosen: the Cadastre's blocks.
+3. **A rebuilt building** (1920-2016) takes the colour of the **last work**, not of the original year.
+   (The original year was proposed; the user chose the other.)
+4. **Where the photograph leans**: roofs up to a number of floors (10 to begin with, a setting) and the plain
+   colour above it; no limit inside the cities with a true orthophoto.
+5. **All of it off to begin with**: each phase adds traffic to public servers.
 
 ## 6. Ruled out
 

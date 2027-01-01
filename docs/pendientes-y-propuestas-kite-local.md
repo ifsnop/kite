@@ -229,7 +229,7 @@ The panel search matches the NAME of a node, along the path (several words, a fo
 
 ### 3.13 Real roofs, and buildings coloured by use or age, in the 3D view
 
-Planned, not started, waiting for the user's answers: [the plan](plan-real-roofs/PLAN.md). In short: colour by the use or the year of the Cadastre; the cities the IGN already publishes in 3D with their roofs and facades (31 today, Madrid not among them); the PNOA on the top face of each building elsewhere, where it is not a true orthophoto and a tall roof appears displaced (42 m in a tower of 58 floors); and, perhaps, windows drawn without images.
+Planned and decided with the user, not started: [the plan](plan-real-roofs/PLAN.md). In short: colour by the use or the year of the Cadastre; the cities the IGN already publishes in 3D with their roofs and facades (31 today, Madrid not among them); the PNOA on the top face of each building elsewhere, where it is not a true orthophoto and a tall roof appears displaced (42 m in a tower of 58 floors); and, perhaps, windows drawn without images.
 
 ---
 
