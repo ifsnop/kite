@@ -6540,12 +6540,12 @@ const LOAD_RECENT = 10;       /* the pace is that of the last answers: the first
 /* `pending`: what has been asked for (any key) and its kind. `kinds`: how many of each
    kind have been answered and, in `times`, when it began to be asked for and when the
    last ones came. `floor`: how far the
-   line has got, so that it does not go backwards.                            */
-const loadsNew = () => ({ pending: new Map(), kinds: new Map(), open: false, start: 0, last: 0, floor: 0 });
+   line has got, so that it does not go backwards. `seen`: it has been shown.  */
+const loadsNew = () => ({ pending: new Map(), kinds: new Map(), open: false, seen: false, start: 0, last: 0, floor: 0 });
 
 function loadStart(l, key, kind, now) {
   if (l.pending.has(key)) return;
-  if (!l.open) Object.assign(l, { open: true, start: now, floor: 0, kinds: new Map() });
+  if (!l.open) Object.assign(l, { open: true, seen: false, start: now, floor: 0, kinds: new Map() });
   if (!l.kinds.has(kind)) l.kinds.set(kind, { done: 0, times: [now] });
   l.pending.set(key, kind);
   l.last = now;
@@ -6590,7 +6590,9 @@ function loadState(l, now) {
   if (!l.open) return null;
   const done = [...l.kinds.values()].reduce((n, k) => n + k.done, 0), total = done + l.pending.size;
   if (!l.pending.size && now - l.last >= LOAD_SETTLE_MS) { l.open = false; return null; }
-  if (now - l.start < LOAD_SHOW_MS) return { shown: false };
+  /* All in before its time to be shown: it would come up full, for the wait of LOAD_SETTLE_MS */
+  if (!l.seen && (now - l.start < LOAD_SHOW_MS || !l.pending.size)) return { shown: false };
+  l.seen = true;
   l.floor = Math.max(l.floor, total ? done / total : 0);
   return { shown: true, done, total, ratio: l.floor, left: loadLeft(l, now), long: now - l.start >= LOAD_LABEL_MS };
 }
@@ -6816,14 +6818,14 @@ map.on("resize rotate", fitWorldMinZoom);
 
 /* Fecha de generación del código (versión): AÑOMESDIAHORAMINUTO.
    Actualizar en cada generación; se muestra junto al crédito de Leaflet. */
-const BUILD = "202701011549";
+const BUILD = "202701011612";
 /* Versión de release (la de package.json, horneada aquí por build.js
    al construir — ver «Versión y releases de GitHub» en CLAUDE.md): a
    diferencia de BUILD, que cambia en CADA generación, esta solo cambia
    al preparar un release, y debe coincidir con el tag de GitHub que se
    crea justo después del commit que la sube. Lo comprueba
    .github/workflows/release.yml antes de publicar el Release.        */
-const VERSION = "3.4.0";
+const VERSION = "3.5.0";
 /* The link to the repository goes next to the version, which is what makes
    knowing which build is running actionable: from there one reaches that
    version's code. `target="_blank"` on purpose —leaving the page in the same
@@ -32070,7 +32072,7 @@ async function queryWikipediaAt(latlng) {
      the new version (tests/whatsnew.js fails if package.json's version
      has no entry).                                                     */
 const WHATS_NEW = [
-  { version: "next", items: [
+  { version: "3.5.0", items: [
     N_("Un track con horas, de un GPX o de un KML, se puede recorrer en el tiempo con el botón ⏱ de su fila: a la velocidad real o hasta 300 veces más rápido, saltando al momento que quieras."),
     N_("Al recorrer un track se puede ver solo una estela con lo último que ha hecho, de 30 segundos a 1 hora, con los puntos más antiguos más tenues."),
     N_("Se pueden recorrer varios tracks a la vez, cada uno en su sitio a la misma hora: selecciónalos y pulsa ⏱ en uno de ellos."),

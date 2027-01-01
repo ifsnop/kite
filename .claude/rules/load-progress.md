@@ -29,6 +29,6 @@ map are as slow in 2D.
   would say «1 s» with 40 s to go. The slowest kind decides, and there is no figure until it
   has given one answer. The pace is that of the last 10 answers: the first ones often come
   from the cache.
-- Nothing before 300 ms, no label before 2 s; it ends 400 ms after the last answer (terrain
+- Nothing before 300 ms (and nothing at all if everything is in by then: it used to flash, already full, for the 400 ms of the wait), no label before 2 s; it ends 400 ms after the last answer (terrain
   tiles bring others). Outside `#map`, so it is never in the exported PNG; `pointer-events: none`.
 - The colour is over the map, so it is the same in both themes (`theme.md`: map content).
